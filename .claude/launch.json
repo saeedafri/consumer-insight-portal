@@ -85,6 +85,15 @@
       "port": 8001
     },
     {
+      "name": "e2e-files",
+      "runtimeExecutable": ".venv/bin/python",
+      "runtimeArgs": [
+        "/private/tmp/claude-501/-Users-mohdsaeedafri--claude-spares-spare-H8pyOX/bb3b84df-ef14-4e5a-8368-d1f66b2966d5/scratchpad/serve.py",
+        "/Users/mohdsaeedafri/All-Code-Base/cip-test"
+      ],
+      "port": 8032
+    },
+    {
       "name": "ask-mockups",
       "runtimeExecutable": "python3",
       "runtimeArgs": [
