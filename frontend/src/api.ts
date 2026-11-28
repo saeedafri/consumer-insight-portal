@@ -176,11 +176,11 @@ export const useGlance = () =>
 export interface RetailMarket {
   name: string; sector: boolean; base: string; purchase: string | null;
   shoppers?: string | null;   // a sector's shoppers as titles say it ("department store shoppers"); files before 24 Nov 2026 lack it
-  weeks: number[]; asked: number[]; bought: (number | null)[]; buyers: number[][];
-  retailers: { name: string; weeks: Record<string, number[]>; sentiment: [string, number, number, string?][] | null }[];   // [date, positive, asked, module]
+  weeks: number[]; asked: number[]; bought: (number | null)[]; buyers: (number | null)[][];
+  retailers: { name: string; weeks: Record<string, (number | null)[]>; sentiment: [string, number, number, string?][] | null }[];   // [date, positive, asked, module]
 }
 export interface Retailers {
-  weeks: { survey_id: number; date: string; n: number; profile: number[] }[];
+  weeks: { survey_id: number; date: string; n: number; profile: (number | null)[] }[];   // null: a kind of group the week cannot tell (Gen Z until Oct 2025)
   groups: Record<string, string[]>;
   min_buyers: number;
   pool: number;

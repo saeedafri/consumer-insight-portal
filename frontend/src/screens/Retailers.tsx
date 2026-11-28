@@ -21,9 +21,12 @@ import { C } from "../theme";
 
 type Mode = "retailer" | "retailers" | "sector" | "sectors";
 const MODES: [Mode, string][] = [["retailer", "Retailer"], ["retailers", "Compare retailers"], ["sector", "Sector"], ["sectors", "Compare sectors"]];
+/** Why a kind of group is not known for the chosen weeks (etl/retailers.py profile: null). */
+const unknown = (dim: string) => dim === "generation"
+  ? "not known for these weeks: until 27 Oct 2025 age was asked in bands, and 18-29 spans Gen Z and Millennials" : "not known for these weeks";
 const TITLES: Record<string, string> = { gender: "Gender", generation: "Generation", income: "Household income", region: "Region", area: "Area" };
 const pct = (v: number | null | undefined) => v == null ? "–" : `${v.toFixed(1)}%`;
-const share = (n: number, of: number) => of ? Math.round(1000 * n / of) / 10 : null;
+const share = (n: number | null | undefined, of: number) => n != null && of ? Math.round(1000 * n / of) / 10 : null;
 const keyOf = (name: string) => name.toLowerCase().replace(/[^a-z0-9]/g, "");
 /** A series' colour, the same on every chart of the page (the chart theme's order: red first, then the blues). */
 const colour = (i: number) => [C.redLine, C.s1, C.s2, C.s3, C.other][Math.min(i, 4)];
@@ -31,13 +34,15 @@ const colour = (i: number) => [C.redLine, C.s1, C.s2, C.s3, C.other][Math.min(i,
 /** One side of the page: a market (the weekly retailers or a sector), the retailers chosen in it, and its weeks. */
 type Side = { market: RetailMarket; picked: RetailMarket["retailers"]; valid: number[]; weeks: number[]; param: string };
 /** A line on every chart: a retailer's counts over the side's chosen weeks, as a share of the side's base. */
-type Series = { label: string; counts: number[]; base: number; side: number };
+type Series = { label: string; counts: (number | null)[]; base: number; side: number };
 
 /** A sector's shoppers as titles say it ("department store shoppers", config/sectors.yml buyers); an older file: from its base. */
 const shoppersOf = (market: RetailMarket) => market.shoppers ?? market.base.replace(/ asked$/, "");
 
-/** Counts added over weeks: a retailer's (missing weeks count nothing) or any per-week list. */
-const sum = (rows: (number[] | undefined)[]) => rows.reduce<number[]>((t, r) => r ? r.map((v, i) => v + (t[i] ?? 0)) : t, []);
+/** Counts added over weeks: a retailer's (missing weeks count nothing) or any per-week list. A group a week cannot tell
+ *  (null: Gen Z while age was asked in bands, until 27 Oct 2025) stays unknown over any weeks that include it. */
+const sum = (rows: ((number | null)[] | undefined)[]) =>
+  rows.reduce<(number | null)[]>((t, r) => r ? r.map((v, i) => v == null || t[i] === null ? null : v + (t[i] ?? 0)) : t, []);
 
 /** The weeks the address names for this side, else the newest `pool` valid weeks (several) or the newest (one). */
 function chosenWeeks(param: string | null, valid: number[], data: Data, several: boolean): number[] {
@@ -156,12 +161,13 @@ const ranking = (side: Side) => side.market.retailers.filter(r => side.weeks.som
 function Highlights({ data, sides, series, mode }: { data: Data; sides: Side[]; series: Series[]; mode: Mode }) {
   const dims = Object.keys(data.groups);
   const start = (dim: string) => dims.slice(0, dims.indexOf(dim)).reduce((t, d) => t + data.groups[d].length, 0);   // where a kind of group's counts begin
-  type People = { counts: number[]; n: number; from: number };   // counts of each group from `from`, of n people
+  type People = { counts: (number | null)[]; n: number; from: number };   // counts of each group from `from`, of n people
   /** the group of `dim` that shops the most: the highest share of `shoppers` ÷ share of `base` (all adults, or the sector's
    *  shoppers), with both shares. Not the biggest group: Costco's was $50K-$99K, 31.4% of its shoppers and 31.5% of adults,
    *  while $100K-$149K are 24.6% of them and 14.6% of adults (the E2E check of 28 Nov 2026). */
-  const most = (dim: string, shoppers: People, base: { label: string; counts: number[]; n: number }) => {
+  const most = (dim: string, shoppers: People, base: { label: string; counts: (number | null)[]; n: number }) => {
     if (shoppers.n < data.min_buyers) return { value: "–", note: `fewer than ${data.min_buyers} shoppers: choose more weeks` };
+    if (base.counts[start(dim)] === null) return { value: "–", note: unknown(dim) };
     const top = data.groups[dim]?.map((group, i) => ({ group, mine: shoppers.counts[shoppers.from + start(dim) + i] ?? 0, theirs: base.counts[start(dim) + i] ?? 0 }))
       .filter(g => !isFiller(g.group) && g.theirs).sort((a, b) => b.mine / b.theirs - a.mine / a.theirs)[0];
     if (!top || top.mine / shoppers.n <= top.theirs / base.n) return { value: "–", note: `no group stands out against ${base.label.toLowerCase()}` };   // mass merchants: every adult asked
@@ -330,7 +336,7 @@ function Reach({ data, sides, series }: { data: Data; sides: Side[]; series: Ser
     </div>
     {weekly && <Card title="Food, nonfood or both" sub="Of each retailer's shoppers: what they bought there in the past two weeks">
       <div className={`grid g${Math.min(4, series.length)}`}>{series.map(s => {
-        const [any = 0, food = 0, nonfood = 0] = s.counts, both = food + nonfood - any;
+        const [any = 0, food = 0, nonfood = 0] = s.counts.map(v => v ?? 0), both = food + nonfood - any;
         return <figure key={s.label} className="chart-cell"><figcaption>{s.label}</figcaption>
           <EChart label={`${s.label}: food and nonfood`} height={220} option={{
             tooltip: { trigger: "item", valueFormatter: (v: unknown) => `${v}%` },
@@ -350,10 +356,10 @@ function ShopperProfile({ data, sides, series }: { data: Data; sides: Side[]; se
   const references = sides.map(side => reference(data, side));
   const shown = series.filter(s => (s.counts[0] ?? 0) >= data.min_buyers);
   const hidden = series.filter(s => (s.counts[0] ?? 0) < data.min_buyers);
-  const rows = [...shown.map(s => ({ label: s.label, n: s.counts[0], at: (i: number) => s.counts[offset + i] })),
+  const rows = [...shown.map(s => ({ label: s.label, n: s.counts[0] ?? 0, at: (i: number) => s.counts[offset + i] })),
                 ...references.map(r => ({ label: r.label, n: r.n, at: (i: number) => r.counts[i] }))];
   const exportTable = (format: Parameters<typeof downloadTable>[0]) => downloadTable(format, "Shopper profile", ["Group", ...rows.map(r => r.label)],
-    dims.flatMap(([d, groups], k) => groups.map((g, i) => [`${TITLES[d] ?? d}: ${g}`, ...rows.map(r => share(r.at(start(k) + i) ?? 0, r.n))])),
+    dims.flatMap(([d, groups], k) => groups.map((g, i) => [`${TITLES[d] ?? d}: ${g}`, ...rows.map(r => share(r.at(start(k) + i), r.n))])),
     ["Shopper profile: % of each retailer's shoppers in each group", "Source: Coresight Research US Consumer Survey"], { unit: "%" });
   return <Card id="who-shops" title="Who shops there" sub={`% of each retailer's shoppers${hidden.length ? ` · not shown (under ${data.min_buyers} shoppers): ${hidden.map(s => s.label).join(", ")}` : ""}`}
                aside={<ExportButtons onExport={exportTable} />}>
@@ -364,15 +370,15 @@ function ShopperProfile({ data, sides, series }: { data: Data; sides: Side[]; se
           tooltip: { trigger: "item", valueFormatter: (v: unknown) => `${v}%` },
           legend: { bottom: 0 },
           series: [{ type: "pie", radius: "62%", center: ["50%", "44%"], label: { position: "inside", formatter: "{d}%", color: "#fff", fontWeight: 700 }, color: [C.s2, C.red, C.other],
-                     data: dims[0][1].map((g, i) => ({ name: g, value: share(s.counts[offset + i] ?? 0, s.counts[0]) })) }],
+                     data: dims[0][1].map((g, i) => ({ name: g, value: share(s.counts[offset + i], s.counts[0] ?? 0) })) }],
         }} /></figure>)}</div>
       <div className="grid g2">{dims.slice(1).map(([d, groups], k) => {
-        const values = rows.map(r => groups.map((_, i) => share(r.at(start(k + 1) + i) ?? 0, r.n)));
+        const values = rows.map(r => groups.map((_, i) => share(r.at(start(k + 1) + i), r.n)));
         // Horizontal bars (design reference, 16 Nov 2026): a bar per retailer, the base's own share (all adults, or the
         // sector's shoppers) as a grey tick across the group, so a bar past the tick is over-represented, and each
         // retailer's % in its colour in a column on the right (at the bar's end the tick could cross it).
         // The ticks sit on a hidden value axis (-0.5 … n-0.5) because a category axis rounds positions to whole groups.
-        return <figure key={d} className="chart-cell"><figcaption>{TITLES[d] ?? d}</figcaption>
+        return <figure key={d} className="chart-cell"><figcaption>{TITLES[d] ?? d}{values[0]?.[0] === null && <span className="muted small"> · {unknown(d)}</span>}</figcaption>
         <EChart label={TITLES[d] ?? d} height={Math.max(200, groups.length * (shown.length * 14 + 18) + 50)} option={{
           tooltip: { trigger: "axis", axisPointer: { type: "shadow" },   // lists the ticks too: they sit on another axis
                      formatter: ([p]: { dataIndex: number; axisValueLabel: string }[]) => [p.axisValueLabel,
@@ -389,7 +395,7 @@ function ShopperProfile({ data, sides, series }: { data: Data; sides: Side[]; se
             : { name: r.label, type: "line", yAxisIndex: 1, color: C.other, showSymbol: false, lineStyle: { opacity: 0 },
                 data: values[j].map((v, i) => [v, i]),   // invisible: keeps the ticks inside the value axis's range
                 markLine: { silent: true, symbol: "none", label: { show: false }, lineStyle: { color: C.other, width: 2, type: "solid" },
-                            data: values[j].map((v, i) => [{ coord: [v, i - 0.42] }, { coord: [v, i + 0.42] }]) } }),
+                            data: values[j].flatMap((v, i) => v == null ? [] : [[{ coord: [v, i - 0.42] }, { coord: [v, i + 0.42] }]]) } }),
         }} /></figure>;
       })}</div>
     </> : <p className="muted">Too few shoppers in the chosen weeks to describe: choose more weeks.</p>}

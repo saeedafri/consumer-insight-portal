@@ -195,8 +195,13 @@ def compute(conn, code: str, survey_id: int) -> tuple[dict, list[dict]]:
     wave = next(w for w in every if w["survey_id"] == survey_id)
     codes = question_codes(conn, [w["survey_id"] for w in every if w["survey_id"]], specs, cfg.get("aliases"),
                            wordings(wave["survey_family"], wave["study_type"]))
-    def asked(spec, w):   # the week asked it (under its own code or another)
-        return bool(codes.get((spec["code"], w["survey_id"])))
+    dims = ["total"] + [s["dim"] for s in cfg.get("segments", [])]
+    cube = cells(conn, {(w["survey_id"], c): s["qcode"] for s in specs for w in every
+                        if w["survey_id"] and (c := codes.get((s["code"], w["survey_id"])))}, dims)
+    def asked(spec, w):   # the week asked it of someone, under its own code or another: footwear's 1 Jun 2026 listed
+        # FW2 and FW4 but routed nobody to them, and 8 Jun's lists showed no change instead of one since 9 Mar (E2E check)
+        found = w["survey_id"] and cube.get((w["survey_id"], spec["qcode"], "total", "Total"))
+        return bool(found and found["base"])
     waves = [w for w in every if not w["survey_id"] or any(asked(s, w) for s in specs)]
     count: Counter = Counter()
     for w in waves:   # "Wave N": the Nth week (of the season) that asked its questions, as the tracker page counts them
@@ -204,9 +209,6 @@ def compute(conn, code: str, survey_id: int) -> tuple[dict, list[dict]]:
         w["series_wave_no"] = count[w["season"]]
     prior, ly = comparisons(waves, wave, rule)
     trios = {s["code"]: (wave, *comparisons([w for w in waves if not w["survey_id"] or asked(s, w)], wave, rule)) for s in specs}
-    dims = ["total"] + [s["dim"] for s in cfg.get("segments", [])]
-    cube = cells(conn, {(w["survey_id"], codes[(s["code"], w["survey_id"])]): s["qcode"]
-                        for s in specs for w in trios[s["code"]] if w and w["survey_id"] and asked(s, w)}, dims)
     tiles = {t["code"]: t for t in cfg["tiles"]}
     rows = []
     for t in cfg["tiles"]:

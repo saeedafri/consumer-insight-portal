@@ -192,3 +192,25 @@ def test_a_week_no_longer_on_a_tracker_is_unpublished(csi_db, monkeypatch):
     assert dashboards.build_all("glp1") == []
     with csi_db.connect() as conn:
         assert conn.exec_driver_sql("SELECT dashboard_code, survey_id FROM cip_dash_published").all() == [("genai", 999)]
+
+
+def test_a_week_that_routed_nobody_to_a_question_is_not_its_comparison(monkeypatch):
+    """The E2E check of 28 Nov 2026: footwear's 1 Jun 2026 listed FW2 (retailers) but routed nobody to it, and 8 Jun's
+    retailer list showed no change instead of one against 9 Mar, the last week that asked it of anyone."""
+    def wave(sid, day):
+        return {"survey_id": sid, "season": None, "series_wave_no": 0, "launched_on": date.fromisoformat(day),
+                "wave_date": date.fromisoformat(day), "qualified": 400, "survey_family": "CSI-US", "study_type": "tracker"}
+    monkeypatch.setattr(dashboards, "series", lambda conn, module: [wave(479, "2026-03-09"), wave(504, "2026-06-01"), wave(513, "2026-06-08")])
+    monkeypatch.setattr(dashboards, "wordings", lambda family, study_type: {})
+    bought, retailers = "Have you purchased any footwear in the past three months?", "Which retailers have you purchased footwear from?"
+    conn = Questions([(sid, code, kind, wording, value, label) for sid in (479, 504, 513) for code, kind, wording, value, label in
+                      (("FW1", "single", bought, 1, "Yes"), ("FW2", "multi", retailers, None, None))])
+    served = {(479, "FW1"): (400, {"1": 200}), (504, "FW1"): (402, {"1": 210}), (513, "FW1"): (404, {"1": 211}),
+              (479, "FW2"): (200, {"Walmart": 40}), (513, "FW2"): (211, {"Walmart": 65})}   # 504: FW2 listed, nobody asked
+    monkeypatch.setattr(dashboards, "cells", lambda conn, codes, dims: {
+        (sid, filed, "total", "Total"): {"base": base, "built_at": "2026-11-26 17:23:00", "flags": {}, "answers": answers}
+        for (sid, code), filed in codes.items() if (sid, code) in served for base, answers in [served[(sid, code)]]})
+    board = dashboards.payload(*dashboards.compute(conn, "footwear", 513))
+    walmart = board["lists"]["top"][0]
+    assert (walmart["label"], walmart["prior_week"], walmart["vs_prior"]) == ("Walmart", "2026-03-09", 10.8)   # 30.8% vs 20.0%
+    assert board["tiles"]["bought"]["vs_prior"] == 0.0   # the tile compares with 1 Jun, which asked FW1

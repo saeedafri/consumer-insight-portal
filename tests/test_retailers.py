@@ -42,6 +42,19 @@ def test_each_week_keeps_counts_so_any_weeks_add_up():
     assert walmart["sentiment"] == [["2026-11-02", 6, 10, "Clothing"]] and costco["sentiment"] is None   # 6 of 10 positive
 
 
+def test_a_kind_of_group_a_week_cannot_tell_is_unknown_not_zero():
+    """The E2E check of 28 Nov 2026: until Oct 2025 age was asked in bands, 18-29 spans Gen Z and Millennials, so those
+    weeks name no Gen Z; the screen showed Gen Z 0 %. Such a week's generation counts are None; gender still counts."""
+    four = {"GenZ": 0b1, "Millennial": 0b10, "GenX": 0b100, "Boomer": 0b1000}
+    one_kind = lambda gens: retailers.profile(0b1111, {"gender": {"Male": 0b11, "Female": 0b1100}, "generation": gens})   # noqa: E731
+    dims = retailers.settings()["profile"]
+    at = len(dims["gender"])
+    told, bands = one_kind(four), one_kind({k: v for k, v in four.items() if k != "GenZ"})
+    assert told[:at] == bands[:at] == [2, 2]
+    assert told[at:at + len(dims["generation"])] == [1, 1, 1, 1]
+    assert bands[at:at + len(dims["generation"])] == [None] * len(dims["generation"])
+
+
 def test_a_sector_counts_its_buyers_from_its_own_question_in_its_own_weeks():
     people = week(FIRST_HALF, 0, 0)
     people["questions"]["DP1"] = {"rows": [[0, 71, "", 1, "Yes"], [0, 72, "", 2, "No"]], "bits": {(0, 0): EVERYONE, (0, 71): 0b1111111111}}

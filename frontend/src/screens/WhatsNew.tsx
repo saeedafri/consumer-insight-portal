@@ -6,6 +6,10 @@ type Entry = { title: string; body: string; shot?: string; alt?: string; link?: 
 const RELEASES: { date: string; entries: Entry[] }[] = [{
   date: "28 November 2026",
   entries: [
+    { title: "Retailer databank: generation not known before Nov 2025, not 0%",
+      body: "Until 27 Oct 2025 the weekly survey asked age in bands, and 18-29 spans Gen Z and Millennials, so those weeks cannot tell Gen Z. When such a week is chosen, the Retailer databank now shows generation as not known, with the reason under the chart, instead of Gen Z at 0% and the other generations adding up to less than 100%; the Generation that shops the most card says so too. Shown after the next full publish." },
+    { title: "Trends, Compare and What changed: every count on its own answer",
+      body: "A week that numbered a question’s answers differently from later weeks now keeps each count on its own answer in Trends and Compare: the age question of 5 Sep 2022 no longer shows 20.4% “Under 18” (those people were 18 to 29), and the impact of tariffs on the economy on 27 Jan 2025 shows Very negative at 28.4% (115 of 405), not 11.6%; 847 older weeks of 48 questions are corrected. What changed compares each answer with the same answer of the earlier week by its wording, not its number (the weeks of Aug 2022). The Sector databank’s and Home’s change badges are worked out from the exact figures, then rounded once (Home Depot vs 20 Jul: −6.2, not −6.3; China’s spending plans: +4.4, not +4.3). Shown after the next full publish." },
     { title: "Ask CIP in the manager’s layout",
       body: "Ask CIP now looks like the agreed design: your question sits on the right as a chat bubble, the answer opens with one large bold sentence with its key figure in red, and an earlier answer folds to its first sentence with Show full answer. Export gives one Excel file with the answer, a chart and the numbers. The answer card no longer shows a link to the survey question, and a trend’s chart says that each dot is one survey." },
     { title: "Trackers include every week that asked their questions",

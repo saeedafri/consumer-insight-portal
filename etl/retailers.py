@@ -55,12 +55,16 @@ def read_people(path: Path) -> dict:
                           for q, body in doc["questions"].items()}}
 
 
-def profile(bits: int, cuts: dict) -> list[int]:
-    """How many of `bits` fall in each group of config/retailers.yml profile, every dimension in order, one flat list."""
+def profile(bits: int, cuts: dict) -> list[int | None]:
+    """How many of `bits` fall in each group of config/retailers.yml profile, every dimension in order, one flat list.
+    None for every group of a kind the week cannot tell, one of its groups named nowhere in the week's file: Gen Z until
+    Oct 2025, when age was asked in bands and 18-29 spans Gen Z and Millennials (etl/survey_map.py classify_age), so the
+    screen says "not asked" instead of 0 % (the E2E check of 28 Nov 2026)."""
     out = []
     for dimension, groups in settings()["profile"].items():
         have = cuts.get(CUTS[dimension], {})
-        out += [sum((bits & have.get(g, 0)).bit_count() for g in members) for members in groups.values()]
+        told = all(any(g in have for g in members) for members in groups.values())
+        out += [sum((bits & have.get(g, 0)).bit_count() for g in members) if told else None for members in groups.values()]
     return out
 
 
