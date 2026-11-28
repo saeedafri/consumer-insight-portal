@@ -128,7 +128,10 @@ def row_changes(row: dict, wave: dict) -> list[dict]:
     """A book row's change badge against the survey before (none when it was not asked then, or asked in other words)."""
     if row.get("prior") is None or row.get("Total") is None or "wording_changed_prior" in row["flags"]:
         return []
-    return [{"d": round(row["Total"] - row["prior"], 1), "label": wave["vs"], "flags": [f for f in re.split(r"[\s,;|]+", row["flags"]) if f]}]
+    # the book's change, rounded once from the counts: the difference of its two rounded figures can be 0.1 off
+    # (the E2E check of 28 Nov 2026: China's top category online showed +1.0 for +0.9)
+    change = row.get("change", round(row["Total"] - row["prior"], 1))
+    return [{"d": change, "label": wave["vs"], "flags": [f for f in re.split(r"[\s,;|]+", row["flags"]) if f]}]
 
 
 def question_card(survey: dict, wave: dict, book: dict, card: dict) -> dict | None:
@@ -144,10 +147,14 @@ def question_card(survey: dict, wave: dict, book: dict, card: dict) -> dict | No
     link = f"/w/{wave['survey_id']}/questions/{asked['id']}"
     if card.get("net"):
         plus, minus = ([r for r in rows if any(w in r["label"].lower() for w in rules["net_words"][side])] for side in ("positive", "negative"))
-        now = sum(r["Total"] for r in plus) - sum(r["Total"] for r in minus)
+        # from each answer's people, not a sum of rounded %s (the E2E check of 28 Nov 2026: China's spending-plans net
+        # change showed +4.3 for +4.4); a book % to one decimal gives its count back exactly under 1,000 people
+        def net(field: str, base) -> float:
+            people = lambda side: sum(round(r[field] * base(r) / 100) for r in side)   # noqa: E731
+            return 100 * (people(plus) - people(minus)) / base((plus + minus)[0])
+        now = net("Total", lambda r: asked["groups"][0]["base"])
         asked_before = all(r.get("prior") is not None and "wording_changed_prior" not in r["flags"] for r in plus + minus)
-        before = asked_before and sum(r["prior"] for r in plus) - sum(r["prior"] for r in minus)
-        changes = [{"d": round(now - before, 1), "label": wave["vs"]}] if asked_before else []
+        changes = [{"d": round(now - net("prior", lambda r: r["prior_base"]), 1), "label": wave["vs"]}] if asked_before else []
         return dict(badge=card["badge"], title=card["title"], value=f"{now:+.1f}".replace("-", "−"), note=card["note"], changes=changes, link=link, feature="explorer")
     top = max(rows, key=lambda r: r["Total"])
     return dict(badge=card["badge"], title=card["title"], value=top["label"], note=f"{top['Total']:.1f}% of {survey['people']}, {card['when']}",

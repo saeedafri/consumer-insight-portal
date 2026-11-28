@@ -606,6 +606,31 @@ def question(family: str, study_type: str, qcode: str, wordings: dict | None = N
     return {**data, "codes": codes, "borrowed": sorted({r["survey_id"] for r in borrowed if not r["joined"]})} if codes else data
 
 
+def renamed(newest_first: list[dict], version_at, label_of) -> dict:
+    """{(survey, joined, item, code): the newest label} for a week that only reworded an answer or two of its question
+    under the same codes ("Walmart", later "Walmart.com"), so question_from joins them. A week whose own label sits
+    under another code in the newest week of its wording, or that reworded more than a third of its answers, numbered
+    them its own way (5 Sep 2022's age bands, 12 May 2025's tariff scale): its labels stand. Called by question_from."""
+    newest: dict = {}   # (version, item, code) -> the label the wording's newest week gave it
+    for r in newest_first:
+        newest.setdefault((version_at(r), r["item_label"], r["option_code"]), label_of(r))
+    code_of = {(v, item, label): code for (v, item, code), label in newest.items()}
+    weeks: dict = defaultdict(dict)   # (survey, joined, item) -> {code: its own label}, and the week's wording
+    version: dict = {}
+    for r in newest_first:
+        week = (r["survey_id"], bool(r.get("joined")), r["item_label"])
+        weeks[week][r["option_code"]] = label_of(r)
+        version[week] = version_at(r)
+    out = {}
+    for week, own in weeks.items():
+        v = version[week]
+        changed = [c for c, label in own.items() if newest[(v, week[2], c)] != label]
+        moved = any(code_of.get((v, week[2], label), c) != c for c, label in own.items())
+        if changed and not moved and len(changed) <= max(1, len(own) // 3):
+            out.update({(*week, c): newest[(v, week[2], c)] for c in changed})
+    return out
+
+
 def question_from(qcode: str, waves: list[dict], rows: list[dict], order: dict) -> dict:
     """Compact columns, small after gzip: waves [[survey_id, date, version]], each version's wording, answers
     [[item_label, code, label]], cuts [[dim, value]] in display order, then one entry per cell in w, c, a (indexes
@@ -640,17 +665,24 @@ def question_from(qcode: str, waves: list[dict], rows: list[dict], order: dict) 
     version_at = lambda r: (joined_of if r.get("joined") else version_of)[r["survey_id"]]   # noqa: E731
     newest = {w["survey_id"]: -i for i, w in enumerate(waves)}
     newest_first = sorted(rows, key=lambda r: (newest[r["survey_id"]], bool(r.get("joined"))))
-    # A code is reused for other questions over the years (Q22: facial recognition one week, Thanksgiving spending
-    # another), so an answer is its code AND the label its own question last gave it: no wave borrows another
-    # question's label, and a reworded answer of one question ("Walmart", later "Walmart.com") stays one answer.
-    named: dict = {}
-    for r in newest_first:
-        named.setdefault((version_at(r), r["item_label"], r["option_code"]), r["option_label"] or r["item_label"])
-    key = lambda r: (r["item_label"], r["option_code"],   # noqa: E731
-                     normalise_text(named[(version_at(r), r["item_label"], r["option_code"])]))
+    # An answer is its own label: a week that numbered the same answers differently keeps each count on its answer
+    # (the E2E check of 28 Nov 2026: 5 Sep 2022's age bands started at "18 - 29" where later weeks start at "Under 18",
+    # and 12 May 2025 numbered the tariff scale Very positive 1 ... Very negative 6; 847 weeks in 48 files showed counts
+    # under another answer's label). A week that only reworded an answer or two under the same codes ("Walmart", later
+    # "Walmart.com") joins them under the newest wording: renamed(). A label a week gives two codes (AT3's "This one",
+    # a pick-one-of-two exercise) keeps the code apart.
+    label_of = lambda r: normalise_text(r["option_label"] or r["item_label"])   # noqa: E731
+    newer = renamed(newest_first, version_at, label_of)
+    twice = defaultdict(set)   # (survey, joined, item, label) -> the codes that week gave it
+    for r in rows:
+        twice[(r["survey_id"], bool(r.get("joined")), r["item_label"], label_of(r))].add(r["option_code"])
+    def key(r):   # noqa: E306
+        week = (r["survey_id"], bool(r.get("joined")), r["item_label"])
+        label = newer.get((*week, r["option_code"]), label_of(r))
+        return (r["item_label"], label, r["option_code"] if len(twice[(*week, label_of(r))]) > 1 else None)
     answers: dict = {}
     for r in newest_first:   # the latest wording of each answer
-        answers.setdefault(key(r), (r["sort_order"], r["option_label"] or r["item_label"]))
+        answers.setdefault(key(r), (r["sort_order"], r["option_label"] or r["item_label"], r["option_code"]))
     keys = sorted(answers, key=lambda k: answers[k][0])
     answer = {k: i for i, k in enumerate(keys)}
     present = {(r["dim"], r["dim_value"]) for r in rows}
@@ -665,7 +697,7 @@ def question_from(qcode: str, waves: list[dict], rows: list[dict], order: dict) 
         return {**{name: [c[i] for c in cells] for i, name in enumerate(("w", "c", "a", "n", "b"))},
                 "n": [c[3] if c[4] >= HIDDEN_BASE else None for c in cells]}   # under HIDDEN_BASE only the base is published
     out = {"qcode": qcode, "waves": out_waves, "versions": [texts[v] for v in sorted(texts)],
-           "answers": [[k[0], k[1], answers[k][1]] for k in keys], "cuts": [list(c) for c in cuts], **columns(own, at)}
+           "answers": [[k[0], answers[k][2], answers[k][1]] for k in keys], "cuts": [list(c) for c in cuts], **columns(own, at)}
     if joined_waves:
         out["joined"] = {"waves": joined_waves, **columns(joined, {w[0]: i for i, w in enumerate(joined_waves)})}
     return out

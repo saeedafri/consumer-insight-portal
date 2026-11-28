@@ -192,7 +192,7 @@ def build(books: dict[int, dict], waves: list[dict], question_file) -> dict:
                     label, value = question.labels[a], share(question, at, question.total, [a])
                     if value is not None and not label.lower().startswith(skip):
                         key = re.sub(r"[^a-z0-9]", "", label.lower())
-                        rows.setdefault(key, [None] * len(found))[k] = round(value, 1)
+                        rows.setdefault(key, [None] * len(found))[k] = value   # rounded once the cards' changes are worked out
                         labels[key] = label
             latest_first = sorted(rows.items(), key=lambda row: [-(v if v is not None else -1) for v in reversed(row[1])])
             return {"rows": [{"label": labels[key], "values": values} for key, values in latest_first], "bases": bases}
@@ -207,7 +207,7 @@ def build(books: dict[int, dict], waves: list[dict], question_file) -> dict:
                     question, at = hit
                     value = share(question, at, question.total,
                                   [a for a in question.offered(at) if question.codes[a] in purchase["codes"]])
-                bought["values"].append(None if value is None else round(value, 1))
+                bought["values"].append(value)
         spend = None
         if "spend" in sector:   # each survey's spend question, as its book asked it (found by wording)
             asked = [questions.get(sector["spend"]) for questions in found]
@@ -227,6 +227,10 @@ def build(books: dict[int, dict], waves: list[dict], question_file) -> dict:
             "margin": margin_of_error(min((w["qualified_n"] for w in surveys if w["qualified_n"]), default=0)),   # the Databank's "±5 %, 95 % confidence"
         })
         sectors[-1]["cards"] = newest_cards(sectors[-1])
+        # the cards' changes come from the exact shares (the E2E check of 28 Nov 2026: Home Depot vs 20 Jul showed -6.3,
+        # the difference of two rounded figures, where the exact -6.237 is -6.2); every figure is then rounded once
+        for row in [*(r for t in sectors[-1]["tables"] for r in t["rows"]), *([bought] if bought else [])]:
+            row["values"] = [None if v is None else round(v, 1) for v in row["values"]]
     return {"sectors": sectors}
 
 

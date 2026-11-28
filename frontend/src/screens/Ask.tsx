@@ -4,18 +4,17 @@
 // time, vertical columns to compare answers or groups), then the evidence (the question asked, the source, every survey
 // result) and questions to dig deeper. The words, cards and chart come from api/ask_layout.py; an answer it does not lay
 // out yet (a combined question, an "among" group) shows its headline, tiles and chart as before. A question it cannot place
-// shows the closest survey questions.
+// shows the closest survey questions. The look follows the manager's ask-cip-in-platform-v4.html (28 Nov 2026): the question
+// as a chat bubble, the direct answer large and bold, an earlier answer folded to one line, one Export (Excel, with the chart).
 import { Fragment, useEffect, useRef, useState } from "react";
-import { Link, useSearchParams } from "react-router";
+import { useSearchParams } from "react-router";
 import { send, suggestAsk, useAskHistory, useMe } from "../api";
 import type { Answer, AskChart, AskLayout, AskOffer } from "../api";
-import EChart, { downloadPng } from "../components/EChart";
-import type { Chart } from "../components/EChart";
-import { ExportButtons } from "../components/bits";
+import EChart from "../components/EChart";
 import { downloadBook, downloadTable } from "../csv";
 import { blues, C, heatStep, labelOn, scaleColours, useTheme } from "../theme";
 import { useWeighted } from "../weight";
-import { ArrowRight, ArrowUpRight, Copy, History, MessageSquare, Plus } from "lucide-react";
+import { ArrowRight, Copy, Download, History, MessageSquare, Plus } from "lucide-react";
 import MicButton from "../components/MicButton";
 
 const EXAMPLES = ["How have beauty purchases changed over time?", "What share bought from Amazon in all waves?",
@@ -162,21 +161,23 @@ function Reply({ question, answer, checking, folded, onAsk, onMarket }: { questi
     try { await send("POST", "/api/v1/admin/ask/verified", answer.verify); setVerified("Saved: questions like this now use this answer."); }
     catch (e) { setVerified(e instanceof Error ? e.message : String(e)); }
   };
-  const [drawn, setDrawn] = useState<Chart | null>(null);   // state, so the PNG export appears once the chart is drawn
-  if (folded && !opened)   // (after every hook) an earlier answer in the conversation: its direct answer in one line, opened on request
-    return <article className="card ask-folded">
-      <p className="ask-q"><MessageSquare size={15} strokeWidth={1.8} aria-hidden="true" /> {answer.asked_as ?? question}</p>
-      <p className="small"><Lead text={answer.layout?.lead || answer.headline || answer.answer || ""} /></p>
-      <button type="button" className="linklike small" aria-expanded={false} onClick={() => open(true)}>Show full answer</button>
-    </article>;
+  const bubble = <p className="ask-bubble">{answer.asked_as ?? question}</p>;
+  if (folded && !opened) {   // (after every hook) an earlier answer in the conversation: its first sentence, opened on request
+    const lead = answer.layout?.lead || answer.headline || answer.answer || "";
+    return <>{bubble}<div className="ask-past">
+      <p><span className="ask-mark" aria-hidden="true"><MessageSquare size={14} strokeWidth={2.2} /></span>
+        <span><Lead text={lead.match(/^.*?[.!?](?=\s|$)/)?.[0] ?? lead} /></span></p>
+      <button type="button" className="linklike" aria-expanded={false} onClick={() => open(true)}>Show full answer</button>
+    </div></>;
+  }
   const file = `ask-${(source?.qcode ?? "answer").toLowerCase()}`;
   const table = answer.table;
   const height = layout ? (layout.chart.kind === "line" ? 300 : 280) : chart ? (chart.type === "stacked" ? Math.max(160, chart.categories.length * 40 + 60) : chart.type === "split" ? 120 : 300) : 0;
   const notes = [question, layout?.source ?? "", "Figures are the share of people surveyed who gave each answer (Coresight's surveys, Ask CIP)."];
-  /** Excel: the answer (its sentence, cards and the chart's numbers with a native chart) and every survey result; the other
-   *  formats: every survey result as a table, as before. */
-  const exportFigures = (format: Parameters<typeof downloadTable>[0]) => {
-    if (format === "xlsx" && layout) {
+  /** Export (Excel only, the meeting of 27 Nov 2026): the answer (its sentence, cards and the chart's numbers with a native
+   *  chart) and every survey result; an answer not laid out yet: every survey result as a table. */
+  const exportFigures = () => {
+    if (layout) {
       const lines = layout.chart.kind === "line";
       const answerRows = layout.chart.categories.map((c, i) => [c, ...layout.chart.series.map(s => s.data[i])]);
       return downloadBook("xlsx", file, [
@@ -185,21 +186,20 @@ function Reply({ question, answer, checking, folded, onAsk, onMarket }: { questi
                                                     `Question asked: “${source?.question ?? ""}”`, `Source: ${layout.source}`, ...layout.notes] },
         ...(table ? [{ title: "Every survey result", header: table.head, rows: table.rows, unit: "%" as const, notes }] : [])]);
     }
-    return table && downloadTable(format, file, table.head, table.rows, notes);
+    return table && downloadTable("xlsx", file, table.head, table.rows, notes);
   };
-  return <article className="card ask-reply">
+  const lineFoot = layout?.chart.kind === "line" ? "Each dot is one survey. Hover a dot for its date." : "";
+  return <>{bubble}<article className="card ask-reply">
     <div className="ask-head">
       <p className="ask-by"><span className="ask-mark" aria-hidden="true"><MessageSquare size={14} strokeWidth={2.2} /></span>
         <b>Ask CIP</b>{layout && <span className="muted">{layout.survey}</span>}</p>
       {!answer.no_source && !checking && <div className="ask-tools">
         <button type="button" className="btn" onClick={e => void copyText(e.currentTarget, answerText(question, answer))}><Copy size={14} aria-hidden="true" />Copy</button>
-        {table && <ExportButtons pin={false} onExport={exportFigures}
-          png={drawn ? () => downloadPng(drawn, layout?.lead || answer.headline || question, layout?.source ?? "", file) : undefined} />}
+        {(layout || table) && <button type="button" className="btn" onClick={() => void exportFigures()}><Download size={14} aria-hidden="true" />Export</button>}
       </div>}
     </div>
-    <p className="ask-q"><MessageSquare size={15} strokeWidth={1.8} aria-hidden="true" /> {question}
-      {answer.corrected && <span className="small muted ask-corrected"> · answered as “{answer.corrected}”, the spelling put right</span>}
-      {answer.asked_as && <span className="small muted ask-corrected"> · read as: “{answer.asked_as}”</span>}</p>
+    <div className="ask-body">
+    {(answer.corrected || answer.asked_as) && <p className="small muted">{answer.corrected ? `Answered as “${answer.corrected}”, the spelling put right.` : `Read as: “${answer.asked_as}”.`}</p>}
     {answer.notice && <p className="small ask-notice">{answer.notice}</p>}
     {answer.no_source
       ? <><p className="ask-headline">{answer.answer}</p>
@@ -213,7 +213,7 @@ function Reply({ question, answer, checking, folded, onAsk, onMarket }: { questi
         {layout
           ? <ul className="ask-cards" aria-label="Key figures">{layout.cards.map(c => <li key={c.label} className={c.tone === "main" ? "main" : undefined}>
               <span className="k-label">{c.label}</span>
-              <span className="k-value">{c.tone === "up" ? "↑ " : c.tone === "down" ? "↓ " : ""}{c.value}</span>
+              <span className={c.tone === "up" ? "k-value up" : "k-value"}>{c.tone === "up" ? "↑ " : c.tone === "down" ? "↓ " : ""}{c.value}</span>
               <span className="k-note">{c.note}</span></li>)}</ul>
           : !!answer.tiles?.length && <ul className="ask-cards" aria-label="Key figures">{answer.tiles.map((t, i) => <li key={t.label} className={i ? undefined : "main"}>
               <span className="k-label">{t.label}</span><span className="k-value">{t.value}</span><span className="k-note">{t.note}</span></li>)}</ul>}
@@ -226,10 +226,11 @@ function Reply({ question, answer, checking, folded, onAsk, onMarket }: { questi
               {!!layout.chart.grains?.length && <span className="seg" role="group" aria-label="Period">{layout.chart.grains.map(g =>
                 <button key={g} type="button" aria-pressed={layout.chart.grain === g} onClick={() => onAsk(withPeriod(question, GRAIN_WORDS[g] ?? ""), source.key)}>{g}</button>)}</span>}
             </div>}</div>
-          {layout ? <EChart option={layoutOption(layout.chart)} height={height} label={layout.lead} onReady={setDrawn} />
+          {layout ? <EChart option={layoutOption(layout.chart)} height={height} label={layout.lead} />
             : chart?.type === "heatmap" ? <Heatmap chart={chart} />
-            : chart && <EChart option={option(chart)} height={height} label={answer.headline || question} onReady={setDrawn} />}
-          {(!!layout?.notes.length || !!answer.notes?.length) && <p className="small muted ask-foot">{[...(layout?.notes ?? []), ...(layout ? [] : answer.notes ?? [])].join(" ")}</p>}
+            : chart && <EChart option={option(chart)} height={height} label={answer.headline || question} />}
+          {(lineFoot || !!layout?.notes.length || !!answer.notes?.length) && <p className="small muted ask-foot">
+            {[lineFoot, ...(layout?.notes ?? []), ...(layout ? [] : answer.notes ?? [])].filter(Boolean).join(" ")}</p>}
         </div>}
         {source && <div className="ask-evidence">
           <p><span className="t-lbl">Question asked</span><q>{source.question}</q></p>
@@ -251,10 +252,10 @@ function Reply({ question, answer, checking, folded, onAsk, onMarket }: { questi
     {!!answer.next?.length && <div className="ask-more">
       <h3 className="ask-dig">Dig deeper</h3>
       <div className="ask-chips">{answer.next.map(n => <button key={n.label ?? n.question} type="button" title={n.question} onClick={() => n.market ? onMarket(n.market) : onAsk(n.question, n.key)}>
-        {n.label ?? n.question}<ArrowUpRight size={14} aria-hidden="true" /></button>)}</div>
+        {n.label ?? n.question}</button>)}</div>
     </div>}
-    {source && !answer.no_source && <p className="small muted"><Link to={source.link}>Open this survey question →</Link></p>}
-  </article>;
+    </div>
+  </article></>;
 }
 
 export default function Ask() {
@@ -382,7 +383,7 @@ export default function Ask() {
       {!replies.length && <div className="tagrow ask-examples" aria-label="Example questions">
         {EXAMPLES.map(q => <button key={q} type="button" className="tag" onClick={() => void ask(q)}>{q}</button>)}
       </div>}
-      {replies.map((r, i) => <div key={r.id} ref={i === replies.length - 1 ? newest : undefined}>
+      {replies.map((r, i) => <div key={r.id} className="ask-turn" ref={i === replies.length - 1 ? newest : undefined}>
         <Reply question={r.question} answer={r.answer} checking={r.checking} folded={i < replies.length - 1}
                onAsk={(q, key) => void ask(q, key)} onMarket={m => { setThreadMarket(m); void ask(r.question, undefined, m); }} /></div>)}
       {busy && <p className="small muted" role="status">Finding the answer…</p>}
@@ -399,7 +400,7 @@ export default function Ask() {
           <input id="ask" ref={box} value={text} onChange={e => { setText(e.target.value); setError(""); }}
             onKeyDown={e => { if (e.key === "Escape") setOffer(null); }} placeholder="Ask a question in your own words" autoFocus />
           <MicButton text={text} setText={setText} />
-          <button className="btn primary" disabled={busy}><ArrowRight size={15} aria-hidden="true" />{busy ? "Finding…" : "Ask"}</button>
+          <button className="btn primary" disabled={busy}>{busy ? "Finding…" : "Ask"}<ArrowRight size={15} aria-hidden="true" /></button>
         </form>
         {error && <p className="state error" role="alert">{error === "Type a question first." ? error : `Could not answer: ${error}`}</p>}
       </section>

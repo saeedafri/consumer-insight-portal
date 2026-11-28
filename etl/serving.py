@@ -149,6 +149,10 @@ def _own(c: dict) -> tuple:
 
 
 def _label(c: dict) -> tuple:
+    return c["qcode"], normalise_text(c["item_label"]), normalise_text(c["option_label"]), c["dim"], c["dim_value"]
+
+
+def _code(c: dict) -> tuple:
     return c["qcode"], normalise_text(c["item_label"]), c["option_code"], c["dim"], c["dim_value"]
 
 
@@ -157,27 +161,33 @@ def _concept(c: dict):
 
 
 def _index(cells: list[dict]) -> dict:
-    """Each wave's cells by identity, by harmonised answer and by code + answer label; a concept or label key that
-    two cells of one wave share points at neither (None), so it never matches."""
+    """Each wave's cells by identity, by harmonised answer, by answer label and by answer code; a concept, label or code
+    key that two cells of one wave share points at neither (None), so it never matches."""
     out: dict[int, dict] = {}
     for c in cells:
-        w = out.setdefault(c["survey_id"], {"own": {}, "concept": {}, "label": {}})
+        w = out.setdefault(c["survey_id"], {"own": {}, "concept": {}, "label": {}, "code": {}})
         w["own"][_own(c)] = c
-        for kind, key in (("concept", _concept(c)), ("label", _label(c))):
+        for kind, key in (("concept", _concept(c)), ("label", _label(c)), ("code", _code(c))):
             if key:
                 w[kind][key] = None if key in w[kind] else c
     return out
 
 
 def counterpart(waves: dict, mine: int, other, c: dict):
-    """The same answer and cut in another wave: by harmonised answer when both have one, else by code, answer label
-    and answer code when that is unique in both waves."""
-    w = waves.get(other)
+    """The same answer and cut in another wave: by harmonised answer when both have one, else by question code and
+    answer label when that is unique in both waves, else (an answer reworded under its code: "Walmart", later
+    "Walmart.com") by answer code, when neither wave has the other's label. Never by code alone where the labels say
+    otherwise: Aug 2022's weeks numbered the same answers differently, and 22 Aug compared "public transportation"
+    with another answer's 41.7 (the E2E check of 28 Nov 2026)."""
+    w, me = waves.get(other), waves[mine]
     if not w:
         return None
     if _concept(c) and w["concept"].get(_concept(c)):
         return w["concept"][_concept(c)]
-    return w["label"].get(_label(c)) if waves[mine]["label"].get(_label(c)) is c else None
+    if _label(c) in w["label"]:
+        return w["label"][_label(c)] if me["label"].get(_label(c)) is c else None
+    match = w["code"].get(_code(c)) if me["code"].get(_code(c)) is c else None
+    return match if match and _label(match) not in me["label"] else None
 
 
 def same_question(a: dict, b: dict) -> bool:

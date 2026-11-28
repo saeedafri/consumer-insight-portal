@@ -345,6 +345,50 @@ def test_a_reused_code_keeps_each_questions_own_answer_labels():
     assert len(data["answers"]) == 3   # Very likely (waves 1 and 3), Things cost more (2), Walmart.com (4 and 5)
 
 
+def test_a_week_that_numbered_its_answers_its_own_way_keeps_each_count_on_its_answer():
+    """The E2E check of 28 Nov 2026: 5 Sep 2022 numbered the age bands from "18 - 29" (1) where later weeks number
+    "Under 18" 1, so its 83 people aged 18-29 showed as "Under 18"; 12 May 2025 numbered the tariff scale Very positive
+    1 ... Very negative 6. Each count stays on its own label; AT3 gave "This one" two codes in one week: two answers."""
+    def rows(sid, labels, item=""):
+        return [{"survey_id": sid, "dim": "total", "dim_value": "Total", "item_label": item, "option_code": code,
+                 "option_label": label, "sort_order": code, "n": n, "base_n": 400, "concept_option_id": None,
+                 "qtext": "What is your age group?"} for code, (label, n) in labels.items()]
+    waves = [{"survey_id": s, "wave_date": date(2024, 1, s)} for s in (1, 2)]
+    old = rows(1, {1: ("18 - 29", 83), 2: ("30 - 44", 111), 3: ("45 - 60", 107)})
+    new = rows(2, {1: ("Under 18", 1), 2: ("18 - 29", 90), 3: ("30 - 44", 100), 4: ("45 - 60", 99)})
+    data = payloads.question_from("D2", waves, old + new, {})
+    got = {(data["waves"][w][0], data["answers"][a][2]): n for w, a, n in zip(data["w"], data["a"], data["n"])}
+    assert got[(1, "18 - 29")] == 83 and (1, "Under 18") not in got and got[(2, "18 - 29")] == 90
+    assert [a[2] for a in data["answers"]].count("18 - 29") == 1
+
+    scale = ["Very negative", "Somewhat negative", "No impact", "Somewhat positive", "Very positive"]
+    tidy = rows(2, {k + 1: (label, 10 * (k + 1)) for k, label in enumerate(scale)})
+    shuffled = rows(1, {1: ("Very positive", 47), 2: ("No impact", 27), 3: ("Somewhat negative", 83),
+                        4: ("Somewhat positive", 80), 5: ("Very negative", 115)})
+    data = payloads.question_from("T2", waves, shuffled + tidy, {})
+    got = {(data["waves"][w][0], data["answers"][a][2]): n for w, a, n in zip(data["w"], data["a"], data["n"])}
+    assert got[(1, "Very negative")] == 115 and got[(1, "Very positive")] == 47 and len(data["answers"]) == 5
+
+    pick = [{**r, "item_label": "rapid delivery matters"} for r in rows(2, {1: ("This one", 30), 2: ("This one", 70)})]
+    data = payloads.question_from("AT3", waves[1:], pick, {})
+    assert sorted(data["n"]) == [30, 70] and len(data["answers"]) == 2
+
+
+def test_the_week_before_is_paired_by_answer_label_not_its_code():
+    """The E2E check of 28 Nov 2026: 15 and 22 Aug 2022 numbered the same answers differently, and 22 Aug's "Public
+    transportation" was compared with another answer's 41.7. Pairs go by label; a reworded answer under its code
+    ("Walmart", later "Walmart.com") still pairs."""
+    def cell(sid, code, label, qcode="Q2"):
+        return {"survey_id": sid, "question_id": sid, "item_id": 0, "option_id": code, "qcode": qcode, "item_label": "",
+                "option_code": code, "option_label": label, "dim": "total", "dim_value": "Total", "concept_option_id": None}
+    now = [cell(2, 1, "Public transportation"), cell(2, 2, "Restaurants"), cell(2, 1, "Walmart.com", "Q9")]
+    then = [cell(1, 1, "Restaurants"), cell(1, 2, "Public transportation"), cell(1, 1, "Walmart", "Q9")]
+    waves = serving._index(now + then)
+    assert serving.counterpart(waves, 2, 1, now[0])["option_label"] == "Public transportation"
+    assert serving.counterpart(waves, 2, 1, now[1])["option_label"] == "Restaurants"
+    assert serving.counterpart(waves, 2, 1, now[2])["option_label"] == "Walmart"
+
+
 def test_rebuilding_a_wave_keeps_its_answers_for_two_cut_crosstabs(csi_db):
     from tests.test_forsta_etl import FakeForsta
     sid = forsta_etl.load_survey(FakeForsta(), "selfserve/58f/260907")

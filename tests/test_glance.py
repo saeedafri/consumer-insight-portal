@@ -116,12 +116,12 @@ CN_WAVE = {"survey_id": 724, "wave_date": "2026-11-09", "prior_date": "2026-10-2
 
 
 def cn_rows(*rows):
-    """Book rows from (answer, this week %, the survey before's %, flags)."""
-    return [{"label": label, "Total": now, "prior": before, "flags": flags} for label, now, before, flags in rows]
+    """Book rows from (answer, this week %, the survey before's %, flags); both weeks asked 550 people."""
+    return [{"label": label, "Total": now, "prior": before, "prior_base": 550, "flags": flags} for label, now, before, flags in rows]
 
 
 CN_BOOK = {"questions": [   # the China week of 9 Nov 2026 against 26 Oct (no survey on 2 Nov), Baidu's figures
-    {"id": "Q1", "section": "Shopping and Spending", "text": "Spending on everyday goods and dining, next two weeks?", "groups": [{"rows": cn_rows(
+    {"id": "Q1", "section": "Shopping and Spending", "text": "Spending on everyday goods and dining, next two weeks?", "groups": [{"base": 550, "rows": cn_rows(
         ("Decrease a lot", 10.5, 12.5, ""), ("Decrease somewhat", 24.0, 25.8, ""), ("Stay the same", 50.0, 46.7, ""),
         ("Increase somewhat", 13.6, 12.5, ""), ("Increase a lot", 1.8, 2.4, ""))}]},
     {"id": "Q4", "section": "Shopping and Spending", "text": "Activities in the past two weeks?", "groups": [{"rows": cn_rows(
@@ -150,7 +150,7 @@ def test_the_china_survey_has_its_own_six_cards_against_the_survey_before_it():
         ("In store vs online", "Household essentials"), ("Consumer sentiment", "+44.4")]
     activity, online, plans, change, gap, outlook = built["cards"]
     assert activity["note"] == "39.3% of adults in China, past two weeks" and activity["changes"][0]["label"] == "vs Oct 26"
-    assert plans["changes"] == [{"d": 4.3, "label": "vs Oct 26"}]                 # -23.4 on 26 Oct
+    assert plans["changes"] == [{"d": 4.4, "label": "vs Oct 26"}]   # from counts of 550: -129 then -105 people; summed rounded %s gave 4.3
     assert change["note"] == "Books, music, movies and video games: from 9.8% on Oct 26 to 4.7% on Nov 9, a significant change"
     assert gap["changes"] == [{"d": 3.9, "label": "vs Oct 26"}]
     assert gap["link"] == "/channels?market=CN&w=724&c=Household%20essentials" and gap["feature"] == "channels"   # on China

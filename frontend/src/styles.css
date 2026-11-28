@@ -897,10 +897,14 @@ code.key { display: block; padding: 8px 10px; margin-bottom: 8px; background: va
 .ask-panel { display: flex; flex-direction: column; gap: 14px; }
 /* Ask CIP's answers (screens/Ask.tsx Reply): the question, the headline figure, points, chart, notes, source */
 .ask-examples .tag { cursor: pointer; }
-.ask-reply { display: flex; flex-direction: column; gap: 12px; }
-.ask-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
-.ask-q { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--ink-2); font-weight: 600; }
-.ask-headline { margin: 0; font-size: 18px; line-height: 1.5; color: var(--ink); }
+/* the manager's v4 layout (ask-cip-in-platform-v4.html): the question a chat bubble, the answer card a tinted head over its body */
+.ask-turn { display: flex; flex-direction: column; gap: 16px; }
+.ask-bubble { align-self: flex-end; max-width: 80%; margin: 0; padding: 10px 16px; border-radius: 16px 16px 4px 16px; background: var(--blue); color: #fff; font-weight: 500; overflow-wrap: anywhere; }
+:root[data-theme="dark"] .ask-bubble { background: #2B5A85; }   /* the light theme's blue is a pale tint here: white text needs the deeper one */
+.ask-reply { padding: 0; overflow: hidden; }
+.ask-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding: 12px 20px; border-bottom: 1px solid var(--line); background: var(--surface-2); }
+.ask-body { display: flex; flex-direction: column; gap: 18px; padding: 22px 20px 20px; }
+.ask-headline { margin: 0; max-width: 34em; font-size: 24px; line-height: 1.38; font-weight: 700; letter-spacing: -.01em; color: var(--ink); }
 .ask-headline b, .ask-points b { color: var(--ink); }
 .ask-points { margin: 0; padding-left: 20px; display: grid; gap: 6px; line-height: 1.55; }
 /* the answer at a glance (Ask.tsx): stat tiles, what the figures tell, the hand-drawn forms (dataviz specs: dots ≥ 8 px
@@ -917,13 +921,14 @@ code.key { display: block; padding: 8px 10px; margin-bottom: 8px; background: va
 .ask-by .muted { font-weight: 500; }
 .ask-mark { width: 24px; height: 24px; border-radius: 7px; background: var(--red); color: #fff; display: inline-grid; place-items: center; flex: none; }
 .ask-tools { display: flex; gap: 6px; align-items: center; }
-.ask-key { color: var(--red-text); }
+.ask-key, .ask-headline .ask-key { color: var(--red-text); }   /* the key figure in red, over .ask-headline b's ink */
 .ask-cards { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .ask-cards li { display: flex; flex-direction: column; gap: 4px; border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; background: var(--surface, var(--raised)); min-width: 0; }
 .ask-cards li.main { background: var(--red-wash); border-color: transparent; }
 .ask-cards .k-label { font-size: 12.5px; font-weight: 600; color: var(--ink-2); }
 .ask-cards .k-value { font-size: 26px; font-weight: 800; line-height: 1.15; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; color: var(--ink); }
 .ask-cards li.main .k-value { color: var(--red-text); }
+.ask-cards .k-value.up { color: var(--ok); }
 .ask-cards .k-note { font-size: 12.5px; color: var(--ink-3); }
 .ask-chart { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px 10px; min-width: 0; }
 .ask-chart-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; flex-wrap: wrap; }
@@ -941,16 +946,16 @@ code.key { display: block; padding: 8px 10px; margin-bottom: 8px; background: va
 .ask-history-pop button { text-align: left; border: 0; background: none; padding: 9px 10px; border-radius: 7px; font: inherit; font-size: 13.5px; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
 .ask-history-pop button:hover { background: var(--hover); }
 .ask-thread { padding-bottom: 8px; }
-.ask-folded { display: grid; gap: 4px; padding: 12px 16px; }
-.ask-folded p { margin: 0; }
-.ask-folded .linklike { justify-self: start; }
+.ask-past { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.ask-past p { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 14px; color: var(--ink-2); }
+.ask-past .linklike { white-space: nowrap; font-weight: 600; text-decoration: none; }
 .ask-dock { position: sticky; bottom: 0; z-index: 4; padding: 10px 0 14px; background: var(--paper); }
 .ask-notice { margin: 0; padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; color: var(--ink-2); }
 .ask-chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .ask-chips button { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line-strong); background: transparent; color: var(--ink); font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; text-align: left; }
 .ask-chips button:hover { border-color: var(--red); color: var(--red-text); }
 .ask-chips button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-@media (max-width: 760px) { .ask-cards { grid-template-columns: minmax(0, 1fr); } .ask-evidence .t-lbl { display: block; margin-bottom: 2px; } }
+@media (max-width: 760px) { .ask-cards { grid-template-columns: minmax(0, 1fr); } .ask-headline { font-size: 20px; } .ask-evidence .t-lbl { display: block; margin-bottom: 2px; } }
 .ask-box { display: flex; align-items: center; gap: 12px; height: 54px; padding: 0 8px 0 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-2); color: var(--ink-3); }
 .ask-box:focus-within { border-color: var(--red); box-shadow: 0 0 0 4px color-mix(in srgb, var(--red) 16%, transparent); }
 .ask-box input { flex: 1; min-width: 0; border: 0; outline: none; background: transparent; color: var(--ink); font-size: 14px; }

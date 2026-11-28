@@ -41,6 +41,15 @@ def test_department_stores_match_the_databank_page_of_6_november_2026():
     assert not any(label.lower().startswith("other") for label in retailers)                   # left out, as in the weekly report
 
 
+def test_a_cards_change_is_worked_out_from_the_exact_shares_then_rounded_once():
+    """The E2E check of 28 Nov 2026: card badges subtracted two rounded figures. Women's clothing, the top product,
+    printed 46.5% against 47.2% on 12 Jan; the exact change is -0.6, not -0.7."""
+    cards = {c["kind"]: c for c in build(json.loads(FIXTURE.read_text()))["cards"]}
+    assert cards["product"]["value"] == "Women's clothing" and cards["product"]["note"].startswith("46.5%")
+    assert cards["product"]["changes"] == [{"d": -0.6, "label": "vs Jan 12"}]
+    assert cards["leader"]["changes"] == [{"d": 4.5, "label": "vs Jan 12"}]
+
+
 def test_a_sectors_surveys_are_tagged_titled_or_named_and_a_parallel_panel_is_left_out():
     waves = [{"survey_id": 125, "wave_date": "2023-10-02", "title": "Shopping and Spending - inc Luxury + Dept stors + new Qs", "modules": []},
              {"survey_id": 1, "wave_date": "2023-12-16", "title": "Shopping and Spending - inc Luxury + Dept Stores- RIWI", "modules": []},

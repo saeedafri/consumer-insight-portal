@@ -6,6 +6,10 @@ The API and the MCP connector are documented in [API.md](API.md).
 
 ## 28 November 2026
 
+### Ask CIP in the manager’s layout
+
+Ask CIP now looks like the agreed design: your question sits on the right as a chat bubble, the answer opens with one large bold sentence with its key figure in red, and an earlier answer folds to its first sentence with Show full answer. Export gives one Excel file with the answer, a chart and the numbers. The answer card no longer shows a link to the survey question, and a trend’s chart says that each dot is one survey.
+
 ### Trackers include every week that asked their questions
 
 A week now joins a tracker by the questions it asked, not by its title, and a tracker reads its questions under any code that week used for the same wording and answers. Gas prices & geopolitics shows 36 weeks, 16 Mar to 23 Nov 2026 (it stopped at 17 Aug). Financial health adds 13 Oct 2025 and 17 Aug 2026, and Holiday outlook adds 15 Dec 2025. GenAI’s shopping figures run every week to 23 Nov 2026 (26.6% have shopped with GenAI). GLP-1 shows its week of 10 Nov 2025 with real figures (15.5% using a GLP-1), and its usage figure for 16 Mar and 14 Sep 2026.
