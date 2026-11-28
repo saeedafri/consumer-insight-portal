@@ -37,14 +37,15 @@ def export(published: list[Path], out: Path) -> None:
 
 
 def merge(results: Path) -> None:
-    """Adds each phrase the notebook's reviewer approved, with its title, to its wording's entry; an entry a person already
-    corrected keeps its words."""
+    """Adds each phrase, with its title, to its wording's entry: one the notebook's reviewer approved, or the writer's own that
+    passed every check (28 Nov 2026: the 14B reviewer objected to 62% of phrases, mostly wrongly, and its rewrites were worse),
+    never an unreviewed rewrite. An entry a person already corrected keeps its words."""
     semantic = json.loads(SEMANTIC.read_text())
     added = 0
     for line in results.read_text().splitlines():
         row = json.loads(line)
         entry = semantic.get(row["key"])
-        if entry is not None and row.get("ok") and row.get("reviewed") and "phrase" not in entry:
+        if entry is not None and row.get("ok") and (row.get("reviewed") or not row.get("fixed_by_review")) and "phrase" not in entry:
             entry.update(phrase=row["phrase"], title=row["title"])
             added += 1
     SEMANTIC.write_text(json.dumps(semantic, indent=0, ensure_ascii=False, sort_keys=True))

@@ -210,7 +210,8 @@ function TwoCuts({ id, question }: { id: number; question: Question }) {
         <tbody>{v1s.map(x => <tr key={x}><th scope="row">{x}</th>{v2s.map(y => {
           const r = cell(x, y);
           if (!r) return <td key={y} className="cell hidden">–</td>;
-          const [, , , , , nn, base, p, flags] = r as [string, string, string, number, string, number | null, number, number | null, string];
+          const [, , , , , nn, base, , flags] = r as [string, string, string, number, string, number | null, number, number | null, string];
+          const p = nn == null ? null : 100 * nn / base;   // from the count: the row's % is rounded to 3 dp, and rounded again 81 of 404 read 20.1
           if (flags === "suppressed") return <td key={y} className="cell hidden" {...on(<>{x} × {y}<br />Only {base} respondents: hidden</>)}>{HIDDEN_NOTE}</td>;
           return <td key={y} className={`cell ${flags === "small_base" ? "small-col" : ""}`} style={heatStep((p ?? 0) / 100)}
                      {...on(<><b>{x} × {y}</b><b className="v">{pct(p)} <small style={{ fontSize: 12 }}>±{moe(p ?? 0, base).toFixed(1)}</small></b>{nn} of {base} respondents

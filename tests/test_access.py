@@ -1007,3 +1007,13 @@ def test_ask_history_is_the_persons_own_questions_newest_first_each_once(portal)
     status, _, body = call("/api/v1/ask/history", signed("boss@coresight.com"))
     assert status == 200 and [q["question"] for q in json.loads(body)["questions"]] == \
         ["how many shop at amazon?", "how many shop at amazon among gen z"]
+
+
+def test_a_test_or_stub_study_is_not_listed_but_a_weekly_wave_in_field_is():
+    """The Survey Library listed and counted Test training (n=2) and a Holiday Shopping and Spending 2026 stub (n=2) beside
+    the real survey (n=2,042), the E2E check of 28 Nov 2026: config/methodology.yml smallest_study leaves them out; a
+    weekly wave with a handful of answers so far stays."""
+    from shared.data.payloads import describe
+    wave = lambda study, n: describe({"survey_id": 1, "survey_family": "X", "study_type": study, "qualified_n": n})   # noqa: E731
+    assert not wave("adhoc", 2)["listed"] and not wave("annual", 35)["listed"]
+    assert wave("annual", 2042)["listed"] and wave("adhoc", 100)["listed"] and wave("tracker", 3)["listed"]

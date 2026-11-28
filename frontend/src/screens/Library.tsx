@@ -20,7 +20,6 @@ const PLATFORM: Record<string, string> = { forsta: "Forsta", qualtrics: "Qualtri
 
 export default function Library() {
   const { data: published, isLoading, error } = useWaves();
-  // test and stub studies (a handful of respondents: config/methodology.yml smallest_study) are neither listed nor counted
   const waves = useMemo(() => published?.filter(w => w.listed !== false), [published]);
   const [params, setParams] = useSearchParams();
   const kind = KIND[params.get("kind") ?? ""] ? params.get("kind")! : "all", year = params.get("year") ?? "all", event = params.get("event") ?? "all";

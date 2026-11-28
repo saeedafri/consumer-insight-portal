@@ -1,6 +1,6 @@
 // What In store vs online (screens/Channels.tsx) and the weekly topic screens (screens/Weekly.tsx: Activities &
-// retailers, Spending pressure, Consumer sentiment) share: the group in the address, the trend's weeks, a figure's
-// rounding. And In store vs online's share lookup over a weekly survey's published question files
+// retailers, Spending pressure, Consumer sentiment) share: the group in the address and its name, the trend's weeks, a
+// figure's rounding, a small base's warning, a value axis's minus sign (the Weekly report's axes too). And In store vs online's share lookup over a weekly survey's published question files
 // (api/v1/questions/<family>/tracker/<code>.json.gz, every group with exact counts, fetched once and cached): a question
 // asked under more than one code over the years is joined by its wording, and a code that also held other questions in
 // other weeks counts only the weeks asked with that wording (the weekly topic screens get theirs from the ETL instead,

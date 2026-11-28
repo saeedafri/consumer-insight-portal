@@ -35,12 +35,14 @@ export function tip(row: Row, column: Column, group: Group, question: Question, 
   if (column === "Total") {
     const m = moveOf(row);   // the wave's one significance rule (moves.ts)
     const verdict = (sig: boolean | undefined, tested: boolean | undefined) => sig ? "<b>significant</b>" : tested ? "not significant" : "not tested";
+    // the changes moves.ts took from the book, rounded once from the counts
+    const d = m?.d ?? (v ?? 0) - (row.prior ?? 0), dLy = m?.dLy ?? (v ?? 0) - (row.ly ?? 0);
     const vsPrior = row.flags.includes("wording_changed_prior") ? `a different question in ${vs} (code reused)`
       : row.flags.includes("base_changed_prior") ? "base changed, not comparable"
       : row.prior == null ? "not available"
-      : `<span class="${direction((v ?? 0) - row.prior)}">${pts((v ?? 0) - row.prior)}</span> (${pct(row.prior)}) ${verdict(m?.sig, m?.testable)}`;
+      : `<span class="${direction(d)}">${pts(d)}</span> (${pct(row.prior)}) ${verdict(m?.sig, m?.testable)}`;
     const vsLy = row.flags.includes("wording_changed_ly") ? "a different question last year" : row.ly == null ? "not loaded"
-      : `<span class="${direction((v ?? 0) - row.ly)}">${pts((v ?? 0) - row.ly)}</span> (${pct(row.ly)}) ${verdict(m?.sigLy, m?.testableLy)}`;
+      : `<span class="${direction(dLy)}">${pts(dLy)}</span> (${pct(row.ly)}) ${verdict(m?.sigLy, m?.testableLy)}`;
     lines.push(`<div style="margin-top:6px;border-top:1px solid ${C.line};padding-top:6px">vs ${vs}: ${vsPrior}<br/>vs last year: ${vsLy}</div>`);
   }
   lines.push(`<div style="color:${C.ink3};margin-top:4px;font-size:12px">${esc(question.id)} · wave of ${wave}</div>`);
@@ -156,11 +158,12 @@ export function QuestionTable({ question, rows, group, columns, vs }: { question
     <thead><tr><th>Answer</th>{columns.map(c => <th key={c} className="num">{c}<small>n={(group.bases[c] ?? 0).toLocaleString("en-US")}</small></th>)}
       {columns.includes("Total") && <><th className="num">{vs.replace(/^the /, "").replace(/^\w/, c => c.toUpperCase())}</th><th className="num">Change</th></>}</tr></thead>
     <tbody>{rows.map(r => {
-      const sig = !!moveOf(r)?.sig;
+      const m = moveOf(r), sig = !!m?.sig;
+      const d = m?.d ?? (r.Total ?? 0) - (r.prior ?? 0);   // the book's change, rounded once (moves.ts)
       return <tr key={r.label}><th scope="row">{r.label}</th>
         {columns.map(c => <td key={c} className={`num ${(group.bases[c] ?? 0) < SMALL_BASE ? "small" : ""}`}>{r[c] == null && (group.bases[c] ?? 0) > 0 ? HIDDEN_NOTE : pct(r[c])}</td>)}
         {columns.includes("Total") && <><td className="num muted">{pct(r.prior)}</td>
-          <td className={`num ${r.prior == null || r.flags.includes("wording_changed_prior") || r.flags.includes("base_changed_prior") ? "muted" : direction((r.Total ?? 0) - r.prior)}`}>{r.flags.includes("wording_changed_prior") ? "question changed" : r.flags.includes("base_changed_prior") ? "base changed" : r.prior == null ? "–" : pts((r.Total ?? 0) - r.prior)}</td></>}
+          <td className={`num ${r.prior == null || r.flags.includes("wording_changed_prior") || r.flags.includes("base_changed_prior") ? "muted" : direction(d)}`}>{r.flags.includes("wording_changed_prior") ? "question changed" : r.flags.includes("base_changed_prior") ? "base changed" : r.prior == null ? "–" : pts(d)}</td></>}
       </tr>;
     })}</tbody>
   </table></div>;

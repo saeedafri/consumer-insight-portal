@@ -36,3 +36,14 @@ def test_an_api_key_is_kept_only_as_a_hash_and_can_be_revoked(tmp_path, monkeypa
     assert api_keys.owner("cip_wrong") is None and api_keys.owner("not-a-key") is None
     api_keys.save({})
     assert api_keys.owner(token) is None
+
+
+def test_question_trend_reads_a_wordings_weeks_under_another_code():
+    # in-store buying was Q4 in 2022-23 while q2 asked about Covid: the q2 file carries those weeks in "joined"
+    from shared.data import payloads
+    doc = {"waves": [[725, "2026-11-23", 1]], "w": [0], "c": [0], "a": [0], "n": [300], "b": [404],
+           "joined": {"waves": [[60, "2022-08-02", 1]], "w": [0], "c": [0], "a": [0], "n": [320], "b": [404]}}
+    out = payloads.with_joined(doc)
+    assert out["waves"] == [[725, "2026-11-23", 1], [60, "2022-08-02", 1]]
+    assert (out["w"], out["n"]) == ([0, 1], [300, 320])
+    assert payloads.with_joined({"waves": [], "w": []}) == {"waves": [], "w": []}

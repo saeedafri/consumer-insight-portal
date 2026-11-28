@@ -210,3 +210,14 @@ def test_t11_a_scale_over_time_shows_its_net_and_how_it_moved():
     out = ask_layout.build(fig, {"family": "CSI-US", "text": "Will the economy be better or worse?"}, {"kind": "trend", "when": [{"all": True}]}, [0], "US", NEWEST)
     assert out["type"] == "T11" and [c["label"] for c in out["cards"]] == ["Net now", "Net since Oct 2025", "During 2026"]
     assert out["cards"][1]["value"] == "About the same" and out["cards"][2]["value"] == "Steady"
+
+
+def test_an_offline_phrase_takes_its_answer_without_saying_words_twice():
+    doc = {**BEAUTY, "phrase": "will {answer} next year compared to this year"}
+    assert ask_layout.answer_phrase(doc, "Will spend more") == "will spend more next year compared to this year"
+    assert ask_layout.fit_answer("are {answer} about the ruling", "Generally happy about the ruling") == "are Generally happy about the ruling"
+    assert ask_layout.fit_answer("said “{answer}” about it", "Will not shop") == "said “Will not shop” about it"
+    assert ask_layout.answer_phrase({**doc, "phrase": "have {answer}"}, "Have Amazon Prime") == "have Amazon Prime"
+    # written for neither a first-person answer nor a grid's cell: the question's name instead
+    assert ask_layout.answer_phrase(doc, "Tariffs have a negative impact on me").startswith("chose Tariffs")
+    assert ask_layout.answer_phrase(doc, "Higher gasoline prices: Very").startswith("chose Higher")

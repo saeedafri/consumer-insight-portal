@@ -186,7 +186,7 @@ def test_the_book_gives_any_wave_in_the_dashboards_shape_and_the_picker_lists_it
     assert [w["survey_id"] for w in picker] == [412, 266] and picker[0]["prior_survey_id"] == 266
 
 
-def test_the_book_rounds_each_figure_and_change_once_from_the_counts(csi_db):
+def test_the_book_rounds_each_figure_and_change_once_from_the_counts(csi_db, monkeypatch):
     """The E2E check of 28 Nov 2026: srv_result keeps 3-dp percentages and the book rounded them again, so TF4's 81 of 404
     (20.0495 %) read 20.1, and What changed subtracted the two 1-dp figures (CS2 -0.3 where the change is -0.4)."""
     with csi_db.begin() as conn:
@@ -197,6 +197,10 @@ def test_the_book_rounds_each_figure_and_change_once_from_the_counts(csi_db):
     assert (yes["Total"], yes["prior"], yes["change"], yes["ly"], yes["change_ly"]) == (20.0, 20.0, 0.1, None, None)
     trend = served(payloads.trend(412, "XM1", "total", "Total"))
     assert next(s for s in trend["series"] if s["label"] == "Yes")["pct"] == [20.0, 20.0]
+    # a wave with Census weights takes the same path, its weighted prior and last year beside (a name clash broke it once)
+    monkeypatch.setattr(payloads, "weighted", lambda *args, **kwargs: {"weighted": {}})
+    yes = next(r for r in served(payloads.book(412))["questions"][0]["groups"][0]["rows"] if r["label"] == "Yes")
+    assert (yes["change"], yes["w"]["prior"]) == (0.1, None)
 
 
 def test_a_parallel_panel_is_no_weeks_prior_or_last_year_and_no_week_of_a_trend(csi_db):

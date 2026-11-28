@@ -8,9 +8,11 @@ from __future__ import annotations
 import hashlib
 import json
 import logging
+import math
 import signal
 import sys
 import threading
+import time
 from contextlib import contextmanager, suppress
 from typing import Any, Optional
 
@@ -25,6 +27,8 @@ LOCK = "cip_etl"
 LOCK_IDLE_SECONDS = 7 * 24 * 3600   # the lock's session idles while its run works on other connections: it must outlive
                                    # any run (a full rebuild, legacy_dwh --all, can pass 8 h, the server's default); a run
                                    # that dies frees it with its connection, so a long timeout keeps nothing stuck
+LOCK_STEP_SECONDS = 300   # one GET_LOCK call waits at most this long: the server ends any statement after its
+                          # max_execution_time (600 s on Azure), so a 6 h wait in one call failed with error 3024 (28 Nov 2026)
 
 
 class Locked(RuntimeError):
@@ -51,8 +55,11 @@ def etl_lock(wait: int = 0):
             return
         with engine.connect() as conn:
             conn.execute(text(f"SET SESSION wait_timeout = {LOCK_IDLE_SECONDS}"))
-            if not conn.execute(text("SELECT GET_LOCK(:n, :w)"), {"n": LOCK, "w": wait}).scalar():
-                raise Locked("Another CIP run holds the lock (scripts/weekly_forsta.py?); try again when it finishes")
+            deadline = time.monotonic() + wait
+            while not conn.execute(text("SELECT GET_LOCK(:n, :w)"),
+                                   {"n": LOCK, "w": min(LOCK_STEP_SECONDS, max(0, math.ceil(deadline - time.monotonic())))}).scalar():
+                if time.monotonic() >= deadline:
+                    raise Locked("Another CIP run holds the lock (scripts/weekly_forsta.py?); try again when it finishes")
             try:
                 yield conn
             finally:

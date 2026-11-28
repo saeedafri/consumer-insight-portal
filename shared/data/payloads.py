@@ -169,10 +169,13 @@ def book(survey_id: int) -> dict:
             if name == "Total":
                 group["base"] = r["base_n"]
                 for field in ("prior", "ly"):   # the week compared with, and the change from it, each rounded once
-                    then, base = count_back(r[f"{field}_pct"], r[f"{field}_base_n"]), r[f"{field}_base_n"]
-                    row[field], row[f"{field}_base"] = share(then, base), base
+                    # srv_result keeps that week's % (3 dp) and base, not its count: the count comes back exactly while a
+                    # base stays under 100,000 (the % is off by at most 0.0005, so by base / 200,000 people)
+                    earlier, asked = r[f"{field}_pct"], r[f"{field}_base_n"]
+                    chose = None if earlier is None else round(float(earlier) * asked / 100)
+                    row[field], row[f"{field}_base"] = share(chose, asked), asked
                     row["change" if field == "prior" else "change_ly"] = None if row[name] is None or row[field] is None \
-                        else round(100 * r["n"] / r["base_n"] - 100 * then / base, 1)
+                        else round(100 * r["n"] / r["base_n"] - 100 * chose / asked, 1)
                 row["flags"] = r["flags"] or ""
         for g in groups.values():   # the cube keeps no cell for an answer nobody gave: a group that was asked shows 0 %
             for row in g["rows"].values():
@@ -195,12 +198,6 @@ def share(n, base) -> float | None:
     """A percentage as every screen shows it, rounded once from its count: srv_result's pct is already rounded to 3 dp,
     and rounding that again read 81 of 404 (20.0495 %) as 20.1 (the E2E check of 28 Nov 2026). None under HIDDEN_BASE."""
     return None if n is None or (base or 0) < HIDDEN_BASE else round(100 * n / base, 1)
-
-
-def count_back(pct, base) -> int | None:
-    """The people behind a prior week's or last year's %: srv_result keeps that week's % (3 dp) and base, not its count.
-    Exact while a base stays under 100,000 (the 3-dp % is off by at most 0.0005, so by base / 200,000 people)."""
-    return None if pct is None or base is None else round(float(pct) * base / 100)
 
 
 def open_group(coded: dict, groups_of: dict) -> dict:
@@ -672,3 +669,14 @@ def question_from(qcode: str, waves: list[dict], rows: list[dict], order: dict) 
     if joined_waves:
         out["joined"] = {"waves": joined_waves, **columns(joined, {w[0]: i for i, w in enumerate(joined_waves)})}
     return out
+
+
+def with_joined(doc: dict) -> dict:
+    """A question file with its "joined" weeks appended as further waves (frontend/src/question.ts withJoined does the
+    same for Trends and Compare): each wording's whole history. api/mcp.py question_trend reads it; Ask CIP does not."""
+    joined = doc.get("joined")
+    if not joined:
+        return doc
+    shift = len(doc["waves"])
+    return {**doc, "waves": doc["waves"] + joined["waves"], "w": doc["w"] + [i + shift for i in joined["w"]],
+            **{k: doc[k] + joined[k] for k in ("c", "a", "n", "b")}}

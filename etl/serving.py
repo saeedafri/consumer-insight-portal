@@ -57,18 +57,14 @@ RESULT_COLUMNS = ("survey_id", "qcode", "dim", "dim_value", "item_id", "option_i
                   "prior_base_n", "ly_pct", "ly_base_n", "flags")
 
 
-@lru_cache(maxsize=1)
-def parallel_panel_words() -> tuple[str, ...]:
-    """Words in a survey title that mark a parallel panel fielded the same week as the main survey (the RIWI panel of
-    Dec 2023): config/sectors.yml leave_out_titles, the one rule the sector screens read too (etl/sectors.py). Such a
-    survey keeps its own book, but is never another week's prior week or last year, nor a week in a question's trend
-    (shared/data/payloads.py): read as one more week, it listed Dec 2023 weeks twice and compared a week with its twin."""
-    return tuple(yaml.safe_load(SECTORS.read_text(encoding="utf-8")).get("leave_out_titles") or ())
-
-
+@lru_cache(maxsize=None)
 def without_parallel_panels(title: str) -> tuple[str, dict]:
-    """The SQL condition, and its parameters, that leaves out parallel panels by the `title` column given."""
-    words = parallel_panel_words()
+    """The SQL condition, and its parameters, that leaves out a parallel panel fielded the same week as the main survey
+    (the RIWI panel of Dec 2023) by the `title` column given: a title holding a word of config/sectors.yml
+    leave_out_titles, the one rule the sector screens read too (etl/sectors.py). Such a survey keeps its own book, but is
+    never another week's prior week or last year, nor a week in a question's trend (shared/data/payloads.py _family):
+    read as one more week, it listed Dec 2023 weeks twice and compared a week with its twin (the E2E check, 28 Nov 2026)."""
+    words = yaml.safe_load(SECTORS.read_text(encoding="utf-8")).get("leave_out_titles") or ()
     return ("".join(f" AND COALESCE({title}, '') NOT LIKE :panel{i}" for i in range(len(words))),
             {f"panel{i}": f"%{word}%" for i, word in enumerate(words)})
 

@@ -38,20 +38,20 @@ curl -H "Authorization: Bearer cip_…" "https://<portal>/api/v1/waves/532/resul
 | Method and address | What it returns | Needs on your menu |
 |---|---|---|
 | `GET /api/v1/me` | You: email, role, client, features, permissions | — |
-| `GET /api/v1/waves` | Every wave you may open, newest first | — |
-| `GET /api/v1/waves/{survey_id}/book` | A whole wave: questions, answers and topic dashboards (the always-on Overview's data) | — |
+| `GET /api/v1/waves` | Every wave you may open, newest first; `listed` is false for a test or stub study (annual or ad hoc, under 50 respondents), which the Survey library leaves out | — |
+| `GET /api/v1/waves/{survey_id}/book` | A whole wave: questions, answers and topic dashboards (the always-on Overview's data); each answer's percentages, and its `change` and `change_ly` against the comparison wave and last year, rounded once from the counts | — |
 | `GET /api/v1/waves/{survey_id}/results` | Finished rows for questions × cuts, `?q=XM3,XM1&dim=total,generation` | Question explorer |
 | `GET /api/v1/waves/{survey_id}/crosstab` | One question by two cuts, `?q=XM3&by=generation,gender&weeks=4` | Cross-tab matrix |
 | `GET /api/v1/waves/{survey_id}/report` | The weekly report of a tracker wave: US Consumer Survey Insights or China Consumer Survey Insights | Weekly report |
 | `GET /api/v1/waves/{survey_id}/logic` | When each question was shown, and the screen-out rules | Survey preview |
-| `GET /api/v1/questions/{family}/{study_type}/{qcode}` | One question across every wave and cut | Trends, Compare waves or Audiences (US weekly questions: or In store vs online) |
-| `GET /api/v1/dashboards/{code}` | A topic dashboard for its latest wave | Topic dashboards |
+| `GET /api/v1/questions/{family}/{study_type}/{qcode}` | One question across every wave and cut; `joined` holds the weeks its wording was asked under another code while this code asked another question (in store: Q4 in 2022-23) | Trends, Compare waves or Audiences (US weekly questions: or In store vs online) |
+| `GET /api/v1/dashboards/{code}` | A topic dashboard for its latest wave; a figure carries `prior_week` / `ly_week` when it compares with an earlier week than the dashboard's (its question skipped that week) | Topic dashboards |
 | `GET /api/v1/dashboards/{code}/{survey_id}` | A topic dashboard for one wave | Topic dashboards |
-| `GET /api/v1/search` | Questions by words, code, answer or survey, `?q=tariffs&limit=40` | Search questions |
+| `GET /api/v1/search` | Questions by words, code, answer or survey, `?q=tariffs&limit=40`: a typed code first, then a match in the question's own words, ranked higher the more weeks it was asked | Search questions |
 | `GET /api/v1/glance` | This week at a glance: six cards from the newest wave of each weekly survey, US and China (US: the week's sector's leading retailer and top product; what is new this week, or the sector's median spend; China: the top activity, the top category bought online and the spending plans; both: the biggest change, the widest in-store vs online gap and the personal-finances outlook), leaving out a survey whose waves you may not open | Home |
 | `GET /api/v1/weekly/{topic}` | A weekly topic screen: activities, spending or sentiment (each answer's people and base, per week and group) | That topic's menu |
 | `GET /api/v1/sectors` | The sector databank: purchase rate, retailers, brands, categories, and the median spend band and average spend (estimated) of each survey, with its change | Sector databank |
-| `GET /api/v1/retailers` | Retailer databank: every weekly retailer and every sector's retailers, week by week since Jul 2025, as counts (shoppers, food, nonfood, gender, generation, income, region, area) plus sentiment (every sector module's retailer grid, named with its module), for any weeks chosen; each sector names its shoppers as titles say them (shoppers: "department store shoppers") | Retailer databank |
+| `GET /api/v1/retailers` | Retailer databank: every weekly retailer and every sector's retailers, week by week since Jul 2025, as counts (shoppers, food, nonfood, gender, generation, income, region, area) plus sentiment (every sector's own retailer grid, named with its sector, one per grid per week); a sector asked of everyone (mass merchants) names its base `adults asked`, for any weeks chosen; each sector names its shoppers as titles say them (shoppers: "department store shoppers") | Retailer databank |
 | `GET /api/v1/expectations` | Retail events, expected vs actual | Expected vs actual |
 | `GET /api/v1/reports` | The waves that have a weekly report | — |
 | `GET /api/v1/schedule` | The launch plan against what Forsta fielded | Launch schedule |
@@ -119,7 +119,7 @@ header `Authorization: Bearer cip_…`.
 | `search_questions` | Find questions by topic, words, brand or code; plain English works; one entry per question over every code it was asked under | Search questions |
 | `list_waves` | Survey waves, newest first, optionally of one family (e.g. CSI-US) | — |
 | `question_results` | One question in one wave: each answer's % for Total, gender and generation, the prior week and last year with their bases, and significance (none for weighted figures: the tests are on the unweighted ones) | Question explorer |
-| `question_trend` | One question over the last waves of its family | Trends |
+| `question_trend` | One question over the last waves of its family, with the weeks its wording was asked under another code | Trends |
 | `crosstab` | One question by two demographic cuts | Cross-tab matrix |
 
 A tool your menus do not include answers with an error the assistant can read ("Not included in your subscription").

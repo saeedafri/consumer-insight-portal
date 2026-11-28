@@ -24,7 +24,7 @@ topics:            # recurring add-ons, paired with sectors
   # "Drugstore/Pharmacy + Holiday Tracker + Shrink + Tariffs + Inflation"), and some name one they did not ask (GenAI,
   # 10 Aug 2026). The title decides only for a wave not loaded yet. Checked 28 Nov 2026 against every loaded wave.
   - {code: TARIFFS_INFLATION, name: "Tariffs + inflation", title: 'tariffs?|inflation',
-     question: 'recent price changes in retail|habits in response to price increases|tariffs have on|concerns about tariffs|effects of tariffs'}
+     question: 'recent price changes in retail|habits in response to price increases|tariffs have on|greatest concerns about tariffs|effects of tariffs'}
   - {code: GLP1,              name: "GLP-1",               title: 'glp-?1',
      question: 'currently (using|taking) a GLP-1 drug|before taking GLP-1|eat less due to weight loss medication|since taking GLP-1 medication'}
   - {code: GENAI,             name: "GenAI",               title: 'genai',

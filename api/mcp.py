@@ -164,7 +164,8 @@ async def question_trend(who: dict, survey_id: int, qcode: str, last: int = 12) 
     wave = await main.visible(who, int(survey_id))
     def build() -> dict:
         found = main.published_file("questions", wave["survey_family"], wave["study_type"], qcode)
-        return json.loads(found.body) if found else payloads.question(wave["survey_family"], wave["study_type"], qcode)
+        doc = json.loads(found.body) if found else payloads.question(wave["survey_family"], wave["study_type"], qcode)
+        return payloads.with_joined(doc)   # the wording's weeks under another code too (in store: Q4 in 2022-23)
     doc = await run_in_threadpool(build)
     from shared.core import access
     shown = {w["survey_id"] for w in await run_in_threadpool(main.all_waves) if access.sees(who, w)}

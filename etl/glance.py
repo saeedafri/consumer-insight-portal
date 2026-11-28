@@ -95,12 +95,15 @@ def event_card(wave: dict, book: dict) -> dict | None:
 
 def topic_card(wave: dict, dashboards: dict[str, dict]) -> dict | None:
     """A monthly topic's dashboard of this week (financial health, tariffs…), else a seasonal one (the holiday
-    tracker): its first highlight (a list's #1), else its first tile. Sector dashboards are row one's already."""
+    tracker): its first highlight (a list's #1), else its first tile. Sector dashboards are row one's already. A topic
+    the week's title names comes before one found only from its questions: 23 Nov 2026 names Tariffs + Inflation and
+    also asked the gas questions, and the team's pick is Tariffs."""
     modules = {code: d["module"] for code, d in dashboard_config().items()}
     calendar = survey_calendar.load_config()
     topics, sectors = ({m["code"] for m in calendar[kind]} for kind in ("topics", "sectors"))
+    named = {m["code"] for m in survey_calendar.classify(wave.get("title", ""))}   # from the title alone
     others = [c for c in dashboards if modules.get(c) not in sectors]
-    for code in sorted(others, key=lambda c: modules.get(c) not in topics):   # monthly topics first, then seasonal ones
+    for code in sorted(others, key=lambda c: (modules.get(c) not in topics, modules.get(c) not in named)):   # monthly topics first
         board, link = dashboards[code], f"/trackers/{code}?w={wave['survey_id']}"
         badge = "Monthly topic" if modules.get(code) in topics else "Seasonal"
         prior = f"vs {(board.get('prior_label') or 'prior week').removeprefix('the ')}"
@@ -145,7 +148,7 @@ def question_card(survey: dict, wave: dict, book: dict, card: dict) -> dict | No
         asked_before = all(r.get("prior") is not None and "wording_changed_prior" not in r["flags"] for r in plus + minus)
         before = asked_before and sum(r["prior"] for r in plus) - sum(r["prior"] for r in minus)
         changes = [{"d": round(now - before, 1), "label": wave["vs"]}] if asked_before else []
-        return dict(badge=card["badge"], title=card["title"], value=f"{now:+.1f}", note=card["note"], changes=changes, link=link, feature="explorer")
+        return dict(badge=card["badge"], title=card["title"], value=f"{now:+.1f}".replace("-", "−"), note=card["note"], changes=changes, link=link, feature="explorer")
     top = max(rows, key=lambda r: r["Total"])
     return dict(badge=card["badge"], title=card["title"], value=top["label"], note=f"{top['Total']:.1f}% of {survey['people']}, {card['when']}",
                 changes=row_changes(top, wave), link=link, feature="explorer")
@@ -157,7 +160,7 @@ def change_card(survey: dict, wave: dict, report: dict | None, book: dict) -> di
     before among the categories bought in store or online (China's week of 9 Nov 2026 moved none over four weeks)."""
     point = report and next((p for p in report.get("three_points") or [] if p["section"] in survey["change_sections"]), None)
     if point:
-        return dict(badge="Weekly report", title=f"Biggest change: {point['section']}", value=f"{point['change']:+.1f} pts",
+        return dict(badge="Weekly report", title=f"Biggest change: {point['section']}", value=f"{point['change']:+.1f} pts".replace("-", "−"),
                     note=f"{point['label']}: {point['from']:.1f}% to {point['to']:.1f}% over {survey['change_period']} (four-week averages), a significant change",
                     changes=[], link=f"/w/{wave['survey_id']}/report", feature="report")
     questions = {q["id"]: q for q in book["questions"]}
@@ -169,7 +172,7 @@ def change_card(survey: dict, wave: dict, report: dict | None, book: dict) -> di
         return None
     where, q, row = max(moves, key=lambda m: abs(m[2]["Total"] - m[2]["prior"]))
     before = f"on {short_day(wave['prior_date'])}" if wave.get("prior_date") else "the survey before"
-    return dict(badge="Since the last survey", title=f"Biggest change: {where}", value=f"{row['Total'] - row['prior']:+.1f} pts",
+    return dict(badge="Since the last survey", title=f"Biggest change: {where}", value=f"{row['Total'] - row['prior']:+.1f} pts".replace("-", "−"),
                 note=f"{row['label']}: from {row['prior']:.1f}% {before} to {row['Total']:.1f}% on {short_day(wave['wave_date'])}, "
                      "a significant change",
                 changes=[], link=f"/w/{wave['survey_id']}/questions/{q['id']}", feature="explorer")
@@ -222,7 +225,7 @@ def outlook_card(survey: dict, wave: dict, report: dict | None, bills: dict | No
     counts = [(answers[(c[0], c[1])], c[-1]) for c in (bills or {}).get("counts", []) if (c[0], c[1]) in answers]
     rose = counts and 100 * sum(n for label, n in counts if "increase" in label.lower()) / sum(n for _, n in counts)
     went_up = f". {rose:.1f}% say {row.lower()} went up in the past year" if rose else ""
-    return dict(badge="Consumer sentiment", title=f"{survey['outlook']} outlook", value=f"{weekly[at]:+.1f}",
+    return dict(badge="Consumer sentiment", title=f"{survey['outlook']} outlook", value=f"{weekly[at]:+.1f}".replace("-", "−"),   # the true minus, as every screen writes it
                 note=f"{survey['outlook_note']}{went_up}", changes=before, link=f"/w/{wave['survey_id']}/report", feature="report")
 
 

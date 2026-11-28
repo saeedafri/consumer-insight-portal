@@ -21,7 +21,7 @@ import hashlib
 import json
 import logging
 import sys
-from collections import Counter
+from collections import Counter, defaultdict
 from datetime import date, timedelta
 from functools import lru_cache
 from pathlib import Path
@@ -31,13 +31,18 @@ import yaml
 from sqlalchemy import bindparam, text
 
 from shared.core.database import get_engine
-from shared.data.payloads import HIDDEN_BASE, TEST_BASE
+from shared.data.payloads import HIDDEN_BASE, TEST_BASE, family_wordings
+from etl.harmonise import normalise_text
 from etl.loaders import etl_lock
-from etl.serving import p_value
+from etl.serving import p_value, survives
 
 log = logging.getLogger("cip.api.dashboards")
 CONFIG = Path(__file__).resolve().parents[1] / "config" / "dashboards.yml"
 BASE_SHIFT = 10.0   # points: a question's base share of qualified respondents moving more than this is a routing change
+# every question wording of a family, the question files' index: read once per process, as build_all builds ~40 weeks.
+# ponytail: a process that loads a wave and then builds reads it after the load (scripts/weekly_forsta.py); one that
+# built before a load would need lru_cache cleared
+wordings = lru_cache(maxsize=4)(family_wordings)
 
 
 @lru_cache(maxsize=1)
@@ -49,6 +54,7 @@ def series(conn, module: str) -> list[dict]:
     """Every wave of the module, loaded or not (hibernated waves have no survey_id)."""
     rows = [dict(r) for r in conn.execute(text(
         "SELECT w.forsta_path, w.season, w.series_wave_no, w.launched_on, s.survey_id, s.wave_label, s.wave_date,"
+        "       s.survey_family, s.study_type,"
         "       (SELECT SUM(r.is_qualified) FROM cip_respondent r WHERE r.survey_id = s.survey_id) AS qualified"
         "  FROM cip_wave_module w"
         "  LEFT JOIN cip_forsta_survey f ON f.forsta_path = w.forsta_path"
@@ -98,14 +104,13 @@ def significant(p1: float, n1: int, p2: float, n2: int) -> bool:
     return p_value(p1 / 100 * n1, n1, p2 / 100 * n2, n2) < 0.05
 
 
-def cells(conn, survey_ids: list[int], qcodes: list[str], dims: list[str], aliases: Optional[dict] = None) -> dict:
+def cells(conn, codes: dict, dims: list[str]) -> dict:
     """{(survey_id, qcode, dim, dim_value): {"base": n, "built_at": ts, "answers": {code-or-label: n}, "flags": {code-or-label: flags}}},
-    read from the ETL's serving rows: one primary-key range per wave, no joins. `aliases` maps an older code
-    of the same question to the configured one (Social commerce: SM1 in Feb 2026, SC1 otherwise)."""
-    aliases = aliases or {}
-    qcodes = list(qcodes) + [old for old, new in aliases.items() if new in qcodes]
+    read from the ETL's serving rows: one primary-key range per wave, no joins. `codes` files each (survey_id, code that
+    week asked it under) under the configured code (compute, from question_codes): Social commerce's SM1 of Feb 2026
+    is its SC1, GenAI's D31 of Aug 2026 its G6A. A code that week used for something else is not read."""
     out: dict = {}
-    if not survey_ids:
+    if not codes:
         return out
     rows = conn.execute(text(
         "SELECT r.survey_id, r.qcode, r.dim, r.dim_value, r.n, r.base_n, r.flags, w.built_at,"
@@ -113,9 +118,11 @@ def cells(conn, survey_ids: list[int], qcodes: list[str], dims: list[str], alias
         "  FROM srv_result r JOIN srv_wave w ON w.survey_id = r.survey_id"
         " WHERE r.survey_id IN :s AND r.qcode IN :q AND r.dim IN :d")
         .bindparams(bindparam("s", expanding=True), bindparam("q", expanding=True), bindparam("d", expanding=True)),
-        {"s": survey_ids, "q": qcodes, "d": dims})
+        {"s": sorted({sid for sid, _ in codes}), "q": sorted({code for _, code in codes}), "d": dims})
     for r in rows.mappings():
-        cell = out.setdefault((r["survey_id"], aliases.get(r["qcode"], r["qcode"]), r["dim"], r["dim_value"]),
+        if (r["survey_id"], r["qcode"]) not in codes:
+            continue
+        cell = out.setdefault((r["survey_id"], codes[(r["survey_id"], r["qcode"])], r["dim"], r["dim_value"]),
                               {"base": r["base_n"], "built_at": r["built_at"], "answers": {}, "flags": {}})
         cell["answers"][r["answer"]] = cell["answers"].get(r["answer"], 0) + r["n"]
         cell["flags"][r["answer"]] = r["flags"] or ""
@@ -136,19 +143,21 @@ def share(cube: dict, wave: Optional[dict], qcode: str, answers: list, dim="tota
     return sum(cell["answers"].get(str(a), 0) for a in answers), cell["base"]
 
 
-def tested(cube: dict, wave: Optional[dict], qcode: str, answers: list) -> Optional[set]:
-    """Which comparisons ("prior", "ly") the ETL found significant for this one answer's Total row: srv_result's sig_prior
-    and sig_ly flags (BH-FDR at 5 % over the wave's testable Total rows, etl/serving.py), the rule the Overview shows.
-    A number summing several answers, or a segment, has no such test, so it is never called significant. None when the
-    wave's serving rows carry no sig flag at all (built before the ETL wrote them): takeaways then fall back to one
-    z-test and say "single comparison"."""
-    if not wave or not any("sig_" in f for k, c in cube.items() if k[0] == wave["survey_id"] for f in c["flags"].values()):
-        return None
-    cell = cube.get((wave["survey_id"], qcode, "total", "Total"))
-    if not cell or len(answers) != 1:
-        return set()
-    flags = cell["flags"].get(str(answers[0]), "")
-    return {key for key in ("prior", "ly") if f"sig_{key}" in flags}
+def mark_significant(rows: list[dict]) -> None:
+    """Give each tile and list answer its significant changes ("sig": {"prior", "ly"}): the pooled two-proportion z-test
+    of the two weeks it actually compares (etl/serving.p_value), Benjamini-Hochberg at 5 % over the dashboard's tested
+    changes (etl/serving.survives), the rule of the ETL's own flags; never on a changed base or under TEST_BASE people a
+    side. The ETL's flags compared with its previous weekly survey, often not the week a tracker compares with (28 Nov
+    2026 check). A group split gets no test of its own (takeaways test its widest gap)."""
+    tests = [(r, key) for r in rows if r["segment"] == "Total" for key in ("prior", "ly")
+             if r[f"{key}_pct"] is not None and f"base_changed_{key}" not in r["flags"]
+             and min(r["base_n"], r[f"{key}_base_n"]) >= TEST_BASE]
+    for r in rows:
+        r["sig"] = set()
+    ps = [p_value(r["n"], r["base_n"], r[f"{key}_pct"] / 100 * r[f"{key}_base_n"], r[f"{key}_base_n"]) for r, key in tests]
+    for (r, key), kept in zip(tests, survives(ps)):
+        if kept:
+            r["sig"].add(key)
 
 
 def metric(code, label, now, prior, ly, waves, cfg, segment="Total", rank=0) -> dict:
@@ -175,29 +184,29 @@ def metric(code, label, now, prior, ly, waves, cfg, segment="Total", rank=0) -> 
 
 def compute(conn, code: str, survey_id: int) -> tuple[dict, list[dict]]:
     """Every number of one dashboard for one wave → (build header, metric rows). Each tile, list and segment compares
-    with the latest earlier wave and the last-year wave that asked its own question in its usual meaning (meanings()):
-    a week that asked part of the tracker (GenAI's shopping question alone, May-Aug 2026) or none of it (GLP-1's
-    10 Nov 2025 asked other questions under its codes) is never compared as if it had. The header's prior and last
-    year are the dashboard's as a whole, and a figure compared with another week names it (payload)."""
+    with the latest earlier wave and the last-year wave that asked its own question, under whichever code
+    (question_codes): a week that asked part of the tracker (GenAI's shopping question alone, May-Aug 2026) or none of
+    it is never compared as if it had. The header's prior and last year are the dashboard's as a whole, and a figure
+    compared with another week names it (payload). Which changes are significant: mark_significant."""
     cfg = load_config()[code]
     rule = cfg.get("ly_rule", "same_calendar_week")
     specs = cfg["tiles"] + cfg["lists"]
     every = series(conn, cfg["module"])
-    usual = meanings(conn, [w["survey_id"] for w in every if w["survey_id"]], specs, cfg.get("aliases"))
-    def asked(spec, w):   # a wave whose code means something else counts as not asked
-        return usual.get((spec["code"], w["survey_id"]), False)
+    wave = next(w for w in every if w["survey_id"] == survey_id)
+    codes = question_codes(conn, [w["survey_id"] for w in every if w["survey_id"]], specs, cfg.get("aliases"),
+                           wordings(wave["survey_family"], wave["study_type"]))
+    def asked(spec, w):   # the week asked it (under its own code or another)
+        return bool(codes.get((spec["code"], w["survey_id"])))
     waves = [w for w in every if not w["survey_id"] or any(asked(s, w) for s in specs)]
     count: Counter = Counter()
     for w in waves:   # "Wave N": the Nth week (of the season) that asked its questions, as the tracker page counts them
         count[w["season"]] += 1
         w["series_wave_no"] = count[w["season"]]
-    wave = next(w for w in every if w["survey_id"] == survey_id)
     prior, ly = comparisons(waves, wave, rule)
     trios = {s["code"]: (wave, *comparisons([w for w in waves if not w["survey_id"] or asked(s, w)], wave, rule)) for s in specs}
-    qcodes = sorted({s["qcode"] for s in specs})
     dims = ["total"] + [s["dim"] for s in cfg.get("segments", [])]
-    loaded = sorted({w["survey_id"] for trio in [*trios.values(), (wave, prior, ly)] for w in trio if w and w["survey_id"]})
-    cube = cells(conn, loaded, qcodes, dims, cfg.get("aliases"))
+    cube = cells(conn, {(w["survey_id"], codes[(s["code"], w["survey_id"])]): s["qcode"]
+                        for s in specs for w in trios[s["code"]] if w and w["survey_id"] and asked(s, w)}, dims)
     tiles = {t["code"]: t for t in cfg["tiles"]}
     rows = []
     for t in cfg["tiles"]:
@@ -205,7 +214,6 @@ def compute(conn, code: str, survey_id: int) -> tuple[dict, list[dict]]:
         now = asked(t, wave) and share(cube, wave, t["qcode"], t["codes"])
         if now:
             rows.append(metric(t["code"], t["label"], now, *(share(cube, w, t["qcode"], t["codes"]) for w in trio[1:]), trio, cfg))
-            rows[-1]["sig"] = tested(cube, wave, t["qcode"], t["codes"])
     for spec in cfg["lists"]:
         trio = trios[spec["code"]]
         def offered(w, label):   # an answer that week did not offer (GenAI's Claude, Nov 2025) has no comparison, not 0 %
@@ -216,7 +224,6 @@ def compute(conn, code: str, survey_id: int) -> tuple[dict, list[dict]]:
                          if label not in spec.get("exclude", []) and not filler(label)), key=lambda x: (-x[0], x[1]))
         for rank, (n, label) in enumerate(ranked[:spec["top"]], 1):
             rows.append(metric(spec["code"], label, (n, cell["base"]), *(offered(w, label) for w in trio[1:]), trio, cfg, rank=rank))
-            rows[-1]["sig"] = tested(cube, wave, spec["qcode"], [label])
     for seg in cfg.get("segments", []):
         tile = tiles[seg["of"]]
         trio = trios[tile["code"]]
@@ -225,6 +232,7 @@ def compute(conn, code: str, survey_id: int) -> tuple[dict, list[dict]]:
             if now:
                 rows.append(metric(seg["code"], value, now, *(share(cube, w, tile["qcode"], tile["codes"], seg["dim"], value)
                                                               for w in trio[1:]), trio, cfg, segment=value))
+    mark_significant(rows)
     built = [c["built_at"] for k, c in cube.items() if k[0] == survey_id]
     header = {"dashboard_code": code, "survey_id": survey_id, "wave": wave, "waves": waves,
               "prior": prior, "ly": ly, "cube_built_at": max(built) if built else None}
@@ -236,34 +244,29 @@ def point_change(a, b):
 
 
 def move(r: dict, key: str) -> Optional[float]:
-    """The change in points vs prior or last year, only when comparable and flagged significant by the ETL (tested)."""
-    if r[f"{key}_pct"] is None or f"base_changed_{key}" in r["flags"]:
-        return None
-    if r.get("sig") is None:   # no ETL flags for this wave: one uncorrected test, worded as such (single())
-        if not significant(r["pct"], r["base_n"], r[f"{key}_pct"], r[f"{key}_base_n"]):
-            return None
-    elif key not in r["sig"]:
+    """The change in points vs prior or last year, only when comparable and significant (mark_significant)."""
+    if f"base_changed_{key}" in r["flags"] or key not in r.get("sig", ()):
         return None
     return round(r["pct"] - r[f"{key}_pct"], 1)
 
 
-def single(r: dict) -> str:
-    return ", single comparison" if r.get("sig") is None else ""
-
-
-def takeaways(rows: list[dict], cfg: dict) -> list[str]:
+def takeaways(rows: list[dict], cfg: dict, prior_week: Optional[str] = None) -> list[str]:
     """Key-takeaway sentences written from the numbers (so they can never disagree with them), from each
-    tile's, list's and segment's `say` in config/dashboards.yml. A change is mentioned only when significant."""
+    tile's, list's and segment's `say` in config/dashboards.yml. A change is mentioned only when significant, against
+    the dashboard's previous wave (prior_week) or the earlier week a figure names (its question skipped that wave)."""
     rows = [r for r in rows if "suppressed" not in r["flags"]]   # under HIDDEN_BASE people: never quoted
     by = {(r["metric_code"], r["segment"], r["rank_no"]): r for r in rows}
     prior = cfg.get("prior_label", "the previous wave")
+    def versus(r):   # "the previous wave", or "28 Sep 2026"
+        own = r.get("prior_week") not in (None, prior_week) and date.fromisoformat(r["prior_week"])
+        return f"{own.day} {own:%b %Y}" if own else prior
     def changes(r):
         out = []
         if (d := move(r, "prior")) is not None:
-            out.append(f"{'up' if d > 0 else 'down'} {abs(d)} pts vs {prior}{single(r)}")
+            out.append(f"{'up' if d > 0 else 'down'} {abs(d)} pts vs {versus(r)}")
         if r["ly_pct"] is not None and "base_changed_ly" not in r["flags"]:
             d = move(r, "ly")
-            out.append(f"{round(r['ly_pct'])}% a year ago" + (f", {d:+} pts{single(r)}" if d is not None else ""))
+            out.append(f"{round(r['ly_pct'])}% a year ago" + (f", {d:+} pts" if d is not None else ""))
         return f" ({'; '.join(out)})" if out else ""
     bullets: dict[str, list[str]] = {}
     for t in cfg["tiles"]:
@@ -279,7 +282,7 @@ def takeaways(rows: list[dict], cfg: dict) -> list[str]:
         moved = [(d, r["label"], key, r) for r in top for key in ("prior", "ly") if (d := move(r, key)) is not None]
         d, label, key, r = max(moved, key=lambda m: abs(m[0]), default=(None, None, None, None))
         out.append(f"{spec['head']}: {lead} {spec['say']} (n={top[0]['base_n']})."
-                   + (f" Biggest significant move vs {prior if key == 'prior' else 'last year'}: {label} ({d:+} pts{single(r)})." if d else ""))
+                   + (f" Biggest significant move vs {versus(r) if key == 'prior' else 'last year'}: {label} ({d:+} pts)." if d else ""))
     for seg in cfg.get("segments", []):
         group = [r for r in rows if r["metric_code"] == seg["code"]]
         total = by.get((seg["of"], "Total", 0))
@@ -320,7 +323,7 @@ def payload(header: dict, rows: list[dict]) -> dict:
         "tiles": {t["code"]: (group(t["code"]) or [None])[0] for t in cfg["tiles"]},
         "lists": {l["code"]: group(l["code"]) for l in cfg["lists"]},
         "segments": {s["code"]: group(s["code"]) for s in cfg.get("segments", [])},
-        "takeaways": takeaways(rows, cfg),
+        "takeaways": takeaways(rows, cfg, week_of(prior)),
         "tile_labels": {t["code"]: t["label"] for t in cfg["tiles"]},
         "list_heads": list_heads(cfg),
         "highlights": [{"list": l["code"], "title": l["tile"], "of": l.get("of", "")} for l in cfg["lists"] if l.get("tile")],
@@ -357,10 +360,12 @@ def name_lists(out: Path, write) -> int:
 
 def build(code: str, survey_id: int) -> Optional[int]:
     """Compute, render and publish one dashboard wave in one transaction; returns the build id, or None when
-    the wave asked none of the dashboard's questions (a module wave that skipped them): nothing is published."""
+    the wave asked none of the dashboard's questions (a module wave that skipped them): an earlier build of it is
+    unpublished, so it cannot reach the next publish."""
     with get_engine("etl").begin() as conn:
         header, rows = compute(conn, code, survey_id)
         if not rows:
+            conn.execute(text("DELETE FROM cip_dash_published WHERE dashboard_code = :c AND survey_id = :s"), {"c": code, "s": survey_id})
             log.info("Skipped %s for survey %s: none of its questions were asked", code, survey_id)
             return None
         doc = payload(header, rows)
@@ -386,47 +391,74 @@ def build(code: str, survey_id: int) -> Optional[int]:
     return build_id
 
 
-def meanings(conn, ids: list[int], specs: list[dict], aliases: Optional[dict] = None) -> dict:
-    """{(tile or list code, survey_id): True when its question means what it usually does in that wave}: the same
-    question type and, for a tile, the same labels on its answer codes. "Usual" is the most common across the module's
-    waves: a wave that reused the code for another question (GLP-1, 10 Nov 2025: GP2-GP5 asked about groceries and the
-    drug's price, single-choice where GP4 and GP5 are lists) is left out of that tile or list, not misread."""
-    found: dict = {}
-    aliases = aliases or {}
+def question_codes(conn, ids: list[int], specs: list[dict], aliases: Optional[dict] = None, wordings: Optional[dict] = None) -> dict:
+    """{(tile or list code, survey_id): the code that week asked it under, or None when its own code asked another
+    question there}. A week asks a tile or list under its code (or an older alias) when that code means what it usually
+    does: the same question type and, for a tile, the same labels on its answer codes, "usual" being the most common
+    across the module's weeks. Else under a code of the same week with one of its exact wordings (normalise_text over
+    `wordings`, the question files' index: shared/data/payloads.family_wordings) that means the same: GenAI's shopping
+    question asked as D31 from Aug 2026, GLP-1's questions as D9, EAT9 and, on 10 Nov 2025, D12-D15, a week that reused
+    GP2-GP5 for grocery and price questions (28 Nov 2026 check)."""
+    aliases, ids = aliases or {}, set(ids)
+
+    def read(sids: set, codes: set) -> dict:   # {(survey_id, code): {"type", "text", "labels"}}
+        found: dict = {}
+        if sids and codes:
+            for sid, code, qtype, wording, value, label in conn.execute(text(
+                    "SELECT q.survey_id, q.qcode, q.qtype, q.qtext, o.value_code, o.value_label FROM cip_question q"
+                    " LEFT JOIN cip_option o ON o.question_id = q.question_id WHERE q.survey_id IN :s AND q.qcode IN :q")
+                    .bindparams(bindparam("s", expanding=True), bindparam("q", expanding=True)), {"s": sorted(sids), "q": sorted(codes)}):
+                question = found.setdefault((sid, code), {"type": qtype, "text": normalise_text(wording), "labels": {}})
+                if value is not None:
+                    question["labels"][value] = " ".join(label.lower().replace("’", "'").split())
+        return found
+
+    def meaning(question: dict, spec: dict) -> tuple:   # what two weeks' questions must share to be one tile or list
+        return (question["type"], *(question["labels"].get(c) for c in spec.get("codes", [])))
+
     qcodes = {s["qcode"] for s in specs}
-    if ids:
-        for sid, qcode, qtype, value, label in conn.execute(text(
-                "SELECT q.survey_id, q.qcode, q.qtype, o.value_code, o.value_label FROM cip_question q"
-                " LEFT JOIN cip_option o ON o.question_id = q.question_id WHERE q.survey_id IN :s AND q.qcode IN :q")
-                .bindparams(bindparam("s", expanding=True), bindparam("q", expanding=True)),
-                {"s": ids, "q": sorted(qcodes | {o for o, n in aliases.items() if n in qcodes}) or ["-"]}):
-            question = found.setdefault((sid, aliases.get(qcode, qcode)), {"type": qtype, "labels": {}})
-            if value is not None:
-                question["labels"][value] = " ".join(label.lower().replace("’", "'").split())
-    out = {}
+    found = read(ids, qcodes | {old for old, new in aliases.items() if new in qcodes})
+    out, usual, borrow = {}, {}, defaultdict(list)
     for s in specs:
-        seen = {sid: (q["type"], *(q["labels"].get(c) for c in s.get("codes", []))) for (sid, qcode), q in found.items() if qcode == s["qcode"]}
-        usual = Counter(seen.values()).most_common(1)[0][0] if seen else None
-        out.update({(s["code"], sid): key == usual for sid, key in seen.items()})
+        own = {key: q for key, q in found.items() if aliases.get(key[1], key[1]) == s["qcode"]}
+        usual[s["code"]] = Counter(meaning(q, s) for q in own.values()).most_common(1)[0][0] if own else None
+        out.update({(s["code"], sid): code if meaning(q, s) == usual[s["code"]] else None for (sid, code), q in own.items()})
+        for wording in {q["text"] for (sid, code), q in own.items() if out[(s["code"], sid)]}:
+            for sid, code, _ in (wordings or {}).get(wording, ()):
+                if sid in ids and not out.get((s["code"], sid)):
+                    borrow[(sid, code)].append(s)
+    other = read({sid for sid, _ in borrow}, {code for _, code in borrow})
+    for (sid, code), wanted in sorted(borrow.items()):
+        for s in wanted:
+            if (sid, code) in other and not out.get((s["code"], sid)) and meaning(other[(sid, code)], s) == usual[s["code"]]:
+                out[(s["code"], sid)] = code
     return out
 
 
 def check(conn) -> list[str]:
-    """Waves whose tile or list codes mean something else (left out of it, listed here for the data team)."""
+    """Weeks whose tile or list code asks another question and that asked theirs under no other code (left out of it,
+    listed here for the data team)."""
     problems = []
     for code, cfg in load_config().items():
-        ids = [w["survey_id"] for w in series(conn, cfg["module"]) if w["survey_id"]]
+        waves = [w for w in series(conn, cfg["module"]) if w["survey_id"]]
         specs = {s["code"]: s for s in cfg["tiles"] + cfg["lists"]}
-        usual = meanings(conn, ids, list(specs.values()), cfg.get("aliases"))
+        found = question_codes(conn, [w["survey_id"] for w in waves], list(specs.values()), cfg.get("aliases"),
+                               wordings(waves[0]["survey_family"], waves[0]["study_type"]) if waves else None)
         problems += [f"{code}.{spec}: {specs[spec]['qcode']} means something else in survey {sid}"
-                     for (spec, sid), ok in sorted(usual.items()) if not ok]
+                     for (spec, sid), used in sorted(found.items()) if not used]
     return problems
 
 
 def build_all(code: str) -> list[int]:
+    """Every week of the dashboard's module, each built (or unpublished, build); a week no longer in the module (the
+    calendar found it from its title, now from its questions) is unpublished too."""
     with get_engine("app").connect() as conn:
         ids = [w["survey_id"] for w in series(conn, load_config()[code]["module"]) if w["survey_id"]]
-    return [b for s in ids if (b := build(code, s))]
+    built = [b for s in ids if (b := build(code, s))]
+    with get_engine("etl").begin() as conn:
+        conn.execute(text("DELETE FROM cip_dash_published WHERE dashboard_code = :c AND survey_id NOT IN :s")
+                     .bindparams(bindparam("s", expanding=True)), {"c": code, "s": ids or [-1]})
+    return built
 
 
 def build_for(survey_ids: list[int]) -> list[int]:

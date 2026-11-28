@@ -6,6 +6,82 @@ The API and the MCP connector are documented in [API.md](API.md).
 
 ## 28 November 2026
 
+### Trackers include every week that asked their questions
+
+A week now joins a tracker by the questions it asked, not by its title, and a tracker reads its questions under any code that week used for the same wording and answers. Gas prices & geopolitics shows 36 weeks, 16 Mar to 23 Nov 2026 (it stopped at 17 Aug). Financial health adds 13 Oct 2025 and 17 Aug 2026, and Holiday outlook adds 15 Dec 2025. GenAI’s shopping figures run every week to 23 Nov 2026 (26.6% have shopped with GenAI). GLP-1 shows its week of 10 Nov 2025 with real figures (15.5% using a GLP-1), and its usage figure for 16 Mar and 14 Sep 2026.
+
+### Trackers: each figure compares with the last week that asked it
+
+A tile or list now compares with the latest earlier week, and the week a year earlier, that asked its own question; when that is not the week in the header, the chip and the takeaway name it. Tariffs’ three tariff tiles show their change since 28 Sep 2026 instead of “–”. An answer the comparison week did not offer shows “–”, not a change from 0%: GLP-1’s lists no longer read “last year 0.0%” with moves of +45.3 and +53.1 points, and GenAI’s Claude no longer shows +15.0 points on last year.
+
+### Trackers: significance, rounding and week numbers
+
+“Significant” in the key takeaways now tests the two weeks actually compared, with CIP’s usual correction for testing many answers at once, so a takeaway quotes only changes that pass it. Figures and changes are rounded once, from the counts (GenAI “Have shopped with GenAI” on 1 Dec 2025: 13.5%, not 13.4%). “Wave N” counts only weeks that asked the tracker’s questions, every week appears under its survey’s date, weeks asked of a different group are drawn as hollow points, and highlight tiles hide last year’s % when who was asked changed.
+
+### Home: exact utilities figure and the outlook card’s week
+
+This week at a glance now counts “56.4% say utilities went up in the past year” from the answers (228 of 404), not by adding two rounded figures (56.5%). The personal-finances outlook card says it is this week’s net figure (the weekly report leads with the four-week average), card values use a true minus sign, and the third card keeps the topic the week’s title names (Tariffs on 23 Nov 2026).
+
+### Expected vs actual: each answer paired with the one that means the same
+
+Expected vs actual now pairs each answer with the answer that says the same thing afterwards, whatever its place in the list or its answer number. Halloween’s expectations of 29 Jul 2024 had been set against the wrong 2023 answers: Trick-or-treating showed −9.4 points and significant, where the right gap is +1.5 and not significant, and four other activities were wrongly marked significant. A question asked afterwards on a different scale is now left out instead of being forced into pairs: Prime Big Deal Days’ “Expect to purchase / to browse” is no longer set against the 2025 survey’s plain yes / no. Each survey’s answers are shown in its own words (Halloween 2023: “I did not celebrate or spend on Halloween this year”).
+
+### Expected vs actual: 26 more comparisons from 2023 to 2025
+
+Expected vs actual adds 26 comparisons from the surveys of 2023 to 2025 that asked the same questions under older question numbers: Mother’s Day, July 4th, Labor Day, Valentine’s Day, Memorial Day, Prime Day, Prime Big Deal Days, Singles’ Day and Black Friday. Halloween 2023 and 2024 gain the spend-more-or-less question and the full list of activities, and Memorial Day 2026 gains how people celebrated. Those older surveys’ dollar amounts were never loaded, so they show no median spend.
+
+### Trends follow a question through its code changes
+
+In-store buying, online buying and the food and nonfood retailer questions were asked under other question codes from August 2022 to December 2023, while their usual code asked about Covid. Their trends now run without that 17-month gap (groceries bought in a store: 264 weeks, 79.2% on 2 Aug 2022), on a wave’s Trends and Compare tabs and through the MCP connector’s question trend. Each week’s own question still shows in its own week.
+
+### The December 2023 parallel panel is no longer counted as extra weeks
+
+The panel fielded beside the main survey in December 2023 is now left out of trends, of the week lists of In store vs online, Activities & retailers and Consumer sentiment & outlook, and of every “last week” and “a year earlier” comparison, as the Sector databank already did. Each December 2023 week is listed once, and 2 Dec 2024’s personal-finances outlook now compares with the main panel a year earlier: ▲3.9 points, not ▼3.4 (the economy: ▲20.3, not ▲9.7).
+
+### Changes and percentages rounded once
+
+What changed, a question’s hover and table and the top answer’s change chip now show each change worked out from the people who answered, not by subtracting two rounded figures: about one row in four moved by 0.1 (Economy “Somewhat better” vs last year: −0.4, not −0.3). Every percentage in a wave’s figures is rounded once, from the counts, so 81 of 404 reads 20.0%, not 20.1%.
+
+### In store vs online: small fixes
+
+The store-lead card and the gap on the line now agree (pet products: +13.4 points on both). Groceries start on 28 Dec 2020, when the answer was called “Food or beverages”. Hovering a bar shows its group’s base, and groups of under 50 people are marked ⚠, here and on Activities & retailers, Spending pressure and Consumer sentiment & outlook. Generations read Gen Z and Gen X, and Kroger is one line since 2020, through its renaming in August 2022.
+
+### Wording on the weekly screens and What changed
+
+Source lines now name the question codes each figure was really asked under. The “vs last year” tab of What changed talks about last year, not last week. Charts write negative numbers with a true minus sign. The Cross-tab header shows how many were asked the question (301 for the drugstore question, not the wave’s 404).
+
+### Sector databank: average spend from the exact answers
+
+Average spend in Spend by sector now comes from the exact number of people in each spend band, not from rounded percentages: 36 survey averages and several change badges move by $1 to $2 (Clothing $214 and −$6 vs last year, Footwear $175 and +$3, Home improvement $485). The median bands were already right. The footnote now says mass merchants’ top band changed in April 2024, and the Excel row reads Median spend band.
+
+### Sector and Retailer databanks: seven missing sector surveys added
+
+Seven sector surveys that were missing now appear: Clothing in February, May and July 2022, Department stores in October 2023, Home improvement in June 2022, Footwear in October 2025 and Home furnishings in August 2025. Surveys whose sector questions have no answers no longer show as columns of dashes, and Beauty’s older surveys, asked in other words, now fill (retailers in February 2023, product types May 2023 to May 2025).
+
+### Retailer databank: who shops there most, rank and sentiment
+
+“Generation / Income group that shops the most” now names the group most over-represented among a retailer’s shoppers compared with all adults (or the sector’s shoppers), with both shares: Costco’s is $100K–$149K, 24.6% of its shoppers against 14.6% of adults. A retailer’s rank counts only the retailers asked in the chosen weeks (Foot Locker #3 of 22, not of 30). “Shoppers who feel positive” uses the sector’s own retailer question (Walmart 79.6% of 294 asked, not 82.8% of 58 in the Footwear question). Mass merchants’ figures are described as % of adults asked, and Home improvement’s purchase line shows in full.
+
+### Smart search puts the weekly questions first
+
+A typed question code now comes first, then the questions whose own wording or answers match, ranked higher the more weeks they were asked: “q4”, “Walmart” and the box’s own example “holiday shopping status” find the weekly questions at the top instead of near the bottom.
+
+### Survey library: test and stub studies left out
+
+Test and stub studies of fewer than 50 respondents (a training test, an internal survey, a placeholder for this year’s holiday study beside the real one) are no longer listed or counted: 553 surveys, 99 annual and ad hoc studies, 23 of them annual.
+
+### Household income groups for November 2021 to July 2022
+
+The 25 weekly surveys of November 2021 to July 2022, and seven other studies of those months, now have the same six household income groups as every other year (under $25,000 up to $200,000 or greater), so income splits and trends no longer break over those weeks; the grouping of 26 November had stopped before them.
+
+### A run that waits for another to finish no longer gives up after ten minutes
+
+A data run told to wait for another one (the restore of the published files when a new version starts) now waits in five-minute steps: the database ends any single statement after ten minutes, so one long wait failed with an error instead of waiting its turn, and a new version could start with no published files while a load was running.
+
+### Ask CIP: answers in plain words for every survey question
+
+Ask CIP’s direct answer now says what people did in plain words for almost every survey question: “62.5% of US adults reduced spending elsewhere due to higher gasoline prices” instead of quoting the whole question, and “37.1% of Gen Z adults in the US purchased footwear from Walmart in the past three months” instead of “chose Walmart when asked about retailers for footwear purchases”. Each chart has a short title in the same words. The phrases and titles were written once, offline, by an open model and passed every automatic check (1,909 of about 2,000 question wordings; 475 of them also approved on a second reading); nothing is written per answer and no paid AI is used. Where a phrase does not fit an answer (one in the first person, such as I am eating smaller portions, or one item of a grid), Ask says the answer with the question’s name as before, and words the answer already says are not repeated (will spend more next year, not will Will spend more). Which survey question answers each test question is unchanged.
+
 ### Ask CIP: weekly questions open by month
 
 A question asked every week now opens its line by month when it spans three months or more, however long it has run (before, it showed each survey up to 26 of them, then months, then quarters after three years). The direct answer and cards follow the months; Each survey still shows every survey while the line stays readable, and Quarterly and Yearly are as before. Questions asked monthly or less often open as before.

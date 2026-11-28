@@ -33,7 +33,8 @@ export default function Expectations() {
     <div className="page-head"><div>
       <h1>Expected vs actual</h1>
       <p className="lede">What consumers said before a retail event they would do, against what consumers said afterwards they did:
-        two different weekly surveys of about 400 US adults. Differences are in percentage points (PPTs), coloured when statistically significant.</p>
+        two different weekly surveys of about 400 US adults. Differences are in percentage points (PPTs), coloured when statistically significant.
+        Answers are paired by what they say; a question asked afterwards on another scale (a plain yes / no) is left out.</p>
     </div></div>
     <div className="toolbar one-row">
       <Tabs value={event.name} onValueChange={name => pick("event", name)}><TabsList>
@@ -95,7 +96,7 @@ function Spend({ spend, adults, comparison }: { spend: NonNullable<EventComparis
   const side = (name: string, date: string, s: SpendSide | null) => <div className="card kpi">
     <div className="k-label">{name} median spend · {fmtDate(date)}</div>
     <div className="k-value">{dollars(s?.median)}</div>
-    <div className="k-note">{s ? <>Market size about <b>${s.market_billions ?? "–"} billion</b>: {s.spenders ?? "–"}% spend, from {s.answers} answers</> : "Not asked"}</div>
+    <div className="k-note">{s ? <>Market size about <b>${s.market_billions ?? "–"} billion</b>: {s.spenders ?? "–"}% spend, from {s.answers} answers</> : "No dollar amounts for this survey"}</div>
   </div>;
   return <div className="stack">
     <div className="grid g2">

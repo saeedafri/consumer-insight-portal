@@ -49,7 +49,7 @@ export function Change({ now, before, label, routing, move }:
     );
   }
   if (before == null) return <span className="chip none">{label}: –</span>;
-  const d = now - before;
+  const d = move?.d ?? now - before;   // the book's change, rounded once from the counts (moves.ts), not 1-dp − 1-dp
   const sig = !!move?.sig;
   const chip = (
     <span className={`chip ${sig ? "sig" : "flat"} ${direction(d)}`}>

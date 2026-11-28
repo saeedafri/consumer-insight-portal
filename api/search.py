@@ -121,9 +121,9 @@ class SearchIndex:
         except sqlite3.OperationalError:   # a stray operator in user text: treat it as no match
             return [], 0
 
-        def rank(row: tuple) -> tuple:   # BM25 is negative, lower is better: x3.3 for a question asked in 200 waves
+        def rank(row: tuple) -> tuple:   # BM25 is negative, lower is better: x7.2 for the weekly q4's 73 waves, x3.6 for 6
             doc = self.docs[row[0]]
-            return (doc["qcode"].upper() != code, row[0] not in own, round(row[1] * (1 + math.log10(doc.get("waves") or 1)), 1),
+            return (doc["qcode"].upper() != code, row[0] not in own, round(row[1] * (1 + math.log2(doc.get("waves") or 1)), 1),
                     -_recency(doc))
         ranked = sorted(rows, key=rank)
         return [r[0] for r in ranked[offset:offset + limit]], len(rows)

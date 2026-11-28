@@ -77,16 +77,30 @@ def phrase(doc: dict) -> str:
 def answer_phrase(doc: dict, label: str) -> str:
     """What choosing one answer means ("bought beauty products from Walmart"): the offline {answer} phrase, else the answer
     with the question's short name ("chose Walmart when asked about beauty product retailers"). A net Ask added is said by
-    its name alone ("Have Amazon Prime", not its parts)."""
+    its name alone ("Have Amazon Prime", not its parts). The phrase is skipped for an answer said in the first person ("I am
+    eating smaller portions") or a grid's cell ("Higher gasoline prices: Very"): it was written for neither."""
     label = NET.sub("", label).strip()
     if label.lower() == "yes":
         return phrase(doc)
-    if doc.get("phrase") and "{answer}" in doc["phrase"]:
-        return doc["phrase"].replace("{answer}", label if label[:1].isupper() and not label.isupper() else label.lower())
+    if doc.get("phrase") and "{answer}" in doc["phrase"] and ": " not in label and not re.search(r"\b(?:I|[Mm]e|[Mm]y)\b", label):
+        return fit_answer(doc["phrase"], label if label[:1].isupper() and not label.isupper() else label.lower())
     if not doc.get("name"):   # no short name yet (China's questions): the wording itself
         return f"chose {label} when asked “{doc['text'].strip()}”"
     name = doc["name"].strip().rstrip("?.")
     return f"chose {label} when asked about {name if name[:2].isupper() else name[0].lower() + name[1:]}"
+
+
+def fit_answer(phrase: str, label: str) -> str:
+    """The phrase with the answer in its place, without the words both already say ("will {answer} next year" + "Will spend
+    more" → "will spend more next year", not "will Will spend more"; "are {answer} about the ruling" + "Generally happy about
+    the ruling" says "about the ruling" once). A quoted answer (“{answer}”) is left whole."""
+    before, after = phrase.split("{answer}", 1)
+    head, words, tail = before.split() if before.endswith(" ") else [], label.split(), after.split() if after.startswith(" ") else []
+    same = lambda x, y: [w.lower() for w in x] == [w.lower() for w in y]   # noqa: E731
+    cut = max((n for n in range(1, min(len(head), len(words) - 1) + 1) if same(head[-n:], words[:n])), default=0)
+    words = words[cut:]
+    cut = max((n for n in range(1, min(len(tail), len(words) - 1) + 1) if same(words[-n:], tail[:n])), default=0)
+    return before + " ".join(words[:len(words) - cut]) + after
 
 
 def exact(fig: dict, p: int, c: int, a: int) -> float | None:
@@ -676,4 +690,4 @@ def build(fig: dict, doc: dict, plan: dict, shown: list[int], country: str, newe
     if found["chart"]["kind"] == "line":
         found["chart"].update(periods_offered(fig))
     return {**found, "notes": found.get("notes", []), "survey": name, "source": f"{name}, {span}",
-            "title": doc.get("title") or (doc.get("name") or "").strip()}
+            "title": (not grid_items(fig["answers"], asked) and doc.get("title")) or (doc.get("name") or "").strip()}   # a grid's offline title named one item

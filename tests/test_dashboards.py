@@ -59,9 +59,10 @@ def test_takeaways_mention_only_significant_comparable_changes():
     row = {"metric_code": "hurts", "segment": "Total", "rank_no": 0, "label": "x", "pct": 44.0, "base_n": 400,
            "prior_pct": 60.0, "prior_base_n": 400, "ly_pct": 43.0, "ly_base_n": 400, "flags": "", "sig": {"prior"}}
     assert dashboards.takeaways([row], cfg) == ["Tariffs: 44% say tariffs hurt them (down 16.0 pts vs the previous wave; 43% a year ago)."]
-    assert dashboards.takeaways([{**row, "sig": set()}], cfg) == ["Tariffs: 44% say tariffs hurt them (43% a year ago)."]   # the ETL's flag, not a test here
-    assert dashboards.takeaways([{**row, "sig": None}], cfg) == [   # a wave built before the flags: one test, said so
-        "Tariffs: 44% say tariffs hurt them (down 16.0 pts vs the previous wave, single comparison; 43% a year ago)."]
+    assert dashboards.takeaways([{**row, "sig": set()}], cfg) == ["Tariffs: 44% say tariffs hurt them (43% a year ago)."]   # not significant
+    tf1 = {**row, "prior_week": "2026-09-28"}   # 26 Oct 2026 asked no TF1: it compares with 28 Sep, and says so
+    assert dashboards.takeaways([tf1], cfg, "2026-10-26") == [
+        "Tariffs: 44% say tariffs hurt them (down 16.0 pts vs 28 Sep 2026; 43% a year ago)."]
     row["flags"] = "base_changed_prior"
     assert dashboards.takeaways([row], cfg) == ["Tariffs: 44% say tariffs hurt them (43% a year ago)."]
 
@@ -100,48 +101,94 @@ def test_each_figure_is_rounded_once_from_its_counts():
     assert board["tiles"]["shop_used"]["vs_prior"] == -17.1
 
 
+def test_a_change_is_significant_by_the_pair_it_compares():
+    """The takeaways' "significant" tests the two weeks a figure compares (z-test, Benjamini-Hochberg over the
+    dashboard's changes), not the ETL's previous weekly survey: 28 Nov 2026 check."""
+    def row(pct, base, prior_pct, prior_base, flags=""):
+        return {"segment": "Total", "n": pct / 100 * base, "base_n": base, "pct": pct, "prior_pct": prior_pct,
+                "prior_base_n": prior_base, "ly_pct": None, "ly_base_n": None, "flags": flags}
+    rows = [row(55.0, 400, 45.0, 400), row(52.0, 400, 50.0, 400), row(55.0, 400, 45.0, 400, "base_changed_prior"),
+            row(60.0, 25, 20.0, 400), {**row(55.0, 400, 45.0, 400), "segment": "GenZ"}]
+    dashboards.mark_significant(rows)
+    assert [r["sig"] for r in rows] == [{"prior"}, set(), set(), set(), set()]   # 10 pts on 400: p ≈ 0.005; 2 pts: noise;
+    # a changed base, under TEST_BASE people, and a group split are never tested
+
+
 class Questions:
-    """A database connection that answers meanings()' one query: (survey_id, qcode, qtype, value code, label)."""
+    """A database connection that answers question_codes()' query: (survey_id, qcode, qtype, wording, value code,
+    label) rows, only those of the weeks and codes asked for."""
     def __init__(self, rows):
         self.rows = rows
 
-    def execute(self, *_):
-        return self.rows
+    def execute(self, _, params):
+        return [r for r in self.rows if r[0] in params["s"] and r[1] in params["q"]]
 
 
-def test_glp1_compares_each_question_with_the_last_week_that_asked_it(monkeypatch):
-    """28 Nov 2026 check. GLP-1's 10 Nov 2025 (446) reused GP2-GP5 for other questions (GP4, GP5 single-choice): its
-    lists showed option codes ("2: 48.4%"), and 16 Nov 2026 (688) took it as last year, so every list row read "last
-    year 0.0%" (+45.3 pts). Now 446 is no wave of the tracker, last year is 20 Oct 2025 (441, which asked them all),
-    an answer last year did not offer has no comparison (GenAI's Claude), and a figure whose question the previous
-    wave skipped compares with the one before and names it (Tariffs' 26 Oct 2026 asked only IN1 and IN2)."""
+def test_glp1_reads_each_question_from_the_weeks_that_asked_it(monkeypatch):
+    """28 Nov 2026 check. GLP-1's 10 Nov 2025 (446) reused GP2-GP5 for other questions (GP4, GP5 single-choice) and asked
+    "Are you currently using a GLP-1 drug" as D12: its lists showed option codes ("2: 48.4%"), and 16 Nov 2026 (688)
+    took it as last year for every question, so every list row read "last year 0.0%" (+45.3 pts). Now 446's using
+    figure is read from D12, its GP codes are not read, each question compares with the weeks that asked it (lists: last
+    year 20 Oct 2025, previous wave 21 Sep 2026, named), and an answer last year did not offer has no comparison."""
+    from etl.harmonise import normalise_text
     def wave(sid, day):
         return {"survey_id": sid, "season": None, "series_wave_no": 0, "launched_on": date.fromisoformat(day),
-                "wave_date": date.fromisoformat(day), "qualified": 400}
+                "wave_date": date.fromisoformat(day), "qualified": 400, "survey_family": "CSI-US", "study_type": "tracker"}
     monkeypatch.setattr(dashboards, "series", lambda conn, module: [
         wave(441, "2025-10-20"), wave(446, "2025-11-10"), wave(265, "2026-09-21"), wave(415, "2026-10-19"), wave(688, "2026-11-16")])
-    usual = [("GP1", "single", 1, "Yes"), ("GP2", "single", 1, "Weight loss"), ("GP3", "single", 4, "Less"),
-             ("GP4", "multi", None, None), ("GP5", "multi", None, None)]
+    using = "Are you currently using a GLP-1 drug like Ozempic?"
+    usual = [("GP1", "single", using, 1, "Yes"), ("GP2", "single", "Why are you currently taking a GLP-1 drug?", 1, "Weight loss"),
+             ("GP3", "single", "Are you eating more or less compared to before taking GLP-1 medication?", 4, "Less"),
+             ("GP4", "multi", "In which, if any, of the following ways do you eat less due to weight loss medication?", None, None),
+             ("GP5", "multi", "Which of the following statements apply to you since taking GLP-1 medication?", None, None)]
     questions = [(sid, *q) for sid in (441, 265, 688) for q in usual] + [(415, *usual[0])] + [
-        (446, "GP2", "single", 1, "Fewer items"), (446, "GP4", "single", 1, "Less than $100"), (446, "GP5", "single", 1, "Yes, definitely")]
+        (446, "D12", "single", using, 1, "Yes"),
+        (446, "GP2", "single", "Since starting a GLP-1 medication, how has the number of items in your grocery basket changed?", 1, "Fewer items"),
+        (446, "GP4", "single", "In an average month, how much do you spend on your GLP-1 medication?", 1, "Less than $100"),
+        (446, "GP5", "single", "Would you consider purchasing private-label products formulated for GLP-1 users?", 1, "Yes, definitely")]
+    index: dict = {}
+    for sid, code, _, wording, *_ in questions:
+        if (sid, code, wording) not in index.setdefault(normalise_text(wording), []):
+            index[normalise_text(wording)].append((sid, code, wording))
+    monkeypatch.setattr(dashboards, "wordings", lambda family, study_type: index)
     nutrition, vitamins = "I am paying more attention to the nutritional content", "I have started taking more vitamins and supplements"
     def cell(base, **answers):
         return {"base": base, "built_at": "2026-11-26 17:23:00", "flags": {}, "answers": answers}
-    cube = {(441, "GP5", "total", "Total"): cell(75, **{nutrition: 27}), (265, "GP5", "total", "Total"): cell(70, **{nutrition: 28}),
-            (688, "GP5", "total", "Total"): cell(64, **{nutrition: 29, vitamins: 20}),
-            (446, "GP5", "total", "Total"): cell(62, **{"1": 18, "2": 30, "3": 14}),
-            (415, "GP1", "total", "Total"): cell(401, **{"1": 60}), (688, "GP1", "total", "Total"): cell(404, **{"1": 64})}
-    monkeypatch.setattr(dashboards, "cells", lambda conn, ids, *_: {k: c for k, c in cube.items() if k[0] in ids})
+    served = {(441, "GP5"): cell(75, **{nutrition: 27}), (265, "GP5"): cell(70, **{nutrition: 28}),
+              (688, "GP5"): cell(64, **{nutrition: 29, vitamins: 20}), (446, "GP5"): cell(62, **{"1": 18, "2": 30, "3": 14}),
+              (446, "D12"): cell(402, **{"1": 70}), (415, "GP1"): cell(401, **{"1": 60}), (688, "GP1"): cell(404, **{"1": 64})}
+    monkeypatch.setattr(dashboards, "cells", lambda conn, codes, dims: {
+        (sid, filed, "total", "Total"): served[(sid, code)] for (sid, code), filed in codes.items() if (sid, code) in served})
     conn = Questions(questions)
 
     header, rows = dashboards.compute(conn, "glp1", 688)
-    assert (header["prior"]["survey_id"], header["ly"]["survey_id"]) == (415, 441)
+    assert (header["prior"]["survey_id"], header["ly"]["survey_id"]) == (415, 446)
     board = dashboards.payload(header, rows)
+    assert (board["tiles"]["using"]["ly_pct"], board["tiles"]["using"]["ly_week"]) == (17.4, None)   # 70 of 402, from D12
     top, second = board["lists"]["changes"]
-    assert (top["label"], top["pct"], top["ly_pct"], top["vs_ly"]) == (nutrition, 45.3, 36.0, 9.3)
+    assert (top["label"], top["pct"], top["ly_pct"], top["vs_ly"], top["ly_week"]) == (nutrition, 45.3, 36.0, 9.3, "2025-10-20")
     assert top["prior_week"] == "2026-09-21" and top["vs_prior"] == 5.3   # 415 asked GP1 only: GP5 compares with 265
     assert (second["label"], second["ly_pct"], second["vs_ly"]) == (vitamins, None, None)   # not offered in 441: not 0 %
-    assert board["tiles"]["using"]["prior_week"] is None and board["wave"]["wave_no"] == 4   # 446 is not counted
+    assert board["wave"]["wave_no"] == 5
     assert board["takeaways"][1] == (f"Since starting: {nutrition} (45%), {vitamins} (31%) are the top changes among users (n=64).")
     # (before: "Biggest significant move vs last year: ... vitamins ... (+31.2 pts" against a 0 % it never had)
-    assert dashboards.compute(conn, "glp1", 446)[1] == []   # its own lists are left out: nothing to publish
+    own = dashboards.payload(*dashboards.compute(conn, "glp1", 446))
+    assert own["tiles"]["using"]["pct"] == 17.4 and own["lists"]["changes"] == []   # GP5 there asked something else
+
+
+def test_a_week_no_longer_on_a_tracker_is_unpublished(csi_db, monkeypatch):
+    """28 Nov 2026 check: GLP-1's 10 Nov 2025 stayed published after a rebuild found nothing to show, so the next publish
+    would have sent its old lists again. A week built empty, or no longer in the module, loses its published pointer;
+    another dashboard's are left alone."""
+    with csi_db.begin() as conn:
+        for sid in (446, 999):
+            conn.exec_driver_sql(f"INSERT INTO cip_survey (survey_id, forsta_host, forsta_path, title, wave_label)"
+                                 f" VALUES ({sid}, 'h', 'p{sid}', 't', 'w{sid}')")
+        for build_id, code, sid in [(1, "glp1", 446), (2, "glp1", 999), (3, "genai", 999)]:
+            conn.exec_driver_sql(f"INSERT INTO cip_dash_build (build_id, dashboard_code, survey_id) VALUES ({build_id}, '{code}', {sid})")
+            conn.exec_driver_sql(f"INSERT INTO cip_dash_published (dashboard_code, survey_id, build_id) VALUES ('{code}', {sid}, {build_id})")
+    monkeypatch.setattr(dashboards, "series", lambda conn, module: [{"survey_id": 446}])
+    monkeypatch.setattr(dashboards, "compute", lambda conn, code, survey_id: ({}, []))   # 446 has nothing to show
+    assert dashboards.build_all("glp1") == []
+    with csi_db.connect() as conn:
+        assert conn.exec_driver_sql("SELECT dashboard_code, survey_id FROM cip_dash_published").all() == [("genai", 999)]

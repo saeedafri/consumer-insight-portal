@@ -5,11 +5,15 @@
 #   day        the event's day (month-day). A wave fielded before it asks the expectations, a wave fielded after it
 #              asks what people did. Black Friday moves (23-29 Nov) and Prime Big Deal Days too (early Oct): the
 #              surveys around them are weeks away, so one day is close enough.
-#   mentions   words the event's questions contain: a wave whose first question does not mention them is left out (a
+#   mentions   words the event's questions contain: a wave whose question does not mention them is left out (a
 #              code reused for another question: Memorial Day's plans were asked as M1-M2, the mass-merchant codes)
 #   questions  expectation question: the question asking the same thing afterwards (often the same code, reworded).
-#              Only answers that mean the same on both sides: Prime Day's "Expect to purchase / to browse" against a
-#              plain "Yes / No" afterwards is not a pair, so only its categories are compared
+#              Answers pair by meaning (answer_words, same_answers below), never by place or code alone; a single-choice
+#              question most of whose answers find no partner is another scale and is left out: Big Deal Days' "Expect
+#              to purchase / to browse" against a plain "Yes / No" afterwards (13 Oct 2025)
+#   asked_as   older surveys that asked the event's questions under the weekly Q-codes, which the question files do not
+#              join (the wording names the year): survey id: {the event's code: that survey's code}. Only the same
+#              question: Memorial Day 2023-2025 asked "spend on or celebrate", not M1's "spend money", so no M1 there
 #   net        the more/less questions that get a net score (% more minus % less), as the report gives
 #   spenders   who spend: the expectation question and answer codes, for the market size. Left out where the answer
 #              mixes spending and celebrating (July 4th: "spend on or celebrate"), so no market size there
@@ -28,19 +32,36 @@ events:
     net: [V2]
     spenders: {question: V1, codes: [1]}   # "Do you expect to spend money": yes
     spend: {V5: VR5}
+    asked_as:
+      143: {V1: Q18, V2: Q19, V3: Q20, V4: Q21, V5: Q22}          # 2 Jan 2024
+      150: {VR1: Q11, VR2: Q12, VR3: Q13, VR4: Q14, VR5: Q15}     # 19 Feb 2024
+      189: {V1: Q10, V2: Q11, V3: Q12, V4: Q13, V5: Q14}          # 6 Jan 2025
+      5: {VR1: Q30, VR2: Q31, VR3: Q32, VR4: Q33, VR5: Q34}       # 17 Feb 2025
   - name: Mother's Day
     day: "05-08"              # second Sunday of May (8-14)
     mentions: mother
     questions: {MD1: MDR1, MD2: MDR2, MD5: MDR5, MD6: MDR6, MD7: MDR7}
     net: [MD2]
     spend: {MD4: MDR4}        # no market size: MD1 is "spend on or celebrate"
+    asked_as:
+      91: {MD1: Q15, MD2: Q16, MD4: Q18, MD5: Q19}                # 6 Mar 2023
+      102: {MDR1: Q22, MDR2: Q23, MDR4: Q25, MDR5: Q26}           # 15 May 2023
+      152: {MD1: Q26, MD2: Q27, MD4: Q29, MD5: Q30}               # 4 Mar 2024
+      166: {MDR1: Q25, MDR2: Q26, MDR4: Q28, MDR5: Q29}           # 3 Jun 2024
+      193: {MD1: Q13, MD2: Q14, MD4: Q16, MD5: Q17}               # 3 Mar 2025
   - name: Memorial Day
     day: "05-25"              # last Monday of May (25-31)
     mentions: memorial day
-    questions: {M1: C4, M2: C5}
+    questions: {M1: C4, M2: C5, M5: M5}
     net: [M2]
     spenders: {question: M1, codes: [1]}
     spend: {M4: C7}
+    asked_as:
+      94: {M2: Q20, M4: Q22, M5: Q23}                             # 27 Mar 2023
+      105: {C5: Q19, C7: Q21, M5: Q22}                            # 5 Jun 2023
+      153: {M2: Q25, M4: Q27, M5: Q28}                            # 11 Mar 2024
+      167: {C5: Q17, C7: Q19, M5: Q20}                            # 10 Jun 2024
+      194: {M2: Q27, M4: Q29, M5: Q30}                            # 10 Mar 2025
   - name: Father's Day
     day: "06-15"              # third Sunday of June (15-21)
     mentions: father
@@ -51,12 +72,22 @@ events:
     day: "06-23"              # Jun 23-26 in 2026, Jul 8-11 in 2025: the surveys are in May and after it
     mentions: prime day
     questions: {PD3: PDR4}
+    asked_as:
+      100: {PD3: Q10}                                             # 24 Apr 2023
+      114: {PDR4: Q18}                                            # 17 Jul 2023
+      164: {PD3: Q8}                                              # 20 May 2024
+      170: {PDR4: Q13}                                            # 22 Jul 2024
+      236: {PDR4: APR3}                                           # 14 Jul 2025
   - name: July 4th
     day: "07-04"
     mentions: july 4th
     questions: {ID1: IDR1, ID2: IDR2, ID4: IDR4, ID7: IDR7, ID8: IDR8}
     net: [ID2]
     spend: {ID5: IDR5}
+    asked_as:
+      104: {ID1: Q19, ID2: Q20, ID4: Q23, ID5: Q22}               # 30 May 2023
+      111: {IDR1: Q15, IDR2: Q16, IDR4: Q19, IDR5: Q18}           # 10 Jul 2023
+      163: {ID1: Q11, ID2: Q12, ID4: Q14, ID5: Q15}               # 13 May 2024
   - name: Labor Day
     day: "09-01"              # first Monday of September (1-7)
     mentions: labor day
@@ -64,10 +95,18 @@ events:
     net: [LD2]
     spenders: {question: LD1, codes: [2]}
     spend: {LD5: LDR5}
+    asked_as:
+      168: {LD1: Q13, LD2: Q14, LD4: Q17, LD5: Q16}               # 17 Jun 2024
+      176: {LDR1: Q12, LDR2: Q13, LDR4: Q16, LDR5: Q15}           # 3 Sep 2024
   - name: Prime Big Deal Days
     day: "10-08"
     mentions: big deal days
     questions: {BD2: BD2, BD3: BD3, BD4: BD4}
+    asked_as:
+      122: {BD2: Q17, BD3: Q18, BD4: Q19}                         # 11 Sep 2023
+      129: {BD2: Q14, BD3: Q16, BD4: Q17}                         # 23 Oct 2023
+      173: {BD2: Q13, BD3: Q14, BD4: Q15}                         # 12 Aug 2024
+      438: {BD2: BD1}   # 13 Oct 2025 asked about that year in BD1 (its BD2 asked about 2024): yes / no, so left out
   - name: Halloween
     day: "10-31"
     mentions: halloween
@@ -75,14 +114,40 @@ events:
     net: [HW2]                  # spend more or less than last year
     spenders: {question: HW1, codes: [2]}
     spend: {HW4: HW4}
+    asked_as:
+      118: {HW2: Q9, HW4: Q11}                                    # 14 Aug 2023
+      131: {HW2: Q9, HW4: Q11}                                    # 6 Nov 2023
+      171: {HW2: Q11, HW4: Q13}                                   # 29 Jul 2024
   - name: Singles' Day
     day: "11-11"
     mentions: single
     questions: {SD2: SD2, SD3: SD3, SD4: SD4}
+    asked_as:
+      117: {SD2: Q13, SD3: Q14, SD4: Q15}                         # 7 Aug 2023
+      132: {SD2: Q16, SD3: Q18, SD4: Q19}                         # 13 Nov 2023
+      172: {SD2: Q12, SD3: Q13, SD4: Q14}                         # 5 Aug 2024
   - name: Black Friday
-    day: "11-27"
+    day: "11-23"              # the day after Thanksgiving (23-29): 2023's survey of 27 Nov came three days after it
     mentions: black friday
     questions: {BF1: BFR1, BF2: BFR2, BF3: BFR3, BF4: BFR4, BF5: BFR5}
+    asked_as:
+      134: {BFR1: Q8, BFR2: Q9, BFR3: Q10, BFR4: Q11, BFR5: Q12}  # 27 Nov 2023
+      186: {BFR1: Q10, BFR2: Q11, BFR3: Q12, BFR4: Q13, BFR5: Q14}  # 2 Dec 2024
+
+# Pairing answers by meaning (etl/expectations.py plain): words swapped ("gave" is "give") or dropped (filler, and
+# "expect": "Expect to purchase" is "Purchased"); every other word loses its ending ("Passed" is "Pass")
+answer_words: {a: "", an: "", the: "", to: "", i: "", go: "", went: "", will: "", do: "", did: "", expect: "", gave: give, spent: spend}
+
+# The same answer worded otherwise afterwards (beyond tense): the wording afterwards: the expectation it answers
+same_answers:
+  "Did not celebrate": "No plans to celebrate"
+  "Browsed but did not purchase": "Expect to browse, but don’t know whether I will purchase"
+  "Purchased during a Single's Day promotion": "Expect to purchase"
+  "Did not browse or purchase during a Single's Day promotion": "Do not expect to browse or purchase"
+  "Don't know / not sure": "Don't know"
+  "Don’t remember": "Don't know"            # Big Deal Days 2023
+  "Not sure/Don't recall": "Don't know"
+  "Gave and / or received gifts": "Give or receive gifts"
 
 # outlook questions asked survey after survey: each survey's answers and net score (the seasonal report's Figures 11-12)
 outlooks:

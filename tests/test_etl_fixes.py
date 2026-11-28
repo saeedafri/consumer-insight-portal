@@ -384,7 +384,11 @@ def test_a_restore_queues_for_the_etl_lock_instead_of_giving_up(monkeypatch):
     with loaders.etl_lock():
         pass
     waits = [p["w"] for p in asked if p and "w" in p]
-    assert waits == [21600, 0]
+    assert waits == [loaders.LOCK_STEP_SECONDS, 0]   # each call under the server's 600 s statement limit (error 3024)
+    Connection.execute = lambda self, statement, params=None: type("Result", (), {"scalar": lambda s: 0})()   # taken
+    with pytest.raises(loaders.Locked):
+        with loaders.etl_lock():
+            pass
     start = open("deploy/start.sh").read()
     assert "etl.publish --restore --wait 21600" in start
 

@@ -63,7 +63,7 @@ def test_the_six_cards_of_the_week_in_the_order_asked_each_with_its_badge():
         ("New this week", "Singles Day Retro", "23.5%"),                      # a retro beats the monthly topic; never a "No"
         ("Weekly report", "Biggest change: Bought in store", "+7.4 pts"),     # food, nonfood, store, online only: not Activities
         ("In store vs online", "Widest gap: in store vs online", "Food or beverages (i.e., groceries)"),
-        ("Consumer sentiment", "Personal finances outlook", "-0.7")]
+        ("Consumer sentiment", "Personal finances outlook", "−0.7")]   # the true minus, as every screen writes it
     leader, product, _, _, gap, outlook = built["cards"]
     assert leader["note"] == "72.8% of all adults, past three months"                     # M1 is asked of everyone
     assert product["note"] == "60.4% of mass merchant and warehouse club shoppers, past three months"   # M2 only of them
@@ -85,6 +85,16 @@ def test_without_an_event_the_monthly_topic_shows_with_its_tile_badges_then_the_
     assert [(c["d"], c["label"]) for c in topic["changes"]] == [(2.0, "vs LY"), (-1.1, "vs prior wave")]
     spend = glance.build(US, quiet, BOOK, [MASS], REPORT, {})["cards"][2]
     assert (spend["badge"], spend["title"], spend["value"]) == ("Mass merchants and warehouse clubs", "Median spend", "$201 - $300")
+
+
+def test_the_topic_the_week_names_leads_over_one_found_only_from_its_questions():
+    """23 Nov 2026 names Tariffs + Inflation and also asked the gas questions (the calendar now finds them): the card keeps
+    the team's topic, not the first one alphabetically."""
+    week = {**WAVE, "modules": [], "title": "Shopping and Spending - inc Drugstore/Pharmacy + Holiday Tracker + Shrink + Tariffs + Inflation"}
+    board = lambda title: {**HEALTH, "title": title}   # noqa: E731
+    card = glance.build(US, week, BOOK, [], REPORT, {"mideast_gas": board("Middle East Conflict and Gas Prices"),
+                                                     "tariffs_inflation": board("Tariffs and Inflation Tracker")})["cards"][2]
+    assert card["title"].startswith("Tariffs and Inflation Tracker")
 
 
 def test_online_answers_with_a_note_pair_with_their_store_answer_and_a_week_without_files_loses_only_those_cards():
@@ -134,8 +144,8 @@ def test_the_china_survey_has_its_own_six_cards_against_the_survey_before_it():
     assert (built["name"], built["sector"]) == ("China", None)
     assert [(c["badge"], c["value"]) for c in built["cards"]] == [
         ("Activities", "Watched TV/short videos/livestreams"), ("Bought online", "Personal care products"),
-        ("Spending plans", "-19.1"),                     # 15.4% will spend more, 34.5% less
-        ("Since the last survey", "-5.1 pts"),           # the report moved nothing over four weeks: the significant move since
+        ("Spending plans", "−19.1"),                     # 15.4% will spend more, 34.5% less
+        ("Since the last survey", "−5.1 pts"),           # the report moved nothing over four weeks: the significant move since
                                                          # 26 Oct in store or online (not the sports activity, -8.0)
         ("In store vs online", "Household essentials"), ("Consumer sentiment", "+44.4")]
     activity, online, plans, change, gap, outlook = built["cards"]

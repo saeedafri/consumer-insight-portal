@@ -69,7 +69,7 @@ export default function Home() {
   if (error || !waves) return <Failure error={error} />;
   const tracker = waves.filter(w => w.survey_family === "CSI-US" && w.study_type === "tracker" && w.rows_built !== 0);   // newest first
   const latest = tracker[0];
-  const genai = tracker.find(w => w.modules?.includes("GenAI"));
+  const genai = tracker.find(w => w.dashboards?.includes("genai"));   // the week its tracker opens on, not any week tagged GenAI
   const china = waves.find(w => w.survey_family === "CSI-CN" && w.rows_built !== 0);
   const report = reports?.length ? Math.max(...reports) : null;
   const ask = (question: string) => question.trim().length >= 3 && navigate(`/ask?q=${encodeURIComponent(question.trim())}`);
