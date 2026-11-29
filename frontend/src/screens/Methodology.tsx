@@ -1,7 +1,9 @@
 // How the figures are made and tested: the API's methodology text (api /methodology) when it is served, else the
 // rules this portal applies (stats.ts, moves.ts), so every source line's "Methodology" link always lands somewhere true.
+// Its first card opens How every figure is calculated (screens/Calculations.tsx) in a new tab.
 import { useEffect } from "react";
-import { useLocation } from "react-router";
+import { Link, useLocation } from "react-router";
+import { ExternalLink } from "lucide-react";
 import { useMethodology } from "../api";
 import type { Methodology as Text } from "../api";
 import { Card, Loading } from "../components/bits";
@@ -67,6 +69,11 @@ export default function Methodology() {
   return <div className="stack">
     <div className="page-head"><div><h1>{text.title ?? "Methodology"}</h1>
       <p className="lede">How the portal's figures are made, what is hidden and when a change is called significant.{text.updated ? ` Updated ${text.updated}.` : ""}</p></div></div>
+    {/* the worked-through page, in a new tab so this one stays open beside it (29 Nov 2026) */}
+    <Link className="card calc-link" to="/methodology/calculations" target="_blank" rel="noopener">
+      <span><b>How every figure is calculated</b>Home's cards, the numbers, the points, the arrows and colours, the grocery figures, any survey's rules
+        and every screen, worked through with this week's own figures.</span><ExternalLink size={16} aria-hidden="true" /><span className="sr-only">(opens in a new tab)</span>
+    </Link>
     {text.sections.map(s => <Card key={s.title} title={s.title}>
       {(Array.isArray(s.body) ? s.body : s.body.split(/\n{2,}/)).map((p, i) => <p key={i} style={{ margin: "0 0 10px", lineHeight: 1.6, maxWidth: 820 }}>{p}</p>)}
     </Card>)}

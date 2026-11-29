@@ -1,9 +1,10 @@
 // Every survey and wave: the latest tracker wave first, then the archive grouped by year, filterable. The Market filter
 // (US, China) also sets the cards at the top: the latest survey, the weekly surveys, the studies and the respondents.
+// Each row's "How it's calculated" opens, under the row, how that survey's numbers are made (components/SurveyFacts.tsx).
 // Test and stub studies (fewer respondents than config/methodology.yml smallest_study: shared/data/payloads.describe
 // marks them listed: false) are neither listed nor counted.
 import CountUp from "../components/CountUp";
-import { useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { allowed, bookOf, queries, send, useAlerts, useMe, useTeamViews, useWaves } from "../api";
 import type { Alert, TeamView } from "../api";
@@ -14,6 +15,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { X } from "lucide-react";
+import SurveyFacts from "../components/SurveyFacts";
 
 const KIND: Record<string, string> = { tracker: "Weekly tracker", annual: "Annual study", adhoc: "Ad hoc study" };
 const PLATFORM: Record<string, string> = { forsta: "Forsta", qualtrics: "Qualtrics", surveymonkey: "SurveyMonkey" };
@@ -26,6 +28,7 @@ export default function Library() {
   const market = MARKETS[params.get("market") ?? ""] ? params.get("market")! : "all";
   const [text, setText] = useState(params.get("q") ?? "");
   const [saved, setSaved] = useState(savedViews);
+  const [facts, setFacts] = useState<number | null>(null);   // the survey whose "How it's calculated" is open
   const set = (k: string, v: string) => { const p = new URLSearchParams(params); v === "all" || !v ? p.delete(k) : p.set(k, v); setParams(p, { replace: true }); };
   const me = useMe().data;   // the row buttons link only to screens on this person's menu
   const years = useMemo(() => [...new Set((waves ?? []).map(w => w.wave_date.slice(0, 4)))].sort((a, b) => b.localeCompare(a)), [waves]);
@@ -149,7 +152,7 @@ export default function Library() {
           {ws.map(w => w.rows_built === 0 ? <div key={w.survey_id} className="wave-row empty" title="Registered, but no results are built for this wave yet">
             <span className="date">{fmtDate(w.wave_date)}</span><span className="title"><span>{w.title}</span></span>
             <span className="muted">No results loaded</span><span className="n">n={w.qualified_n.toLocaleString("en-US")}</span><span /></div>
-          : <div key={w.survey_id} className="wave-row">
+          : <Fragment key={w.survey_id}><div className="wave-row">
             <span className="date">{fmtDate(w.wave_date)}</span>
             <span className="title">
               <Link to={`/w/${w.survey_id}`} className="wave-title-link">{w.title}</Link>
@@ -161,8 +164,12 @@ export default function Library() {
               <Link to={`/w/${w.survey_id}`} className="btn-chip" title="Summary of this survey">Summary</Link>
               {allowed(me, "changes") && <Link to={`/w/${w.survey_id}/changes`} className="btn-chip" title="What changed in this survey">What changed</Link>}
               {allowed(me, "explorer") && <Link to={`/w/${w.survey_id}/questions`} className="btn-chip" title="Every question in this survey">All questions</Link>}
+              <button type="button" className="btn-chip" aria-expanded={facts === w.survey_id} aria-controls={facts === w.survey_id ? `facts-${w.survey_id}` : undefined}
+                      onClick={() => setFacts(facts === w.survey_id ? null : w.survey_id)}>How it's calculated</button>
             </span>
-          </div>)}
+          </div>
+          {facts === w.survey_id && <div id={`facts-${w.survey_id}`} className="wave-facts"><SurveyFacts w={w} waves={all} /></div>}
+          </Fragment>)}
         </div>)}
         {!shown.length && (
           <div style={{ textAlign: "center", padding: "36px 16px" }}>

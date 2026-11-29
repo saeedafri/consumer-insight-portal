@@ -9,6 +9,7 @@
 // are kept in the address, so a link opens the same comparison. The Market filter (US, China) lists China but cannot
 // choose it: China's weekly survey asks no retailer questions.
 import { Fragment } from "react";
+import type { ReactNode } from "react";
 import { Link, useSearchParams } from "react-router";
 import { isFiller, useRetailers } from "../api";
 import type { RetailMarket, Retailers as Data } from "../api";
@@ -89,6 +90,12 @@ export default function Retailers() {
                                    counts: sum(side.weeks.map(w => r.weeks[String(w)])), base, side: s }));
   });
   const ready = sides.every(s => s.weeks.length);
+  const two = sides.length > 1;
+  const market = <label className="market"><span>Market</span><select defaultValue="US">{marketOptions(["US"], "no retailer questions")}</select></label>;
+  const weeks = <div className="seg small" role="group" aria-label="Weeks">
+    <button aria-pressed={!several} onClick={() => set({ one: "1", w: null, w2: null })}>One week</button>
+    <button aria-pressed={several} onClick={() => set({ one: null, w: null, w2: null })}>Several weeks</button>
+  </div>;
   return <div className="stack">
     <div className="page-head"><div>
       <h1>Retailer databank</h1>
@@ -98,15 +105,19 @@ export default function Retailers() {
         <button key={m} aria-pressed={m === mode} onClick={() => set({ view: m, m: null, r: null, w: null, m2: null, r2: null, w2: null })}>{label}</button>)}</div>
     </div>
 
-    <section className="card retail-bar" aria-label="Choose what to show">
+    {/* Compare sectors: the market and the weeks switch apply to both sides, so they sit above two named panels (Sector A,
+        Sector B) with the same rows; one bar of seven fields wrapped the two sides into each other (29 Nov 2026) */}
+    <section className={`card retail-bar${two ? " two" : ""}`} aria-label="Choose what to show">
+      {two && <div className="retail-head">{market}{weeks}</div>}
       {sides.map((side, s) => <Fragment key={s}>
         {s > 0 && <span className="vs" aria-hidden="true">vs</span>}
-        <Chooser data={data} side={side} mode={mode} markets={mode === "sector" || mode === "sectors" ? sectors : data.markets} several={several} set={set} />
+        <Chooser data={data} side={side} mode={mode} markets={mode === "sector" || mode === "sectors" ? sectors : data.markets} several={several} set={set}
+                 title={two ? `Sector ${"AB"[s]}` : undefined} colour={colour(s)}>{!two && !s && market}</Chooser>
       </Fragment>)}
-      <div className="seg small" role="group" aria-label="Weeks">
-        <button aria-pressed={!several} onClick={() => set({ one: "1", w: null, w2: null })}>One week</button>
-        <button aria-pressed={several} onClick={() => set({ one: null, w: null, w2: null })}>Several weeks</button>
-      </div>
+      {!two && weeks}
+      {two && ready && <p className="retail-reading">Comparing what <b>{shoppersOf(sides[0].market)}</b> bought from {list(sides[0].picked)} ({weekSpan(data, sides[0].weeks)}) with
+        what <b>{shoppersOf(sides[1].market)}</b> bought from {list(sides[1].picked)} ({weekSpan(data, sides[1].weeks)}). Each sector is asked in its own
+        weeks, about every 12 weeks, so each side has its own.</p>}
     </section>
 
     {!ready ? <Empty>The chosen retailers were never asked in the same week. Choose others, or compare them by sector.</Empty> : <>
@@ -123,6 +134,7 @@ export default function Retailers() {
   </div>;
 }
 
+const list = (picked: Side["picked"]) => new Intl.ListFormat("en-GB").format(picked.map(r => r.name));
 const weekSpan = (data: Data, weeks: number[]) => weeks.length === 1 ? `week of ${fmtDate(data.weeks[weeks[0]].date)}`
   : `${weeks.length} weeks, ${fmtDate(data.weeks[weeks[0]].date)} to ${fmtDate(data.weeks[weeks[weeks.length - 1]].date)}`;
 
@@ -219,9 +231,11 @@ function Highlights({ data, sides, series, mode }: { data: Data; sides: Side[]; 
   </section>;
 }
 
-/** One side's controls: the market, its retailers (one, or several to tick), and its weeks (one, or several to tick). */
-function Chooser({ data, side, mode, markets, several, set }: { data: Data; side: Side; mode: Mode; markets: RetailMarket[]; several: boolean;
-  set: (c: Record<string, string | null>) => void }) {
+/** One side's controls: its sector, its retailers (one, or several to tick), and its weeks (one, or several to tick);
+ *  `children` go first (the Market filter in the one-side views). With a `title` (Compare sectors) it is a named panel
+ *  whose top edge has the side's colour, the colour its name has in the cards below. */
+function Chooser({ data, side, mode, markets, several, set, title, colour, children }: { data: Data; side: Side; mode: Mode; markets: RetailMarket[];
+  several: boolean; set: (c: Record<string, string | null>) => void; title?: string; colour: string; children?: ReactNode }) {
   const p = side.param;
   const names = side.picked.map(r => r.name);
   const toggle = (name: string) => {
@@ -233,8 +247,10 @@ function Chooser({ data, side, mode, markets, several, set }: { data: Data; side
     const next = side.weeks.includes(w) ? side.weeks.filter(x => x !== w) : [...side.weeks, w].sort((a, b) => a - b);
     if (next.length) set({ [`w${p}`]: ids(next) });
   };
-  return <div className="retail-side">
-    {!p && <label className="market"><span>Market</span><select defaultValue="US">{marketOptions(["US"], "no retailer questions")}</select></label>}
+  return <div className={`retail-side${title ? " panel" : ""}`} role={title ? "group" : undefined} aria-label={title}
+              style={title ? { "--side": colour } as React.CSSProperties : undefined}>
+    {title && <div className="side-title"><i aria-hidden="true" />{title}</div>}
+    {children}
     <label><span>Sector</span>
       <select value={side.market.name} onChange={e => set({ [`m${p}`]: e.target.value, [`r${p}`]: null, [`w${p}`]: null })}>
         {markets.map(m => <option key={m.name}>{m.name}</option>)}</select></label>

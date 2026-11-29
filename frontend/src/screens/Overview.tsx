@@ -41,6 +41,8 @@ export default function Overview() {
   const firstOf = (q: Question) => q.groups.length > 1 ? "stacked" as const : "bars" as const;
   const vs = compared(w, waves);
   const tested = all.filter(m => m.testable).length;
+  const cards = (up.length ? up : all.filter(m => m.q.type === "single" && !isProfile(m))).filter((m, i, list) =>
+    list.findIndex(x => x.q.id === m.q.id) === i).slice(0, 4);   // one card per question
   return <>
     <div className="page-head"><div>
       <h1>{lead ? `${lead.label} ${lead.d! > 0 ? "rose" : "fell"} ${Math.abs(lead.d!).toFixed(1)} points to ${lead.now.toFixed(1)}%`
@@ -61,11 +63,11 @@ export default function Overview() {
 
     {dashboards.map(code => <Glance key={code} code={code} id={id} />)}
 
-    <div className="grid g5" style={{ marginBottom: 16 }}>
+    {/* one column per card: a week with fewer than four significant moves left an empty fifth slot (29 Nov 2026) */}
+    <div className={`grid g${1 + cards.length}`} style={{ marginBottom: 16 }}>
       <div className="card kpi lead"><div className="k-label">Qualified respondents</div><div className="k-value"><CountUp text={w.qualified_n.toLocaleString("en-US")} /></div>
         <div className="k-note">{Object.entries(book.n).filter(([k, v]) => k !== "Total" && v > 0).slice(0, 2).map(([k, v]) => `${k} ${v}`).join(" · ")}</div></div>
-      {(up.length ? up : all.filter(m => m.q.type === "single" && !isProfile(m))).filter((m, i, list) =>
-        list.findIndex(x => x.q.id === m.q.id) === i).slice(0, 4).map(m =>   // one card per question
+      {cards.map(m =>
         <button key={m.q.id + m.label} className="card kpi" disabled={!can("explorer")} onClick={() => navigate(`/w/${id}/questions/${encodeURIComponent(m.q.id)}`)}>
           <div className="k-label clamp">{m.q.short || m.q.text}</div>
           <div className="k-value"><CountUp text={pct(m.now)} /></div>

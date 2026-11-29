@@ -53,6 +53,7 @@ const router = createBrowserRouter([{
     { path: "/trackers/:code?", element: page(() => import("./screens/Trackers")) },
     { path: "/expectations", element: page(() => import("./screens/Expectations")) },
     { path: "/methodology", element: page(() => import("./screens/Methodology")) },
+    { path: "/methodology/calculations", element: page(() => import("./screens/Calculations")) },
     { path: "/account", element: page(() => import("./screens/Account")) },
     { path: "/api-guide", element: page(() => import("./screens/ApiGuide")) },
     { path: "/logs", element: page(() => import("./screens/Logs")) },

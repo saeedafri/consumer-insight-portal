@@ -112,11 +112,11 @@ export default function Audience() {
         </div>
         <div className="toolbar" style={{ marginTop: 12 }}>
           <label className="sr-only" htmlFor="aud-q">Who gave an answer to</label>
-          <select id="aud-q" value={pickQ} onChange={e => { setPickQ(e.target.value); setPickA(""); }} style={{ maxWidth: 360 }}>
+          <select id="aud-q" value={pickQ} onChange={e => { setPickQ(e.target.value); setPickA(""); }} style={{ maxWidth: "min(360px, 100%)" }}>
             <option value="">Add: people who answered…</option>
             {book.questions.map(x => <option key={x.id} value={x.id}>{x.id}: {(x.short || x.text).slice(0, 70)}</option>)}
           </select>
-          {other && <select aria-label="Answer" value={pickA} onChange={e => setPickA(e.target.value)} style={{ maxWidth: 320 }}>
+          {other && <select aria-label="Answer" value={pickA} onChange={e => setPickA(e.target.value)} style={{ maxWidth: "min(320px, 100%)" }}>
             <option value="">…this answer</option>
             {options.map(o => <option key={o.key} value={o.key}>{o.c.label.replace(`${other.id}: `, "")}</option>)}
           </select>}

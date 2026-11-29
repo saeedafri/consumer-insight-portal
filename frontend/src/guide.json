@@ -1,0 +1,2854 @@
+{
+ "about": "Every CIP screen as the 29 Nov 2026 release check described it: what it is for, how to use it, its controls and how each figure is worked out. Text only: worked examples are drawn live on the page from the signed-in API. Shown by frontend/src/screens/Calculations.tsx.",
+ "groups": [
+  {
+   "name": "Explore",
+   "screens": [
+    {
+     "name": "Home",
+     "feature": "",
+     "purpose": "The landing page: ask a question in plain words, see this week's six headline figures for each weekly survey (US and China), and jump into any research area.",
+     "steps": [
+      "Type a question in 'What would you like to understand?' (or press the mic) and press Ask: it opens Ask CIP with the answer. Or click one of the 'Try asking' examples.",
+      "Read 'This week at a glance': one block of six cards per weekly survey; the line above each block gives the survey date, the number of respondents and this week's sector.",
+      "Use the 'Surveys' badges (US weekly survey / China weekly survey) to show or hide a block; at least one always stays shown and the choice is remembered in this browser.",
+      "Click a card to open the screen behind it (Sector databank tab, tracker page, weekly report, In store vs online, or the question).",
+      "Open 'Explore key research' and filter by how often research runs (All / Weekly / Monthly / Quarterly / Seasonal), then click an area card.",
+      "Open 'This week's grocery shopping' for the share who bought food in a store and online, with the change vs last week.",
+      "Open 'Need to dig deeper?' for the cross-tabs, or click the 'Latest wave' pill for the newest US weekly survey."
+     ],
+     "controls": [
+      {
+       "name": "Ask box + Ask button",
+       "does": "Sends the question (3+ characters) to Ask CIP (/ask?q=...). Only with the 'ask' feature."
+      },
+      {
+       "name": "Mic button",
+       "does": "Dictates the question into the box."
+      },
+      {
+       "name": "Try asking chips",
+       "does": "Three example questions that open Ask CIP directly."
+      },
+      {
+       "name": "Surveys badges (US / China weekly survey)",
+       "does": "Show or hide each survey's block of cards; remembered in the browser; the last shown block cannot be hidden."
+      },
+      {
+       "name": "Glance cards",
+       "does": "Each card opens its source screen; a card the week lacks is left as a gap so rows keep their subject."
+      },
+      {
+       "name": "Change chips on cards",
+       "does": "'vs LY' and 'vs <date>/vs last week' changes in points; a 'base changed' chip with a hover explains when the two figures were asked of different groups."
+      },
+      {
+       "name": "Explore key research (fold)",
+       "does": "Research area cards, closed on every visit."
+      },
+      {
+       "name": "Show research that runs",
+       "does": "All / Weekly / Monthly / Quarterly / Seasonal: filters the area cards by cadence."
+      },
+      {
+       "name": "This week's grocery shopping (fold)",
+       "does": "Two cards: Groceries in store, Groceries online, each linking to the question."
+      },
+      {
+       "name": "Need to dig deeper? (fold)",
+       "does": "Button 'Open cross-tabs' for the newest US weekly wave (needs 'crosstab')."
+      },
+      {
+       "name": "Latest wave pill",
+       "does": "Newest US weekly wave date and its qualified respondents; opens that wave's overview."
+      }
+     ],
+     "figures": [
+      {
+       "figure": "Leading retailer (badge: the week's sector)",
+       "means": "The retailer most of the sector's buyers bought from in the past three months, in the sector's newest survey.",
+       "worked_out": "Among people who bought in the sector, the retailer with the highest share; % = its buyers ÷ sector buyers asked."
+      },
+      {
+       "figure": "Leading retailer / Top product: change chips 'vs LY' and 'vs <date>'",
+       "means": "How the figure moved against the sector's survey about a year earlier and against its previous survey (sectors rotate ~every 12 weeks).",
+       "worked_out": "Newest % minus the % in the survey closest to 364 days earlier (only if within ±28 days), and minus the % in the sector's previous survey."
+      },
+      {
+       "figure": "Top product (or Top category)",
+       "means": "The product or category most of the sector's buyers bought, in the sector's newest survey.",
+       "worked_out": "Same as Leading retailer but on the sector's Products/Categories table."
+      },
+      {
+       "figure": "New this week / Monthly topic / Seasonal / Median spend (one of four, in this order)",
+       "means": "What is new this week: a one-off event module if the week ran one; else a monthly or seasonal topic tracker's headline; else the sector's median spend.",
+       "worked_out": "Event module: its first question's biggest answer (not a 'No'). Topic: the dashboard's first highlight (#1 of a list) else its first tile. Fallback: Median spend card of the sector."
+      },
+      {
+       "figure": "Biggest change (badge: Weekly report)",
+       "means": "The largest statistically significant move over the last three months in what people bought (food retailers, nonfood retailers, in store, online), using four-week averages.",
+       "worked_out": "Four-week average of the weekly % ending this week minus the four-week average ending 12 weeks earlier; only moves that pass the significance test after Benjamini-Hochberg; the first such move in the change sections."
+      },
+      {
+       "figure": "Biggest change (badge: Since the last survey; fallback when the report has no significant 4-week move)",
+       "means": "When the weekly report found no significant four-week move, the biggest significant change since the previous survey among categories bought in store or online.",
+       "worked_out": "This week's % minus the previous survey's %, among rows flagged significant vs prior; the largest absolute change."
+      },
+      {
+       "figure": "Widest gap: in store vs online",
+       "means": "The category with the biggest difference between the share who bought it in a store and the share who bought it online in the past two weeks.",
+       "worked_out": "For each category asked both ways: % in store minus % online; the category with the largest absolute gap."
+      },
+      {
+       "figure": "Widest gap: change chip",
+       "means": "How much the gap widened or narrowed since the previous survey.",
+       "worked_out": "This week's gap minus the previous survey's gap (store − online each time)."
+      },
+      {
+       "figure": "Personal finances outlook (net better / net optimism)",
+       "means": "Whether more people expect their household's finances to get better than worse over the next 12 months. Negative = more pessimists.",
+       "worked_out": "% expecting better minus % expecting worse, this week (not the four-week average)."
+      },
+      {
+       "figure": "'x% say utilities went up in the past year' (note on the outlook card)",
+       "means": "Share of adults whose utility bills rose notably or significantly in the last twelve months.",
+       "worked_out": "People answering any 'increase' on the Utilities row ÷ everyone who answered that row."
+      },
+      {
+       "figure": "Top activity / Top category online",
+       "means": "The most common answer this week among all adults in China (activities in the past two weeks / categories bought online).",
+       "worked_out": "Answer with the highest % of all respondents; change vs the previous survey."
+      },
+      {
+       "figure": "Everyday goods and dining, next two weeks (net more)",
+       "means": "Whether more people in China plan to increase than cut their spending on everyday goods and dining in the next two weeks.",
+       "worked_out": "% answering 'Increase a lot/somewhat' minus % 'Decrease a lot/somewhat', counted from people."
+      },
+      {
+       "figure": "Groceries in store / Groceries online",
+       "means": "Share of US adults who bought food or beverages in a store / online in the past two weeks, with the change vs last week.",
+       "worked_out": "Book % for q2 / q3 row starting 'Food or beverages'; change = Total − prior from the book."
+      },
+      {
+       "figure": "Latest wave: <date> · N adults",
+       "means": "The newest US weekly survey and how many qualified adults answered it.",
+       "worked_out": "Wave date and qualified respondent count of the newest CSI-US tracker wave with rows built."
+      }
+     ]
+    },
+    {
+     "name": "Ask CIP",
+     "feature": "ask",
+     "purpose": "Ask a question about Coresight's surveys in plain words and get a direct answer with its exact figures, base sizes, a chart, the survey question it came from and follow-up questions. Every number is computed from the published survey counts; no AI writes the numbers (the optional AI check only helps pick the survey question when Ask's own reader is unsure).",
+     "steps": [
+      "Open Ask CIP from the left menu (Explore group).",
+      "Choose the market: US, China or Both (Both is the default; the choice is remembered in your browser). A country named in the question wins.",
+      "Type a question in your own words (or use the microphone), e.g. 'Holiday shopping status by generation'. While you type, suggested survey questions and 'Did you mean' corrections appear; pick one to answer from that exact question.",
+      "Press Ask. Ask reads the periods, groups and kind of question, finds the survey question, computes the figures and lays out the answer.",
+      "Read the direct answer (key figure in red), the three summary cards, the chart, then the evidence: question asked, source survey and every survey result with its base (n).",
+      "Refine: use the period buttons on a line chart (Each survey, Monthly, Quarterly, Yearly, Last 12 months, Since first year), the Dig deeper chips (By generation, By household income, By gender, Over time; China: By age group, By city tier, By monthly income; Same in China / Same in the US) or type a follow-up such as 'What about Gen Z?' (read with the previous question).",
+      "If the wrong survey question was used, choose 'Pick a different survey question'.",
+      "Turn on Weighted in the page header (if your menu has 'weighted') to see Census-weighted figures.",
+      "Press Export for an Excel file with the answer, its numbers and an editable chart, or Copy to copy the answer text.",
+      "History lists your 30 most recent questions (4 shown, Show all for the rest); New question starts a fresh conversation."
+     ],
+     "controls": [
+      {
+       "name": "Market selector: US / China / Both.",
+       "does": ""
+      },
+      {
+       "name": "Question box with Ask button and microphone button (speech to text).",
+       "does": ""
+      },
+      {
+       "name": "Type-ahead suggestions (GET /api/v1/ask/suggest after a pause): up to 6 survey questions and a 'Did you mean' correction.",
+       "does": ""
+      },
+      {
+       "name": "Example question chips (shown before the first question).",
+       "does": ""
+      },
+      {
+       "name": "History (n) button: your own recent questions from the access log (GET /api/v1/ask/history, max 30).",
+       "does": ""
+      },
+      {
+       "name": "New question: clears the conversation.",
+       "does": ""
+      },
+      {
+       "name": "Copy: copies the answer text.",
+       "does": ""
+      },
+      {
+       "name": "Export: one Excel workbook (POST /api/v1/export/xlsx): sheet 'Answer' with a native column or line chart and the notes, plus 'Every survey result'.",
+       "does": ""
+      },
+      {
+       "name": "Show full answer: opens an earlier, folded answer.",
+       "does": ""
+      },
+      {
+       "name": "Chart period buttons (line charts): Last 12 months, Since <first year>; grain buttons Each survey / Monthly / Quarterly / Yearly.",
+       "does": ""
+      },
+      {
+       "name": "Hover on a chart point: its date and value; small-base groups are marked.",
+       "does": ""
+      },
+      {
+       "name": "Pick a different survey question: up to 4 other matches.",
+       "does": ""
+      },
+      {
+       "name": "Dig deeper chips: by generation, income, gender, over time, same question in the other country, related question.",
+       "does": ""
+      },
+      {
+       "name": "Save as verified (admins only): stores the plan so similar questions answer the same way (POST /api/v1/admin/ask/verified).",
+       "does": ""
+      },
+      {
+       "name": "Weighted switch in the header (feature 'weighted'): Census-weighted figures; significance still on unweighted counts.",
+       "does": ""
+      }
+     ],
+     "figures": [
+      {
+       "figure": "Share giving an answer (latest survey)",
+       "means": "Out of the people who were asked the question, the percentage who chose this answer.",
+       "worked_out": "People who gave the answer divided by the people asked the question (its base), times 100, rounded to one decimal."
+      },
+      {
+       "figure": "Pooled share over a period (two weeks, a month, a quarter, a year, last N weeks)",
+       "means": "When a question covers several survey weeks, everyone from those weeks is counted together as one group.",
+       "worked_out": "Sum of people who gave the answer in every wave of the period divided by the sum of the bases of those waves, times 100."
+      },
+      {
+       "figure": "Change since the previous period (points) and whether it is real",
+       "means": "How many percentage points an answer moved between two surveys, and whether the move is bigger than chance.",
+       "worked_out": "Latest share minus earlier share, from the exact (unrounded) shares; then a two-sided pooled two-proportion z-test at 95%: p = erfc(|p2-p1| / se / sqrt(2)), se = sqrt(pooled*(1-pooled)*(1/n1+1/n2)), pooled = (x1+x2)/(n1+n2). Significant when p < 0.05 and both bases are at least 30."
+      },
+      {
+       "figure": "Share among a group defined by another question ('among X, what share Y')",
+       "means": "Of the people who belong to a group (for example those who made holiday purchases), the percentage who also did something else.",
+       "worked_out": "Respondents in the group who meet the condition and were asked it, divided by respondents in the group who were asked it, per wave (bit operations on each wave's respondents), times 100."
+      },
+      {
+       "figure": "Both / either (two answers or two questions for the same people)",
+       "means": "'Both' is the share of people who did both things; 'either' counts each person once if they did at least one.",
+       "worked_out": "Both: people with A AND B among those asked both, divided by those asked both. Either: people with A OR B among those asked both, divided by those asked both. Times 100."
+      },
+      {
+       "figure": "Ranked answers (top N)",
+       "means": "The answers most people chose, in order.",
+       "worked_out": "Each answer's share (people / base) sorted from highest to lowest; 'None of these', 'Other', 'Prefer not to say', 'Don't know' left out; the top N (5 by default, up to 10 drawn)."
+      },
+      {
+       "figure": "Median band and average of a question asked in dollar bands",
+       "means": "For spending asked in ranges: the range the middle person falls in, and an estimated average from the middle of each range.",
+       "worked_out": "Median: sort bands from low to high, add up people band by band; the median band is the first where the running total reaches half of everyone who gave an amount. Average: sum of (people in band x band midpoint) / people who gave an amount; the open top band ('More than $100') counts at its floor. 'Don't know' is left out."
+      },
+      {
+       "figure": "Groups compared (by generation, income, gender, region) and a group against all adults",
+       "means": "The same answer's share in each group, which group is highest and lowest, and whether the gap is real.",
+       "worked_out": "Share per group = people in group with the answer / people in group asked. Gap = highest share minus lowest share, tested with the two-proportion z-test (95%) on unweighted counts. Groups under 50 people are marked and not compared."
+      },
+      {
+       "figure": "Census-weighted share (Weighted switch on)",
+       "means": "The same share, but each respondent counts a little more or less so the sample matches US adults by gender, age and region.",
+       "worked_out": "Sum of the weights of people who gave the answer divided by the sum of the weights of people asked, times 100. Pooled periods sum weighted people and weighted bases over their waves."
+      },
+      {
+       "figure": "Census weight per respondent (raking)",
+       "means": "Each person's weight so that the week's sample matches the US adult population on gender, age band and Census region at the same time.",
+       "worked_out": "Start every weight at 1. Repeat up to 50 rounds: for each margin (gender, age band, region), multiply each person's weight by (target share / weighted share of their group), using only the groups present that week (targets rescaled to 100%). Stop when no factor moves more than 0.000001. Then trim weights to between 0.2 and 5 times the average and rescale to average 1, repeating until all are inside."
+      },
+      {
+       "figure": "Net answer (two answers added together)",
+       "means": "A combined answer such as 'Started (Still shopping + Finished shopping)'.",
+       "worked_out": "Sum of the people of the parts (a single-choice question, so no one is counted twice) divided by the base."
+      },
+      {
+       "figure": "Funnel (each step as a share of the step before)",
+       "means": "How many people pass each step: of everyone, who did step 1; of those, who did step 2.",
+       "worked_out": "Step 1 share = step-1 people / everyone in the group; step k share = people meeting steps 1..k / people meeting steps 1..k-1."
+      },
+      {
+       "figure": "Small-base flag",
+       "means": "A warning that a figure rests on few people.",
+       "worked_out": "Flag when the base is under 50; such groups are not named highest/lowest and are drawn faded."
+      },
+      {
+       "figure": "Match margin (how sure Ask is about the survey question)",
+       "means": "How much better the chosen survey question matches the question than the next different one; below the gate Ask asks you to choose.",
+       "worked_out": "Closeness in meaning of the chosen question minus the best closeness of any other different question."
+      },
+      {
+       "figure": "Excel export of an answer",
+       "means": "Downloads the answer, its numbers and an editable chart.",
+       "worked_out": "Sheet 'Answer': chart categories x series with the lead sentence, cards, question and source as notes, chart type line or column; sheet 'Every survey result': the answer table."
+      }
+     ]
+    },
+    {
+     "name": "Survey library",
+     "feature": "library",
+     "purpose": "The catalogue of every survey and wave in the platform: the latest weekly tracker wave first, then every wave grouped by year, filterable by kind, market, year, retail event and free text.",
+     "steps": [
+      "Open Explore › Survey library.",
+      "Use the Latest survey card to open the newest US weekly wave (or China's, with Market = China), or its 'What changed this week'.",
+      "Narrow the list with the kind tabs (All, Weekly tracker, Annual study, Ad hoc study), the Market, Year and Event selects, or type words from a title, module or date.",
+      "Click a wave's title or Summary to open its Overview; 'What changed' and 'All questions' go straight to those tabs.",
+      "Open a saved view or remove one; team saved views and team alerts are listed above the archive."
+     ],
+     "controls": [
+      {
+       "name": "Kind tabs",
+       "does": "All / Weekly tracker / Annual study / Ad hoc study (study_type); kept in the link (?kind=)."
+      },
+      {
+       "name": "Market",
+       "does": "All markets / US / China (wave.country); also sets the hero cards and which tracker leads."
+      },
+      {
+       "name": "Year",
+       "does": "Waves whose wave_date starts with that year."
+      },
+      {
+       "name": "Event",
+       "does": "Recurring retail events named in the survey title, e.g. 'Holiday season'."
+      },
+      {
+       "name": "Filter box",
+       "does": "Every typed word must appear in title, family, modules, events or date."
+      },
+      {
+       "name": "Open this wave / What changed this week",
+       "does": "Open /w/{id} or /w/{id}/changes (the second only with the 'changes' feature)."
+      },
+      {
+       "name": "Summary / What changed / All questions",
+       "does": "Open Overview, What changed, Questions for that wave (by feature)."
+      },
+      {
+       "name": "Reset all filters",
+       "does": "Clears every filter."
+      },
+      {
+       "name": "Remove",
+       "does": "Removes the item; team items can be undone for 6 seconds."
+      }
+     ],
+     "figures": [
+      {
+       "figure": "Explore N surveys from YYYY to YYYY",
+       "means": "How many surveys and waves the library holds and the years they span.",
+       "worked_out": "Count of listed waves; first year = oldest wave's year; last year = newest wave's year."
+      },
+      {
+       "figure": "Latest survey card",
+       "means": "The newest weekly tracker wave of the chosen market, with its sample and population.",
+       "worked_out": "First wave (newest first) with family CSI-US (CSI-CN when Market = China), study type tracker and results loaded."
+      },
+      {
+       "figure": "Weekly surveys",
+       "means": "How many weekly tracker waves the chosen market has, and since when.",
+       "worked_out": "Count of waves with study_type tracker in the market; 'Since' = month and year of the oldest."
+      },
+      {
+       "figure": "Annual and ad hoc studies",
+       "means": "How many non-weekly studies are in the archive.",
+       "worked_out": "Waves in the market minus weekly tracker waves; note = distinct years."
+      },
+      {
+       "figure": "Total respondents",
+       "means": "Qualified completes across every wave shown (a person answering in two waves counts twice).",
+       "worked_out": "Sum of qualified_n over waves in the market, ÷ 1,000, no decimals, 'k'."
+      },
+      {
+       "figure": "Year heading count and 'N shown'",
+       "means": "How many waves pass the filters, overall and per year.",
+       "worked_out": "Count of filtered waves; per year by wave_date's year."
+      },
+      {
+       "figure": "Row n",
+       "means": "Each wave's qualified sample.",
+       "worked_out": "qualified_n of the wave."
+      }
+     ]
+    },
+    {
+     "name": "Search questions",
+     "feature": "search",
+     "purpose": "Find any question asked since 2018 by words, a question code (XM3, D28) or a survey title; each result is one wording with how many waves asked it, and opens as a chart or a trend.",
+     "steps": [
+      "Type words or a code and press Search (or click a popular topic).",
+      "Read the line above the results: spelling corrections, synonyms added, and whether a fallback was used.",
+      "Click a question to open it in its latest wave; 'Trends' (asked in more than one wave) opens its history, 'Explore' (asked once) its chart.",
+      "Switch to 'Group by measure' to see all wordings of one harmonised concept together; each wording links to Compare waves.",
+      "Use Previous/Next for more than 50 results."
+     ],
+     "controls": [
+      {
+       "name": "Search box + Search button",
+       "does": "Runs the query (2+ characters); kept in the link (?q=)."
+      },
+      {
+       "name": "Popular topics",
+       "does": "Amazon Prime, Holiday shopping, GLP-1, Grocery prices, Walmart, Shein, Temu, Inflation impact, Beauty products."
+      },
+      {
+       "name": "Each wording / Group by measure",
+       "does": "One row per wording, or rows grouped by harmonised measure (measure_id)."
+      },
+      {
+       "name": "Trends / Explore",
+       "does": "Trends when waves > 1, Explore otherwise."
+      },
+      {
+       "name": "Previous / Next",
+       "does": "50 results a page, at most about 5,050 reachable."
+      }
+     ],
+     "figures": [
+      {
+       "figure": "Rank (best match first)",
+       "means": "Why one question is listed above another.",
+       "worked_out": "Sort by: the typed code first; then matches in the question's own words before matches only in survey titles; then questions that contain every typed word before synonym-only matches; then BM25 relevance × (1 + log2(waves asked)); then most recently asked."
+      },
+      {
+       "figure": "Waves",
+       "means": "How many waves asked this exact wording.",
+       "worked_out": "Count of waves whose question has this code and wording."
+      },
+      {
+       "figure": "Asked (first – last)",
+       "means": "When the wording was first and last asked.",
+       "worked_out": "Earliest and latest wave dates of the wording."
+      },
+      {
+       "figure": "Measure waves",
+       "means": "Total waves across every wording linked to one harmonised measure.",
+       "worked_out": "Sum of the waves of the wordings in the group; first = earliest first, last = latest last."
+      },
+      {
+       "figure": "Result count line",
+       "means": "Which slice of how many matches is shown.",
+       "worked_out": "from = (page − 1) × 50 + 1; to = from + rows − 1; of total."
+      }
+     ]
+    },
+    {
+     "name": "Launch schedule",
+     "feature": "schedule",
+     "purpose": "The data team's 12-week sector plan for the US weekly tracker, checked each week against what Forsta actually fielded: status, progress to quota, quota cells, and any difference from the plan (missing topic, different lead sector).",
+     "steps": [
+      "Read the four cards: this week's lead sector and status, the next launch, waves delivered against plan, and when the plan ends.",
+      "Check 'Differs from the plan' for any survey this week or later missing a planned topic or with another lead sector.",
+      "Use Topic rotation to see when each topic last ran and when it is next planned.",
+      "In Week by week, open 'Quota left' on a live wave to see each quota cell; click a loaded survey's title to open it.",
+      "Toggle 'All weeks since Jul 2025' / 'Recent and upcoming' (last 6 weeks and later)."
+     ],
+     "controls": [
+      {
+       "name": "All weeks since Jul 2025 / Recent and upcoming",
+       "does": "Shows every week or only weeks from 42 days ago on."
+      },
+      {
+       "name": "Quota left",
+       "does": "Lists each quota cell (sheet, cell, complete/limit, left); conditional cells marked 'only some respondents'; 'as of' time in your own time zone."
+      },
+      {
+       "name": "Survey title link",
+       "does": "Opens the loaded wave's Overview."
+      }
+     ],
+     "figures": [
+      {
+       "figure": "This week",
+       "means": "The lead sector of the plan's week that started in the last 7 days, its status and progress.",
+       "worked_out": "The latest planned Monday that is on or before today and less than 7 days ago; status from Forsta (loaded / in field / closed / load failed / set up / planned / not found); qualified/quota."
+      },
+      {
+       "figure": "Next launch",
+       "means": "The next planned Monday after today, its sector and topics.",
+       "worked_out": "First planned week with Monday > today."
+      },
+      {
+       "figure": "Planned waves delivered",
+       "means": "How many planned weeks so far ended up in the portal.",
+       "worked_out": "Weeks on or before today with status loaded ÷ weeks on or before today."
+      },
+      {
+       "figure": "Plan runs until",
+       "means": "The last Monday in the imported workbook; after it every Monday is a planned tracker week.",
+       "worked_out": "Date of the last workbook week; cycle of the last listed week."
+      },
+      {
+       "figure": "Quota progress bar",
+       "means": "How close the wave is to its 400 qualified completes.",
+       "worked_out": "min(100, round(qualified ÷ quota × 100)) %; shown for in-field, closed, loaded and load-failed weeks."
+      },
+      {
+       "figure": "Quota left",
+       "means": "Completes still needed across quota cells.",
+       "worked_out": "Sum over non-conditional cells of max(0, limit − complete)."
+      },
+      {
+       "figure": "Last fielded / waves since Jul 2025 / Next planned",
+       "means": "When each topic module last ran, how often, and its next planned week.",
+       "worked_out": "Last = latest launch date of a tracker survey whose title matches the topic; count = such surveys; next = first planned week from today carrying the topic."
+      }
+     ]
+    },
+    {
+     "name": "Boards",
+     "feature": "boards",
+     "purpose": "Collect tables from any screen into a shared board for a read-out: each pinned table keeps the numbers it had when pinned, takes team comments, and the whole board downloads as one branded PowerPoint deck.",
+     "steps": [
+      "On any table, press Board next to its downloads (Export menu) and choose or name a board.",
+      "Or open Boards from the left menu, type a name (e.g. 'Holiday read-out') and press Create board.",
+      "Open a board: each pinned table shows its first 40 rows, when and by whom it was pinned, and a 'data republished since' chip if the data has changed.",
+      "Open live: jumps to the same screen with today's numbers.",
+      "Write a comment under a table and press Comment.",
+      "Download deck: the whole board as one PowerPoint (cover plus one slide per table, each noting its data version).",
+      "Remove a table or a comment (undo bar for a few seconds); Delete board asks for confirmation."
+     ],
+     "controls": [
+      {
+       "name": "Board name box + Create board",
+       "does": ""
+      },
+      {
+       "name": "Boards list (name, tables, by, created) + Refresh",
+       "does": ""
+      },
+      {
+       "name": "Download deck",
+       "does": ""
+      },
+      {
+       "name": "Delete board (confirm)",
+       "does": ""
+      },
+      {
+       "name": "Open live (per table)",
+       "does": ""
+      },
+      {
+       "name": "Remove (per table, undoable)",
+       "does": ""
+      },
+      {
+       "name": "Comment box + Comment",
+       "does": ""
+      },
+      {
+       "name": "Delete (per comment, undoable)",
+       "does": ""
+      },
+      {
+       "name": "'data republished since' chip",
+       "does": ""
+      },
+      {
+       "name": "Board button on every table's Export menu",
+       "does": ""
+      }
+     ],
+     "figures": [
+      {
+       "figure": "Data republished since (stale flag)",
+       "means": "Tells you the portal's data has been republished after this table was pinned, so its live numbers may differ.",
+       "worked_out": "Flag when the pinned item's data version differs from the current published version (the folder name the 'current' link points to)."
+      },
+      {
+       "figure": "Tables on a board",
+       "means": "How many tables are pinned to each board.",
+       "worked_out": "Count of pinned items per board."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "One survey wave (US or China weekly tracker, annual and ad hoc studies)",
+   "screens": [
+    {
+     "name": "Wave overview",
+     "feature": "us_tracker",
+     "purpose": "One wave at a glance: a headline naming the biggest significant change, KPI cards, the topic dashboards for this wave's modules, the biggest significant moves against the prior wave, the comparisons available, and one chart per survey section.",
+     "steps": [
+      "Open Core research › US weekly tracker (latest US wave) or China weekly tracker, or any wave from the Library.",
+      "Read the headline: the largest significant change (or 'No significant change against last week').",
+      "Scan the dashboards ('This week at a glance' tiles and key takeaways) for the wave's modules.",
+      "Click a KPI card or a section chart title to open that question; click an answer in Biggest moves to see its trend.",
+      "Use 'Explore all N questions', 'What changed', 'Print report', or Export to download the whole survey as a workbook."
+     ],
+     "controls": [
+      {
+       "name": "Explore all N questions",
+       "does": "Opens the Questions tab at the first question."
+      },
+      {
+       "name": "What changed",
+       "does": "Opens the What changed tab."
+      },
+      {
+       "name": "Print report",
+       "does": "Browser print or save as PDF."
+      },
+      {
+       "name": "Export",
+       "does": "Whole survey as a workbook: a tab per section, a row per answer with Total, Male, Female, Gen Z, Millennial, Gen X, Boomer % and last time's %, plus a 'Respondents asked' row per question; weighted when the switch is on."
+      },
+      {
+       "name": "KPI cards",
+       "does": "Open the question in Questions."
+      },
+      {
+       "name": "Hover on change chips",
+       "does": "Significant (BH rule), 'Not significant once corrected…', 'Not tested: fewer than 30 people…' or 'significance is tested on the unweighted figures'."
+      },
+      {
+       "name": "Dashboard blocks (Glance)",
+       "does": "Topic databank tiles for this wave's modules, shown when the person has those dashboards."
+      }
+     ],
+     "figures": [
+      {
+       "figure": "Headline ('X rose/fell N points to Y%')",
+       "means": "Names the single biggest significant change of the wave.",
+       "worked_out": "Among answers significant vs prior that are not respondent demographics, the largest absolute change; text = label, rose/fell, |change| to 1 dp, current %."
+      },
+      {
+       "figure": "Answers moved significantly (lede)",
+       "means": "How many answers changed significantly against the prior wave.",
+       "worked_out": "Count of non-profile significant moves."
+      },
+      {
+       "figure": "Qualified respondents card",
+       "means": "Sample size, with the first two groups' counts.",
+       "worked_out": "qualified_n; note = first two banner columns with respondents."
+      },
+      {
+       "figure": "Question KPI cards (up to 4)",
+       "means": "The current % of the top movers, or when nothing moved, of the first single-choice questions.",
+       "worked_out": "One card per question: biggest significant moves first; if none, the first row of the first four single-choice, non-demographic questions; value = Total %, chip = change vs prior."
+      },
+      {
+       "figure": "Now / Last week / Change",
+       "means": "The 8 largest significant changes, with their figures.",
+       "worked_out": "Top 8 of the significant non-profile moves by |change|."
+      },
+      {
+       "figure": "Change needed to count",
+       "means": "Rough size of a week-on-week change the sample can detect.",
+       "worked_out": "196 × √(0.5 ÷ qualified n), whole points: the 95 % margin of a difference between two equal waves at 50 %."
+      },
+      {
+       "figure": "Significant vs last week / Routing changes",
+       "means": "How many answers were tested and how many moved, and how many could not be compared.",
+       "worked_out": "Tested = answers with a prior, same wording, no routing change, 30+ each side; significant = BH; routing = answers flagged base_changed_prior."
+      },
+      {
+       "figure": "Started (holiday tracker tile)",
+       "means": "Share who have started holiday shopping.",
+       "worked_out": "People 'Still shopping' + 'Finished shopping' ÷ base."
+      },
+      {
+       "figure": "One chart per section",
+       "means": "A quick look at one question per survey section.",
+       "worked_out": "Sections A–Z; for each, a bar chart (stacked for grids) of the Total column, top 10 answers sorted."
+      }
+     ]
+    },
+    {
+     "name": "Questions (Chart)",
+     "feature": "us_tracker",
+     "purpose": "One question at a time: its wording, who was asked, the top answer and its change, and a chart (bars, stacked, donut) or table by Total, gender, generation or all columns.",
+     "steps": [
+      "Pick a question from the left list (filter by number, code or words) or step with the previous/next arrows ('3 of 57').",
+      "Read 'Asked of' and the base; read the Top answer line and its change chip.",
+      "Choose a view (Bars, Stacked, Donut, Table) and a cut (Total, Gender, Generation, All); for a grid pick the row.",
+      "Hover a bar for n, base, margin of error, change vs last week and last year with the verdict.",
+      "Export (CSV, Excel, PowerPoint, PNG), Pin to a board, Copy link, Alert me, or switch to Cross-tab / Trends / Compare waves."
+     ],
+     "controls": [
+      {
+       "name": "Question list",
+       "does": "Survey order under section headings; shows each question's base n (amber under 50). On a phone, a 'Question ▾' sheet."
+      },
+      {
+       "name": "Previous / Next",
+       "does": "Step through questions; tooltip names the next question."
+      },
+      {
+       "name": "Chart / Cross-tab / Trends / Compare waves",
+       "does": "Same question in another view (by feature)."
+      },
+      {
+       "name": "Bars / Stacked / Donut / Table",
+       "does": "Chart type. Donut and stacked use Total only; for multi-select they show each answer's share of all mentions."
+      },
+      {
+       "name": "Total / Gender / Generation / All",
+       "does": "Columns shown; cuts with no respondents in the wave are hidden (e.g. generation on China waves)."
+      },
+      {
+       "name": "Grid row",
+       "does": "Which row of a grid question."
+      },
+      {
+       "name": "Export",
+       "does": "The table on screen (answer × columns + last week %) with notes; PNG = the chart with its source line."
+      },
+      {
+       "name": "Pin",
+       "does": "Pins the table as it is now to a board."
+      },
+      {
+       "name": "⋯ menu",
+       "does": "Sort keeps 'None of these'-type answers last; Alert me posts to Teams when the answer moves significantly in a new wave."
+      },
+      {
+       "name": "Hover card",
+       "does": "Answer; % ± margin; column, ≈people of base; small-base warning; vs last week and vs last year with 'significant' / 'not significant' / 'not tested'; code and wave."
+      }
+     ],
+     "figures": [
+      {
+       "figure": "Top answer",
+       "means": "The most chosen answer of the shown group.",
+       "worked_out": "Highest Total % excluding filler answers (None of these, Other -, Prefer not)."
+      },
+      {
+       "figure": "Asked of (routed questions)",
+       "means": "How many of the wave's people saw the question.",
+       "worked_out": "Question Total base vs wave Total; shown when base < wave n and no written base description."
+      },
+      {
+       "figure": "Value ± margin, ≈n of base, vs last week, vs last year",
+       "means": "Everything behind one bar.",
+       "worked_out": "See shared formulas: %, MoE, ≈n, change, z-test + BH verdict."
+      },
+      {
+       "figure": "Change column",
+       "means": "Points moved vs the prior wave.",
+       "worked_out": "Total − prior (book change when present)."
+      },
+      {
+       "figure": "Share of mentions",
+       "means": "Slice size when people could pick several answers.",
+       "worked_out": "Each answer's % ÷ sum of all answers' % (the chart library normalises the slices)."
+      },
+      {
+       "figure": "Bar colour and fading",
+       "means": "Highlights the leader and warns about thin groups.",
+       "worked_out": "Red = top non-filler value in single-column bars; opacity 0.55 when the column base < 50."
+      }
+     ]
+    },
+    {
+     "name": "Cross-tabs",
+     "feature": "us_tracker",
+     "purpose": "Answers × banner columns (Total, Male, Female, Gen Z, Millennial, Gen X, Boomer) with a base row, a blue heat shade and significance letters or arrows; or one answer by two demographic cuts combined, optionally pooling 2 or 4 weeks.",
+     "steps": [
+      "Pick a question; stay on 'Banner: gender and generation'.",
+      "Read each column's base (amber ⚠ under 50) and the % (whole numbers).",
+      "Letters: a letter in a cell means the figure is higher than the column with that letter (same cut only). Switch to Arrows and click a column header to choose the reference (Total = vs everyone else).",
+      "For two cuts, choose 'Combine two cuts', pick Rows and Columns cuts, the weeks to pool and the answer.",
+      "Export the banner (CSV, Excel, PowerPoint) or Pin it."
+     ],
+     "controls": [
+      {
+       "name": "Banner / Combine two cuts",
+       "does": "Two-cuts is disabled when the wave has no respondent profile."
+      },
+      {
+       "name": "Letters / Arrows",
+       "does": "Significance marks style."
+      },
+      {
+       "name": "Column header",
+       "does": "Sets the arrows' reference column."
+      },
+      {
+       "name": "Rows / Columns",
+       "does": "Gender, Age band, Generation, Household income, Census region, Urbanicity."
+      },
+      {
+       "name": "This week / Last 2 weeks / Last 4 weeks",
+       "does": "Pools that many waves of the same wording."
+      },
+      {
+       "name": "Answer",
+       "does": "Which answer the two-cut grid shows."
+      },
+      {
+       "name": "Hover card",
+       "does": "Answer, % ± margin, column, ≈people of base, which columns it is significantly higher than, small-base warning, question code."
+      },
+      {
+       "name": "Export / Pin",
+       "does": "Banner table with each group's base row first and notes on the letters."
+      }
+     ],
+     "figures": [
+      {
+       "figure": "Significance letter",
+       "means": "Marks a cell that is higher than another column of the same cut.",
+       "worked_out": "For each other column of the same cut (gender with gender, generation with generation) with base ≥ 50 and a lower %: two-proportion z-test at 95 % (single test); if significant, add that column's letter (A Total, B Male, C Female, D Gen Z, E Millennial, F Gen X, G Boomer)."
+      },
+      {
+       "figure": "▲▼ vs everyone else / vs reference",
+       "means": "Whether a column is higher or lower than the rest of the sample (or a chosen column of the same cut).",
+       "worked_out": "Reference Total: versus-rest test; other reference: z-test against that column; 95 % single test."
+      },
+      {
+       "figure": "Heat shade",
+       "means": "Darker blue = larger share within this table.",
+       "worked_out": "Cell % ÷ the table's largest %, in six steps."
+      },
+      {
+       "figure": "Base (answered) row",
+       "means": "People in each column who answered.",
+       "worked_out": "Group base per column."
+      },
+      {
+       "figure": "Cell % and n",
+       "means": "Share choosing the answer among people in both groups.",
+       "worked_out": "Respondents in both cut values who gave the answer ÷ those in both who answered (multi: answered the question), pooled over the chosen waves of the same wording."
+      }
+     ]
+    },
+    {
+     "name": "Trends",
+     "feature": "us_tracker",
+     "purpose": "A question across every wave of its survey family on a real date axis (missing weeks stay gaps), the top answers as lines, optional 4-week average and 95 % margin band, white rings where a wave moved significantly from the week before.",
+     "steps": [
+      "Pick a question; choose the respondent column (Total or a group) and the range (3m, 6m, 1y, All).",
+      "Tick answers in the legend (or Quick select Top 3, Top 5, All, Top 1 only).",
+      "Turn the 4-week average and Margin of error band on or off.",
+      "Hover for each wave's %, ±margin, n and change vs the week before; read the Recent waves table below.",
+      "Export (CSV, Excel, PowerPoint, PNG) or Copy link."
+     ],
+     "controls": [
+      {
+       "name": "Respondents",
+       "does": "Total, Male, Female, Gen Z, Millennial, Gen X, Boomer (those present)."
+      },
+      {
+       "name": "3m / 6m / 1y / All",
+       "does": "Window ending at this wave: 92, 183, 366 days or all; default 1y."
+      },
+      {
+       "name": "4-week average",
+       "does": "On by default for 6m or longer: each point = mean of that wave and up to three before it (same wording, no gap over 10 days)."
+      },
+      {
+       "name": "Margin of error",
+       "does": "Shaded ±95 % band around the red (focus) line."
+      },
+      {
+       "name": "Answer checkboxes / Quick select",
+       "does": "Lines shown; first chosen is red, next three blue, rest grey."
+      },
+      {
+       "name": "Hover",
+       "does": "Wave date; each line's %, ±margin, n, change vs previous week and 'sig. (single test)'."
+      },
+      {
+       "name": "Export / Copy link",
+       "does": "Table of wave × answer % and base."
+      }
+     ],
+     "figures": [
+      {
+       "figure": "Wave %",
+       "means": "Share in each wave for the chosen group.",
+       "worked_out": "n ÷ base × 100, one decimal, per wave and cut."
+      },
+      {
+       "figure": "4-week average",
+       "means": "Smooths weekly noise.",
+       "worked_out": "Mean of this wave's % and up to three previous waves of the same version, stopping at a gap over 10 days."
+      },
+      {
+       "figure": "Margin band",
+       "means": "Where the true focus line could be.",
+       "worked_out": "Line value ± 1.96 × √(p(1−p)/n) using that wave's own base."
+      },
+      {
+       "figure": "White ring / 'sig. (single test)' / ● in table",
+       "means": "Marks a wave that differs from the week before.",
+       "worked_out": "Two-proportion z-test of this wave vs the previous wave of the same version within 10 days, 95 %, not corrected."
+      },
+      {
+       "figure": "Share, ± margin, Base, vs previous wave",
+       "means": "The focus answer's last 10 waves.",
+       "worked_out": "As above."
+      }
+     ]
+    },
+    {
+     "name": "Compare waves",
+     "feature": "us_tracker",
+     "purpose": "One question across waves you choose (last 4, 8, 13, the same retail event, or picked by hand), by Total or one demographic cut, each cell with its base, ▲▼ where it differs from the wave to its left, and a first-to-last change.",
+     "steps": [
+      "Pick a question; choose Last 4 / 8 / 13, 'Same event' (waves whose title names the same event) or 'Pick waves'.",
+      "Choose 'Total only' or 'By …' a cut; with a cut, pick the answer.",
+      "Read ▲▼ (vs wave to the left) and the 'First → last' column (● when significant).",
+      "Check 'Not compared' for waves where the code meant another question.",
+      "Export or Copy link."
+     ],
+     "controls": [
+      {
+       "name": "Last 4 / Last 8 / Last 13 / Same event / Pick waves",
+       "does": "Which waves of the same wording, up to this one."
+      },
+      {
+       "name": "Pick waves",
+       "does": "Starts from the last 4; this wave always included."
+      },
+      {
+       "name": "Cut",
+       "does": "Total only, or by gender, age band, generation, household income, Census region, urbanicity."
+      },
+      {
+       "name": "Answer",
+       "does": "With a cut: which answer's rows to show."
+      },
+      {
+       "name": "Export / Copy link",
+       "does": "Table with % and base per wave and notes."
+      }
+     ],
+     "figures": [
+      {
+       "figure": "Cell % and n",
+       "means": "Share and base in each wave.",
+       "worked_out": "n ÷ base × 100 (one decimal)."
+      },
+      {
+       "figure": "▲▼ vs wave to the left",
+       "means": "Whether a wave differs from the one shown before it.",
+       "worked_out": "Single 95 % z-test of the cell against the nearest shown cell to its left."
+      },
+      {
+       "figure": "First → last",
+       "means": "Change from the first to the last shown wave.",
+       "worked_out": "Last shown % − first shown %; ● if a single 95 % z-test is significant."
+      }
+     ]
+    },
+    {
+     "name": "Audiences",
+     "feature": "us_tracker",
+     "purpose": "Build a group of respondents from any cuts and answers combined (e.g. Millennial women who finished holiday shopping) and see it against everyone else on any question, with an index, plus what sets the audience apart across the whole wave.",
+     "steps": [
+      "Tick demographic values (values of one cut are OR'd; different cuts and answers are AND'd).",
+      "Optionally add 'people who answered … this answer' conditions from any question of the wave.",
+      "Click 'Show Qn for this audience'; pick other questions from the left list to re-run.",
+      "Read Audience vs Everyone else, Difference (▲▼ when significant) and Index; read 'What sets this audience apart'.",
+      "Name it and 'Save for the team', or open a saved audience."
+     ],
+     "controls": [
+      {
+       "name": "Saved audiences",
+       "does": "Opens a team-saved definition."
+      },
+      {
+       "name": "Cut checkboxes",
+       "does": "Gender, age band, generation, income, region, urbanicity values present in the question file."
+      },
+      {
+       "name": "Add: people who answered… / …this answer / Add",
+       "does": "Answer conditions (same question version only)."
+      },
+      {
+       "name": "Show Qn for this audience",
+       "does": "POST /api/v1/waves/{id}/audience and /audience/profile."
+      },
+      {
+       "name": "Name + Save for the team",
+       "does": "POST /api/v1/audiences."
+      },
+      {
+       "name": "Clear / Remove",
+       "does": "Clear the definition or one condition."
+      }
+     ],
+     "figures": [
+      {
+       "figure": "Audience % (n)",
+       "means": "Share of the audience who gave the answer.",
+       "worked_out": "Audience members who gave the answer ÷ audience members who answered (multi: answered the question)."
+      },
+      {
+       "figure": "Everyone else",
+       "means": "The same share among everyone not in the audience.",
+       "worked_out": "(all who gave it − audience who gave it) ÷ (all who answered − audience who answered)."
+      },
+      {
+       "figure": "Difference ▲▼",
+       "means": "Points between the audience and everyone else, with a single 95 % test.",
+       "worked_out": "Audience % − everyone else %; ▲/▼ when the z-test (30+ each side) is significant."
+      },
+      {
+       "figure": "Index",
+       "means": "How much more likely the audience is to give the answer than all respondents (100 = same).",
+       "worked_out": "100 × audience % ÷ everyone's % (everyone includes the audience), rounded."
+      },
+      {
+       "figure": "Over/under-indexed answers",
+       "means": "The answers across the wave the audience gives most and least often.",
+       "worked_out": "Every answer of every question not used in the definition, kept when significant vs everyone else and given by at least 5 % of everyone; top 15 by index over 100 and 15 under 100."
+      }
+     ]
+    },
+    {
+     "name": "What changed",
+     "feature": "us_tracker",
+     "purpose": "Every answer of the wave against the prior wave or the same week last year, most significant first, with headline counts of significant shifts, the largest rise and fall, and the most active section.",
+     "steps": [
+      "Choose vs last week or vs last year (disabled when last year's wave is not loaded).",
+      "Filter All shifts / Gainers / Decliners, keep or untick 'Significant only', optionally include respondent demographics, pick a section.",
+      "Click a question code to open its trend; Export the list (CSV, Excel, PowerPoint) or Pin."
+     ],
+     "controls": [
+      {
+       "name": "vs last week / vs last year",
+       "does": "Comparison wave."
+      },
+      {
+       "name": "All shifts / Gainers / Decliners",
+       "does": "Direction filter."
+      },
+      {
+       "name": "Significant only",
+       "does": "BH-significant only (default on)."
+      },
+      {
+       "name": "Include respondent demographics",
+       "does": "Adds Demographics / D1–D9 answers."
+      },
+      {
+       "name": "Section",
+       "does": "One survey section."
+      },
+      {
+       "name": "Export / Pin",
+       "does": "Code, question, answer, now %, then %, change, significant yes/no; at most 300 rows on screen, all in the file."
+      },
+      {
+       "name": "Size of change bar",
+       "does": "Width = min(50 %, |change| × 2 %) from the centre; grey when not significant."
+      }
+     ],
+     "figures": [
+      {
+       "figure": "Significant shifts",
+       "means": "How many answers moved significantly.",
+       "worked_out": "Count of significant (BH) moves vs the chosen wave, demographics excluded unless included; 'of N answers tested'."
+      },
+      {
+       "figure": "Largest significant increase / decrease",
+       "means": "The biggest significant rise and fall.",
+       "worked_out": "Max and min change among significant moves."
+      },
+      {
+       "figure": "Most active section",
+       "means": "The section with the most significant moves.",
+       "worked_out": "Section with the highest count of significant moves."
+      },
+      {
+       "figure": "Answers not tested for routing",
+       "means": "Answers asked of a different group than in the comparison wave.",
+       "worked_out": "Count of answers flagged base_changed_prior (or _ly)."
+      },
+      {
+       "figure": "Change and significance (vs last year, with demographics)",
+       "means": "A real significant year-on-year move.",
+       "worked_out": "Total − last-year %, BH over 300 testable answers."
+      }
+     ]
+    },
+    {
+     "name": "Weekly report",
+     "feature": "us_tracker",
+     "purpose": "The 'US Consumer Survey Insights' PDF report (or, for a China week, the 'China Consumer Survey Insights' deck) rebuilt for any tracker wave: three data points to watch, consumer sentiment (net better / net optimism) with news events and income groups, 13-week (China 4-week) tables of four-week rolling averages with one-week and three-month (China four-week) changes, retailers' shopper profiles, methodology and the sentiment appendix.",
+     "steps": [
+      "Open a tracker wave and the 'Weekly report' tab (shown only for waves listed by /api/v1/reports).",
+      "Read the three data points, then sentiment; switch Four-week average / Weekly.",
+      "In each table, coloured changes are significant; click legend names to add lines to its chart; switch Four-week average / Weekly; Export or Pin.",
+      "Use the Appendix buttons to switch between all respondents, each income group, or single weeks."
+     ],
+     "controls": [
+      {
+       "name": "Four-week average / Weekly",
+       "does": "Four-week rolling averages or single weeks."
+      },
+      {
+       "name": "Chart legend",
+       "does": "Six biggest answers drawn; click to add or remove lines; thin grey lines = news (economy) or retail events, hover to name."
+      },
+      {
+       "name": "Export / Pin",
+       "does": "CSV, Excel, PowerPoint with the 1-wk and 3-mo changes and significance columns."
+      },
+      {
+       "name": "Appendix group buttons",
+       "does": "All respondents, <$50,000, $50,000 to <$100,000, $100,000+, All respondents single weeks."
+      }
+     ],
+     "figures": [
+      {
+       "figure": "Four-week rolling average",
+       "means": "Each week's figure smoothed over four weeks.",
+       "worked_out": "Mean of the four weekly %s ending that week (not pooled counts); none if any of the four weeks is missing."
+      },
+      {
+       "figure": "1-wk chg",
+       "means": "Change of the four-week average from last week.",
+       "worked_out": "This week's four-week average − last week's, one decimal (from unrounded averages)."
+      },
+      {
+       "figure": "3-mo chg (US) / 4-wk chg (China)",
+       "means": "Change of the four-week average over 12 weeks (China 4).",
+       "worked_out": "Latest four-week average − the one 12 (China 4) weeks earlier."
+      },
+      {
+       "figure": "Significant (coloured)",
+       "means": "Whether the long change is real.",
+       "worked_out": "Pool the four weeks of each window (counts and bases), two-proportion z-test, then BH at 5 % over all rows of the table."
+      },
+      {
+       "figure": "Data point card",
+       "means": "The week's biggest significant long moves.",
+       "worked_out": "Each table's largest significant long change first, then the next largest from any table, top 3; from = to − change."
+      },
+      {
+       "figure": "Net better (US) / Net optimism (China)",
+       "means": "Optimists minus pessimists.",
+       "worked_out": "% with an answer containing a positive word − % with a negative word (US: better, more vs worse, less; China: positive, better, increase vs negative, worse, decrease)."
+      },
+      {
+       "figure": "Change over a year (income chart)",
+       "means": "How each income group's net better moved in a year.",
+       "worked_out": "Latest four-week net − the four-week net 52 weeks earlier."
+      },
+      {
+       "figure": "Avg age / Income ($K) / Shoppers",
+       "means": "Who buys at each retailer over the 13 weeks.",
+       "worked_out": "Sum of age midpoints ÷ shoppers with an age; sum of income midpoints ($K) ÷ shoppers with an income; shoppers = sum of weekly buyers over the 13 weeks."
+      },
+      {
+       "figure": "Maximum margin of error",
+       "means": "Largest 95 % error of a weekly % and of a four-week average.",
+       "worked_out": "1.96 × √(0.25 ÷ n) × 100 with n = smallest of the last four weeks (weekly) and 4 × that (four-week)."
+      },
+      {
+       "figure": "Four-week change (China)",
+       "means": "China's tables: four weeks of four-week averages and the four-week change, plus single weeks.",
+       "worked_out": "As US with table_weeks = 4, change_weeks = 4; appendix lists every answer then Net optimism."
+      }
+     ]
+    },
+    {
+     "name": "Survey preview",
+     "feature": "us_tracker",
+     "purpose": "The questionnaire as a respondent saw it, one question at a time, with Forsta's screen-out and display conditions for Forsta waves; answer for yourself to see where you sit against everyone.",
+     "steps": [
+      "Step with Previous / Next question (or ← →) or click a section in Questionnaire flow.",
+      "Click options to answer; your chosen option shows the Total % beside it.",
+      "Read 'Shown only when …' (Forsta display logic) and 'Screened out' terms.",
+      "Open in Question Explorer for the full chart."
+     ],
+     "controls": [
+      {
+       "name": "Previous / Next question",
+       "does": "Moves through the questionnaire."
+      },
+      {
+       "name": "Questionnaire flow",
+       "does": "Jump to a section."
+      },
+      {
+       "name": "Answer options",
+       "does": "Shows the chosen option's Total %."
+      },
+      {
+       "name": "Open in Question Explorer",
+       "does": "Questions tab for this question."
+      }
+     ],
+     "figures": [
+      {
+       "figure": "N questions in M sections",
+       "means": "Size of the questionnaire.",
+       "worked_out": "Count of questions with percentages; count of distinct sections."
+      },
+      {
+       "figure": "Your answer's %",
+       "means": "The share of all respondents who gave the answer you clicked.",
+       "worked_out": "Total % of that option."
+      },
+      {
+       "figure": "Questions per section",
+       "means": "How long each section is.",
+       "worked_out": "Count of questions per section."
+      }
+     ]
+    },
+    {
+     "name": "China weekly tracker (CSI-CN): what differs",
+     "feature": "china_tracker",
+     "purpose": "The same wave screens for the weekly China consumer survey (about 550 adults a week since Feb 2023). This entry lists only what differs from the US tracker.",
+     "steps": [
+      "Open Core research › China weekly tracker, or the Library with Market = China.",
+      "Use the same tabs; there is no generation cut, so Generation and All cuts are hidden on Questions, Cross-tab shows Total, Male, Female.",
+      "The Weekly report tab shows the China Consumer Survey Insights layout (4-week tables, Net optimism, appendix of every answer)."
+     ],
+     "controls": [
+      {
+       "name": "Cuts",
+       "does": "Only cuts with respondents appear: Gen Z…Boomer have 0 respondents in China waves, so generation cuts are not offered."
+      }
+     ],
+     "figures": [
+      {
+       "figure": "Sample and columns",
+       "means": "Who is in a China wave.",
+       "worked_out": "Qualified n; banner columns with respondents."
+      },
+      {
+       "figure": "Significant vs prior (China)",
+       "means": "Same BH rule over China's answers.",
+       "worked_out": "As shared formulas."
+      },
+      {
+       "figure": "Net optimism",
+       "means": "Positive minus negative expectations.",
+       "worked_out": "% Positive/Better/Increase − % Negative/Worse/Decrease."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Core research",
+   "screens": [
+    {
+     "name": "In store vs online",
+     "feature": "channels",
+     "purpose": "Shows which product categories people bought in a physical store and which online in the past two weeks, for the US or China, for everyone or one demographic group, this week and over time.",
+     "steps": [
+      "Pick the Market (United States or China) and the Week.",
+      "Pick a Respondent group: Everyone, or a kind (Gender, Age band, Generation, Household income, Census region, Urbanicity) and then one of its groups.",
+      "Pick a Category (sorted biggest in store first). The four cards update.",
+      "Read the bar chart: for Everyone every category (red = in a store, blue = online); for a kind, the chosen category for each group side by side with Everyone's figure as a grey tick. Hover for figures and bases; click a bar to make it the chosen category/group.",
+      "Read the trend: the chosen category for the chosen group week by week, default the year up to the chosen week; change From / To or click the group buttons above it.",
+      "Export either chart (CSV/Excel/PowerPoint/PNG) or Pin it."
+     ],
+     "controls": [
+      {
+       "name": "Market",
+       "does": "United States (US weekly tracker q2/q3, earlier Q4/Q5) or China (Q5/Q6). Changing market resets week, group and category."
+      },
+      {
+       "name": "Week",
+       "does": "Any week both questions were asked (newest first); clears From/To."
+      },
+      {
+       "name": "Respondent group",
+       "does": "Everyone or a kind of group; a kind opens on its first group. 'Prefer not to say' income is never offered."
+      },
+      {
+       "name": "<Kind> group",
+       "does": "The one group shown (only groups with answers that week)."
+      },
+      {
+       "name": "Category",
+       "does": "Categories asked both ways that week, non-answers (None/Other/Don't know/Prefer not) left out."
+      },
+      {
+       "name": "Bar chart hover",
+       "does": "In a store % and Online % with each base 'n 404' (⚠ small base under 50) and, for a group, Everyone's %."
+      },
+      {
+       "name": "Bar chart click",
+       "does": "Chooses that category (Everyone) or that group (a kind)."
+      },
+      {
+       "name": "Trend: Respondent group / From / To",
+       "does": "Same group choice as above; date range of the line (default the year up to the chosen week)."
+      },
+      {
+       "name": "Trend: group buttons",
+       "does": "One group of the chosen kind at a time."
+      },
+      {
+       "name": "Trend hover",
+       "does": "Date, each line's % and its base."
+      },
+      {
+       "name": "Gap label",
+       "does": "A bracket at the last week with '+x.x pts gap' (store minus online)."
+      },
+      {
+       "name": "Export menu",
+       "does": "CSV, Excel, PowerPoint (the table on screen) and PNG image of the chart (light theme, with the source line); every download carries the same rows and source notes. Shown only to people whose package includes 'export' (PNG always)."
+      },
+      {
+       "name": "Pin",
+       "does": "Pins the table as it is now to a Board (needs the 'boards' feature); a board can be shared and downloaded as a deck."
+      }
+     ],
+     "figures": [
+      {
+       "figure": "Bought in a store",
+       "means": "Share of the chosen group who bought the category in a physical store in the past two weeks.",
+       "worked_out": "People in the group who ticked the category in the in-store question ÷ people in the group asked."
+      },
+      {
+       "figure": "Bought in a store / Bought online: change chip",
+       "means": "How the share moved since the previous survey.",
+       "worked_out": "Unrounded % this week minus unrounded % in the previous week that asked it."
+      },
+      {
+       "figure": "Bought online",
+       "means": "Share of the group who bought the category online in the past two weeks.",
+       "worked_out": "People in the group who ticked the category in the online question ÷ people asked."
+      },
+      {
+       "figure": "Store lead over online",
+       "means": "How many percentage points more people bought the category in a store than online.",
+       "worked_out": "In-store % minus online % (unrounded)."
+      },
+      {
+       "figure": "Online share of the category",
+       "means": "Of all the buying mentions of the category (store plus online), the part that was online.",
+       "worked_out": "Online % ÷ (in-store % + online %)."
+      },
+      {
+       "figure": "In a store % / Online % per category (Everyone) or per group (a kind)",
+       "means": "Each bar is the share of that group who bought the category that way this week; the grey tick is Everyone's share.",
+       "worked_out": "Count ÷ base for each category (or group)."
+      },
+      {
+       "figure": "In a store / Online lines and end gap",
+       "means": "The chosen category for the chosen group each week; the bracket shows the latest week's gap.",
+       "worked_out": "Weekly n/base for each line; gap = last week's store − online (unrounded)."
+      }
+     ]
+    },
+    {
+     "name": "Activities & retailers",
+     "feature": "activities",
+     "purpose": "What people did and where they bought food and nonfood products in the past two weeks, every week since December 2020, for everyone or one group.",
+     "steps": [
+      "Pick a tab (one question each).",
+      "Pick the Week, the Respondent group (and its group), then the answer.",
+      "Read the three cards: this week's figure with its change vs last week, a year earlier with 'vs LY', and people asked.",
+      "Read the bar chart (every answer for the group, or the chosen answer for each group of a kind with Everyone's grey tick); click a bar to switch.",
+      "Read the trend for the chosen answer and group; adjust From / To; Export or Pin either chart."
+     ],
+     "controls": [
+      {
+       "name": "Tabs",
+       "does": "One question per tab; switching resets the answer and the trend dates."
+      },
+      {
+       "name": "Market",
+       "does": "United States only; China is listed but disabled ('not asked')."
+      },
+      {
+       "name": "Week",
+       "does": "Any week the tab's question was asked with today's wording; clears From/To."
+      },
+      {
+       "name": "Respondent group",
+       "does": "Everyone or a kind (gender, age band, generation, household income, census region, urbanicity); a kind opens on its first group; income 'Prefer not to say' is not a group."
+      },
+      {
+       "name": "<Kind> group",
+       "does": "The group shown."
+      },
+      {
+       "name": "Answer (Activity / Retailer / Category / Answer)",
+       "does": "The answer shown in the cards and the trend; ranked biggest first (a scale keeps its order)."
+      },
+      {
+       "name": "Bar chart hover / click",
+       "does": "Figure, Everyone's figure (for a group) and 'n' base with ⚠ under 50; click picks that answer or group."
+      },
+      {
+       "name": "Trend: Respondent group / From / To / group buttons",
+       "does": "Range defaults to the year up to the chosen week; one group at a time."
+      },
+      {
+       "name": "Trend hover",
+       "does": "Date, figure and base."
+      },
+      {
+       "name": "Export menu",
+       "does": "CSV, Excel, PowerPoint (the table on screen) and PNG image of the chart (light theme, with the source line); every download carries the same rows and source notes. Shown only to people whose package includes 'export' (PNG always)."
+      },
+      {
+       "name": "Pin",
+       "does": "Pins the table as it is now to a Board (needs the 'boards' feature); a board can be shared and downloaded as a deck."
+      }
+     ],
+     "figures": [
+      {
+       "figure": "Met up with friends or family locally, this week",
+       "means": "Share of the chosen group giving this answer this week.",
+       "worked_out": "Answer's people ÷ people asked, for the week and group."
+      },
+      {
+       "figure": "Change vs last week (chip on the first card)",
+       "means": "Movement since the previous survey that asked the question.",
+       "worked_out": "This week's figure minus the previous survey's (unrounded)."
+      },
+      {
+       "figure": "A year earlier (card) and 'vs LY' chip",
+       "means": "The same figure in the survey nearest 52 weeks before, and the change since then.",
+       "worked_out": "Survey whose date is closest to 364 days before the chosen week, if within 28 days; card = its figure, chip = now − then."
+      },
+      {
+       "figure": "People asked",
+       "means": "How many people in the chosen group were asked this week.",
+       "worked_out": "Base of the week and group."
+      },
+      {
+       "figure": "Walmart, this week",
+       "means": "Share of the chosen group giving this answer this week.",
+       "worked_out": "Answer's people ÷ people asked, for the week and group."
+      },
+      {
+       "figure": "Walmart, this week",
+       "means": "Share of the chosen group giving this answer this week.",
+       "worked_out": "Answer's people ÷ people asked, for the week and group."
+      },
+      {
+       "figure": "Bar figure / trend point",
+       "means": "The answer's share (or net) for each group or each week.",
+       "worked_out": "Same division as the first card, per bar or per week."
+      }
+     ]
+    },
+    {
+     "name": "Spending pressure",
+     "feature": "spending",
+     "purpose": "How people say their household expenses changed in the last twelve months (utilities, insurance, rent/mortgage) and, among those who cut spending because of gas prices, where they cut back.",
+     "steps": [
+      "Pick a tab (one question each).",
+      "Pick the Week, the Respondent group (and its group), then the answer.",
+      "Read the three cards: this week's figure with its change vs last week, a year earlier with 'vs LY', and people asked.",
+      "Read the bar chart (every answer for the group, or the chosen answer for each group of a kind with Everyone's grey tick); click a bar to switch.",
+      "Read the trend for the chosen answer and group; adjust From / To; Export or Pin either chart."
+     ],
+     "controls": [
+      {
+       "name": "Tabs",
+       "does": "One question per tab; switching resets the answer and the trend dates."
+      },
+      {
+       "name": "Market",
+       "does": "United States only; China is listed but disabled ('not asked')."
+      },
+      {
+       "name": "Week",
+       "does": "Any week the tab's question was asked with today's wording; clears From/To."
+      },
+      {
+       "name": "Respondent group",
+       "does": "Everyone or a kind (gender, age band, generation, household income, census region, urbanicity); a kind opens on its first group; income 'Prefer not to say' is not a group."
+      },
+      {
+       "name": "<Kind> group",
+       "does": "The group shown."
+      },
+      {
+       "name": "Answer (Activity / Retailer / Category / Answer)",
+       "does": "The answer shown in the cards and the trend; ranked biggest first (a scale keeps its order)."
+      },
+      {
+       "name": "Bar chart hover / click",
+       "does": "Figure, Everyone's figure (for a group) and 'n' base with ⚠ under 50; click picks that answer or group."
+      },
+      {
+       "name": "Trend: Respondent group / From / To / group buttons",
+       "does": "Range defaults to the year up to the chosen week; one group at a time."
+      },
+      {
+       "name": "Trend hover",
+       "does": "Date, figure and base."
+      },
+      {
+       "name": "Export menu",
+       "does": "CSV, Excel, PowerPoint (the table on screen) and PNG image of the chart (light theme, with the source line); every download carries the same rows and source notes. Shown only to people whose package includes 'export' (PNG always)."
+      },
+      {
+       "name": "Pin",
+       "does": "Pins the table as it is now to a Board (needs the 'boards' feature); a board can be shared and downloaded as a deck."
+      }
+     ],
+     "figures": [
+      {
+       "figure": "Utilities, this week",
+       "means": "Share of the chosen group giving this answer this week.",
+       "worked_out": "Answer's people ÷ people asked, for the week and group."
+      },
+      {
+       "figure": "Change vs last week (chip on the first card)",
+       "means": "Movement since the previous survey that asked the question.",
+       "worked_out": "This week's figure minus the previous survey's (unrounded)."
+      },
+      {
+       "figure": "A year earlier (card) and 'vs LY' chip",
+       "means": "The same figure in the survey nearest 52 weeks before, and the change since then.",
+       "worked_out": "Survey whose date is closest to 364 days before the chosen week, if within 28 days; card = its figure, chip = now − then."
+      },
+      {
+       "figure": "People asked",
+       "means": "How many people in the chosen group were asked this week.",
+       "worked_out": "Base of the week and group."
+      },
+      {
+       "figure": "Utilities (and each row), this week",
+       "means": "Share whose expenses for the row fell notably or significantly.",
+       "worked_out": "People answering a 'decrease' on the row ÷ people asked."
+      },
+      {
+       "figure": "Utilities (net), this week",
+       "means": "Expenses up minus expenses down, in points: how strongly the balance leans toward rising costs.",
+       "worked_out": "(People with any increase − people with any decrease) ÷ people asked."
+      },
+      {
+       "figure": "Restaurants / bars, this week",
+       "means": "Of those who cut spending elsewhere because of higher gas prices, the share who cut back on this.",
+       "worked_out": "People choosing the category ÷ people asked D15 (only those cutting back)."
+      },
+      {
+       "figure": "Bar figure / trend point",
+       "means": "The answer's share (or net) for each group or each week.",
+       "worked_out": "Same division as the first card, per bar or per week."
+      }
+     ]
+    },
+    {
+     "name": "Consumer sentiment & outlook",
+     "feature": "sentiment",
+     "purpose": "Whether people expect their household's finances (discretionary income) and the economy to get better or worse over the next 12 months, by group, every week since October 2023.",
+     "steps": [
+      "Pick a tab (one question each).",
+      "Pick the Week, the Respondent group (and its group), then the answer.",
+      "Read the three cards: this week's figure with its change vs last week, a year earlier with 'vs LY', and people asked.",
+      "Read the bar chart (every answer for the group, or the chosen answer for each group of a kind with Everyone's grey tick); click a bar to switch.",
+      "Read the trend for the chosen answer and group; adjust From / To; Export or Pin either chart."
+     ],
+     "controls": [
+      {
+       "name": "Tabs",
+       "does": "One question per tab; switching resets the answer and the trend dates."
+      },
+      {
+       "name": "Market",
+       "does": "United States only; China is listed but disabled ('not asked')."
+      },
+      {
+       "name": "Week",
+       "does": "Any week the tab's question was asked with today's wording; clears From/To."
+      },
+      {
+       "name": "Respondent group",
+       "does": "Everyone or a kind (gender, age band, generation, household income, census region, urbanicity); a kind opens on its first group; income 'Prefer not to say' is not a group."
+      },
+      {
+       "name": "<Kind> group",
+       "does": "The group shown."
+      },
+      {
+       "name": "Answer (Activity / Retailer / Category / Answer)",
+       "does": "The answer shown in the cards and the trend; ranked biggest first (a scale keeps its order)."
+      },
+      {
+       "name": "Bar chart hover / click",
+       "does": "Figure, Everyone's figure (for a group) and 'n' base with ⚠ under 50; click picks that answer or group."
+      },
+      {
+       "name": "Trend: Respondent group / From / To / group buttons",
+       "does": "Range defaults to the year up to the chosen week; one group at a time."
+      },
+      {
+       "name": "Trend hover",
+       "does": "Date, figure and base."
+      },
+      {
+       "name": "Export menu",
+       "does": "CSV, Excel, PowerPoint (the table on screen) and PNG image of the chart (light theme, with the source line); every download carries the same rows and source notes. Shown only to people whose package includes 'export' (PNG always)."
+      },
+      {
+       "name": "Pin",
+       "does": "Pins the table as it is now to a Board (needs the 'boards' feature); a board can be shared and downloaded as a deck."
+      }
+     ],
+     "figures": [
+      {
+       "figure": "Net better, this week",
+       "means": "Share of the chosen group giving this answer this week (net: plus side minus minus side, in points).",
+       "worked_out": "(People on the plus side − people on the minus side) ÷ people asked."
+      },
+      {
+       "figure": "Change vs last week (chip on the first card)",
+       "means": "Movement since the previous survey that asked the question.",
+       "worked_out": "This week's figure minus the previous survey's (unrounded)."
+      },
+      {
+       "figure": "A year earlier (card) and 'vs LY' chip",
+       "means": "The same figure in the survey nearest 52 weeks before, and the change since then.",
+       "worked_out": "Survey whose date is closest to 364 days before the chosen week, if within 28 days; card = its figure, chip = now − then."
+      },
+      {
+       "figure": "People asked",
+       "means": "How many people in the chosen group were asked this week.",
+       "worked_out": "Base of the week and group."
+      },
+      {
+       "figure": "Better / About the same / Worse / Don't know",
+       "means": "Share of the group giving each answer.",
+       "worked_out": "Answer's people ÷ people asked (answers matched by word: better, same, worse, know|sure)."
+      },
+      {
+       "figure": "Net better, this week",
+       "means": "Whether more people expect the economy to get better than worse over the next 12 months.",
+       "worked_out": "(Better − Worse) ÷ asked."
+      },
+      {
+       "figure": "Bar figure / trend point",
+       "means": "The answer's share (or net) for each group or each week.",
+       "worked_out": "Same division as the first card, per bar or per week."
+      }
+     ]
+    },
+    {
+     "name": "Retailer databank",
+     "feature": "retailers",
+     "purpose": "Compare retailers and sectors side by side: how many people shop there, who they are (gender, generation, income, region, area) and how positive they feel, over any weeks since July 2025.",
+     "steps": [
+      "Choose a view: Retailer, Compare retailers (default), Sector, Compare sectors.",
+      "Choose the Sector (Weekly retailers = the weekly food/nonfood retailer questions asked of everyone, or a sector module asked of its buyers) and the retailer(s) to tick.",
+      "Choose One week or Several weeks; in Several, tick weeks or use Last 4 / Last 13 / Last 26 / All. Only weeks in which every chosen retailer was asked can be chosen. Default: the newest 4 weeks added together.",
+      "Read the cards (rank, generation and income that shop the most, shoppers who feel positive); click a card to scroll to its chart.",
+      "Read 'Bought in the past two weeks', 'Week by week', 'Food, nonfood or both', 'Who shops there' and 'How positive people feel'. In Retailer view also '<Retailer> in each sector'.",
+      "Export any chart's table or Pin it."
+     ],
+     "controls": [
+      {
+       "name": "View",
+       "does": "Retailer / Compare retailers / Sector / Compare sectors; resets choices."
+      },
+      {
+       "name": "Market",
+       "does": "United States only; China listed but disabled ('no retailer questions')."
+      },
+      {
+       "name": "Sector",
+       "does": "Weekly retailers or a sector (Clothing, Beauty, Department stores, Dollar stores, Drugstore / pharmacy, eCommerce, Footwear, Home furnishings, Home improvement, Mass merchants and warehouse clubs, Off-price); a second one in Compare sectors."
+      },
+      {
+       "name": "Retailer / Retailers",
+       "does": "One retailer, or several ticked (default Walmart, Costco)."
+      },
+      {
+       "name": "One week / Several weeks",
+       "does": "A single week, or weeks added together."
+      },
+      {
+       "name": "Weeks picker",
+       "does": "Last 4, Last 13, Last 26, All N, or individual weeks."
+      },
+      {
+       "name": "Cards",
+       "does": "Click scrolls to the chart behind it."
+      },
+      {
+       "name": "KPI hover",
+       "does": "'<Retailer>: x% of N all respondents, <weeks> (added together)'."
+      },
+      {
+       "name": "Chart hovers",
+       "does": "Bar: % and 'shoppers of base'; trend: % per week or 'not asked'; profile: every row's % for the group."
+      },
+      {
+       "name": "Export menu",
+       "does": "CSV, Excel, PowerPoint (the table on screen) and PNG image of the chart (light theme, with the source line); every download carries the same rows and source notes. Shown only to people whose package includes 'export' (PNG always)."
+      },
+      {
+       "name": "Pin",
+       "does": "Pins the table as it is now to a Board (needs the 'boards' feature); a board can be shared and downloaded as a deck."
+      }
+     ],
+     "figures": [
+      {
+       "figure": "<Retailer> % (KPI and bar)",
+       "means": "Share of everyone asked who bought from the retailer (food or nonfood) in the past two weeks, over the chosen weeks added together.",
+       "worked_out": "Sum of the retailer's shoppers over the weeks ÷ sum of people asked over the same weeks."
+      },
+      {
+       "figure": "Market rank among weekly retailers / Market rank in <sector>",
+       "means": "Where the retailer ranks by share of shoppers among the retailers asked in the chosen weeks.",
+       "worked_out": "Each retailer's share over only the weeks it was asked; sort high to low; position of this retailer."
+      },
+      {
+       "figure": "Generation that shops the most / Income group that shops the most",
+       "means": "The group most over-represented among the retailer's shoppers compared with all adults (not simply the biggest group).",
+       "worked_out": "For each group: (group's share of shoppers) ÷ (group's share of all adults); pick the highest; shown only if it is above 1."
+      },
+      {
+       "figure": "Shoppers who feel positive",
+       "means": "Of people asked about the retailer in a sector module's sentiment grid, the share who feel very or somewhat positive.",
+       "worked_out": "Very + somewhat positive ÷ asked, from the newest grid up to the last chosen week; in Weekly retailers the grid that asked the most people."
+      },
+      {
+       "figure": "% each week",
+       "means": "The retailer's share in each single week it was asked (not pooled).",
+       "worked_out": "Week's shoppers ÷ week's asked."
+      },
+      {
+       "figure": "Food only / Nonfood only / Both (pie)",
+       "means": "Of the retailer's shoppers, who bought only food, only nonfood, or both there.",
+       "worked_out": "Both = food + nonfood − any; food only = food − both; nonfood only = nonfood − both; each ÷ any."
+      },
+      {
+       "figure": "Gender donut and group bars (% of each retailer's shoppers), grey tick = all adults (or the sector's shoppers)",
+       "means": "How the retailer's shoppers split by gender, generation, income, region and area, against the base population.",
+       "worked_out": "Shoppers in the group ÷ all the retailer's shoppers; reference = adults in the group ÷ all adults asked."
+      },
+      {
+       "figure": "Leading retailer (card) and sector chart '% of N <sector> shoppers asked'",
+       "means": "In a sector, the retailer most of the sector's buyers bought from, over the chosen sector surveys added together.",
+       "worked_out": "Sum of the retailer's buyers ÷ sum of sector buyers asked."
+      },
+      {
+       "figure": "Purchase rate in the sector chart subtitle ('x% bought from a drugstore or pharmacy…')",
+       "means": "Share of all respondents who bought in the sector in the past three months, over the chosen surveys.",
+       "worked_out": "Sum of buyers (purchase question 'yes') ÷ sum of all respondents asked."
+      },
+      {
+       "figure": "<Retailer> in each sector",
+       "means": "The retailer's share of each sector's buyers in that sector's newest survey.",
+       "worked_out": "Retailer's buyers ÷ sector buyers asked, newest survey of each sector."
+      }
+     ]
+    },
+    {
+     "name": "Sector databank",
+     "feature": "sectors",
+     "purpose": "For each retail sector (asked about every ~12 weeks since 2022): what share bought in it, which retailers, brands and categories its buyers chose, survey by survey, and what they spent.",
+     "steps": [
+      "Pick the Sector (Market is United States only).",
+      "Read the three cards from the sector's newest survey (leading retailer, top product or category, median spend); click a card to open its tab.",
+      "Switch tabs (Retailers, Products, Categories, Brands… per sector) in the table: one column per survey, newest on the right (scroll left for history). The top row is the purchase rate; the bottom row the respondents asked.",
+      "Export: Excel/CSV of every tab (plus median spend), or this tab only; PowerPoint/Pin of the tab on screen.",
+      "Below: 'Spend by sector' (every sector's newest median band and estimated average with $ changes) and '<Sector>: average spend' per survey; click a sector name to open it."
+     ],
+     "controls": [
+      {
+       "name": "Market",
+       "does": "United States only; China disabled ('no sector questions')."
+      },
+      {
+       "name": "Sector",
+       "does": "Clothing, Drugstore / pharmacy, eCommerce, Footwear, Beauty, Department stores, Dollar stores, Home furnishings, Home improvement, Luxury, Mass merchants and warehouse clubs, Off-price, Social commerce."
+      },
+      {
+       "name": "Cards",
+       "does": "Leading retailer / Top product open their tab."
+      },
+      {
+       "name": "Table tabs",
+       "does": "One table per question of the sector."
+      },
+      {
+       "name": "Export menu",
+       "does": "Excel: every tab · CSV: every tab · Excel/CSV: this tab only · PowerPoint (tab on screen) · Pin."
+      },
+      {
+       "name": "Spend by sector: sector name",
+       "does": "Opens that sector."
+      },
+      {
+       "name": "Spend by sector: Export",
+       "does": "CSV/Excel only (no PowerPoint, no Pin)."
+      },
+      {
+       "name": "Average spend chart hover",
+       "does": "Survey date, average $ and the median band."
+      }
+     ],
+     "figures": [
+      {
+       "figure": "Purchase-rate row (e.g. 'Bought from a drugstore or pharmacy in the past three months')",
+       "means": "Share of all respondents who bought in the sector in the past three months.",
+       "worked_out": "Respondents answering the 'bought' code(s) ÷ all asked."
+      },
+      {
+       "figure": "Retailer / product / brand row %",
+       "means": "Share of the sector's buyers asked who chose this answer in that survey.",
+       "worked_out": "Answer count ÷ respondents asked the question."
+      },
+      {
+       "figure": "Leading retailer / Top product + 'vs LY' / 'vs <date>' chips",
+       "means": "See Home formulas (same card).",
+       "worked_out": "Top row of the first table / of Products-Categories; changes vs survey 364±28 days earlier and vs previous survey."
+      },
+      {
+       "figure": "Median spend",
+       "means": "The spend band the middle buyer falls in: half spent less, half more, past three months.",
+       "worked_out": "Sort dollar bands low to high, add their %s; the first band where the running total reaches half the total."
+      },
+      {
+       "figure": "Average (est.)",
+       "means": "Estimated average spend per buyer from the dollar bands.",
+       "worked_out": "Each band's people × its mid-point (open top band at its floor, 'Less than $X' = 0 to X), summed, ÷ people with a dollar answer."
+      },
+      {
+       "figure": "Change ($ vs LY, $ vs <date>)",
+       "means": "How the estimated average moved vs the survey a year earlier (±28 days) and vs the sector's previous survey.",
+       "worked_out": "Average now − average then."
+      },
+      {
+       "figure": "Margin of error up to ±x%",
+       "means": "The widest 95% margin for a % on the smallest survey of the sector.",
+       "worked_out": "1.96 × √(0.25 ÷ smallest respondents) × 100."
+      }
+     ]
+    },
+    {
+     "name": "Expected vs actual",
+     "feature": "expectations",
+     "purpose": "For retail events (Valentine's Day to Black Friday) sets what people said before the event they would do against what (different) people said afterwards they did, with median spend and market size, plus the holiday outlook questions over time.",
+     "steps": [
+      "Pick an event tab (Valentine's Day, Mother's Day, Memorial Day, Father's Day, Prime Day, July 4th, Labor Day, Prime Big Deal Days, Halloween, Singles' Day, Black Friday).",
+      "Pick which surveys to compare ('Expected <date> vs actual <date>'; '(the year before)' when the actual survey is from the previous year).",
+      "Read the spend cards (median spend and market size, before and after) when the event asks how much.",
+      "Read each question card: Expected %, Actual %, Difference in points (coloured when significant); hover a label to see the wording afterwards; a 'Net more' chip for more/less questions.",
+      "Scroll to 'Holiday outlook across surveys' for HX2 and HX5 in every survey with the net.",
+      "Export each table or Pin it."
+     ],
+     "controls": [
+      {
+       "name": "Event tabs",
+       "does": "One retail event each; resets the comparison."
+      },
+      {
+       "name": "Surveys compared",
+       "does": "Each expectation survey against the actual survey of the same year and the year before, newest first."
+      },
+      {
+       "name": "Net more chip",
+       "does": "'Net more: x expected, y actual'; hover: '% more minus % less'."
+      },
+      {
+       "name": "Answer label hover",
+       "does": "'Afterwards: <actual wording>' when worded differently."
+      },
+      {
+       "name": "Difference hover",
+       "does": "'Statistically significant' on coloured cells; header hover 'Expected minus actual, percentage points'."
+      },
+      {
+       "name": "Export menu",
+       "does": "CSV, Excel, PowerPoint (the table on screen) and PNG image of the chart (light theme, with the source line); every download carries the same rows and source notes. Shown only to people whose package includes 'export' (PNG always)."
+      },
+      {
+       "name": "Pin",
+       "does": "Pins the table as it is now to a Board (needs the 'boards' feature); a board can be shared and downloaded as a deck."
+      }
+     ],
+     "figures": [
+      {
+       "figure": "Expected % / Actual %",
+       "means": "Share of respondents giving the answer before the event (plans) and after it (what they did).",
+       "worked_out": "Answer count ÷ people asked, on each side; answers paired by meaning, never by position."
+      },
+      {
+       "figure": "Difference (PPTs)",
+       "means": "How far plans and actual behaviour differ; positive = more people planned it than did it.",
+       "worked_out": "Expected share minus actual share, unrounded, then rounded."
+      },
+      {
+       "figure": "Significant (colour on Difference)",
+       "means": "Whether the gap is larger than chance would explain.",
+       "worked_out": "Two-proportion z-test (pooled) per answer; Benjamini-Hochberg false-discovery correction at 5% across the question's answers."
+      },
+      {
+       "figure": "Net more: x expected, y actual",
+       "means": "For a 'spend more or less than last year' question: % more minus % less on each side.",
+       "worked_out": "Sum of shares of answers with 'more' (or 'better') minus answers with 'less' (or 'worse')."
+      },
+      {
+       "figure": "Median spend",
+       "means": "The middle dollar amount people said they would spend / did spend.",
+       "worked_out": "Median of the open dollar answers."
+      },
+      {
+       "figure": "Market size about $x billion",
+       "means": "Rough total market: share of adults who spend × US adults × median spend.",
+       "worked_out": "Spenders' share × 270 million × median ÷ 1,000."
+      },
+      {
+       "figure": "Answer % per survey, Net, Respondents asked",
+       "means": "How holiday shoppers expect their spending (HX2) and finances (HX5) to compare with last year, survey by survey.",
+       "worked_out": "Answer count ÷ asked per survey; Net = more (better) answers minus less (worse) answers."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Trackers",
+   "screens": [
+    {
+     "name": "Trackers (8 topic dashboards: Tariffs & inflation, Financial health, GenAI & AI shopping, GLP-1 impact, Gas prices & geopolitics, Holiday shopping, Holiday outlook, Social commerce)",
+     "feature": "",
+     "purpose": "One topic tracker on its own page: pick a week to see its headline figures with changes vs the previous wave and last year, the top answers, the key takeaways, and every headline figure over all the weeks it ran.",
+     "steps": [
+      "Pick the Tracker (or a Sector dashboard, if you have 'dashboards') and the Week (date and n).",
+      "Read 'At a glance': header (wave N, week of, compared with, last-year rule and wave, data as of), headline tiles with 'vs LY' and 'vs <prior>' chips, and the highlight tile (#1 of a list).",
+      "Read 'Key takeaways' (sentences written from the numbers; a change is mentioned only when significant).",
+      "Read 'This week's headline figures' donuts and 'Headline figures over time' (hollow point = asked of a different group than the week compared).",
+      "Export: Excel/CSV every week (one tab per headline/list/group split) or this week only; 'Open this week's survey' goes to the wave."
+     ],
+     "controls": [
+      {
+       "name": "Tracker",
+       "does": "Opens another tracker's page."
+      },
+      {
+       "name": "Week",
+       "does": "Weeks that carried the tracker, with n."
+      },
+      {
+       "name": "Open this week's survey",
+       "does": "Goes to /w/<id>."
+      },
+      {
+       "name": "Export",
+       "does": "Excel/CSV: every week (workbook) · Excel/CSV: this week only; no PowerPoint, no Pin."
+      },
+      {
+       "name": "Tile hover",
+       "does": "'n=<n> of <base>'; 'base changed' chip hover explains non-comparable bases."
+      },
+      {
+       "name": "Donut hover",
+       "does": "'<name>: x% (n=base)' and 'Everyone else asked'."
+      },
+      {
+       "name": "Over-time chart",
+       "does": "Each headline figure per week; legend scrolls; hover shows %."
+      }
+     ],
+     "figures": [
+      {
+       "figure": "Headline tile % (e.g. 'See prices rising', 'Started', 'Heard of AI')",
+       "means": "Share of those asked giving the tile's answer code(s).",
+       "worked_out": "Respondents with any of the tile's codes ÷ respondents asked the question."
+      },
+      {
+       "figure": "vs <prior> chip (vs last week / vs previous wave / vs <date>)",
+       "means": "Change since the latest earlier wave that asked this question.",
+       "worked_out": "Unrounded % now minus unrounded % in that wave; the chip names the date when it is not the dashboard's previous wave."
+      },
+      {
+       "figure": "vs LY chip",
+       "means": "Change against last year's comparable wave.",
+       "worked_out": "Rule per tracker: nearest_year_ago (wave closest to 364 days earlier, within 31 days), same_wave_number (holiday tracker: wave N of last season), or same_calendar_week (±3 days)."
+      },
+      {
+       "figure": "Highlight tile (#1 of a list, e.g. '#1 holiday retailer', '#1 grocery response')",
+       "means": "The top answer of a ranked list and its share.",
+       "worked_out": "List answers ranked by count (fillers and excluded answers removed); #1's count ÷ the list question's base."
+      },
+      {
+       "figure": "Sentences",
+       "means": "Plain-language summary written from the same numbers.",
+       "worked_out": "'<head>: <round(pct)>% <say>' per tile; a change only if significant (pooled z-test + Benjamini-Hochberg over the dashboard's tests, never under 30 a side); lists name the top 3 and the biggest significant move; segments test the widest generation gap."
+      },
+      {
+       "figure": "Donut",
+       "means": "Each tile as a yes/everyone-else split.",
+       "worked_out": "Tile % and 100 − tile %."
+      },
+      {
+       "figure": "Line per tile",
+       "means": "Each headline figure in every week the tracker ran.",
+       "worked_out": "Tile % per week."
+      },
+      {
+       "figure": "Wave N",
+       "means": "The Nth week of the season that asked the tracker's questions.",
+       "worked_out": "Count of earlier weeks in the season with any of its questions, plus one."
+      }
+     ]
+    },
+    {
+     "name": "Sector dashboards (11: Apparel, Beauty, Department stores, Drugstore / pharmacy, eCommerce, Footwear, Home furnishings, Home improvement / DIY, Luxury, Mass merchants / warehouse clubs, Off-price / dollar stores)",
+     "feature": "dashboards",
+     "purpose": "The lead sector of a weekly wave as a dashboard: purchase rate, top retailers (or brands/channels) and top products, with changes vs the sector's previous wave and last year, and by generation.",
+     "steps": [
+      "Open Trackers, choose a sector under 'Sector dashboards', pick the week.",
+      "Read the tile (Bought in past 3 months), the #1 highlight tile, takeaways, donut and over-time chart as for trackers."
+     ],
+     "controls": [
+      {
+       "name": "Same as Trackers",
+       "does": "Tracker and Week selects, Export (every week / this week), Open this week's survey."
+      }
+     ],
+     "figures": [
+      {
+       "figure": "Bought in past 3 months",
+       "means": "Share of all respondents who bought in the sector in the past three months.",
+       "worked_out": "Code 1 of the purchase question ÷ asked."
+      },
+      {
+       "figure": "#1 drugstore / #1 retailer / #1 brand (highlight) and Top lists",
+       "means": "The leading answer among the sector's buyers.",
+       "worked_out": "Answer count ÷ buyers asked; top 5 by count."
+      },
+      {
+       "figure": "By generation (segment)",
+       "means": "The purchase rate within each generation, with a test of the widest gap.",
+       "worked_out": "Generation's buyers ÷ generation asked; widest gap tested with the two-proportion z-test (never under 30 a side)."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Reference",
+   "screens": [
+    {
+     "name": "Methodology",
+     "feature": "methodology",
+     "purpose": "Explains how every figure is made: who is surveyed, who counts (qualified completes), fielding, weighting, small groups, when a change is significant, data quality, and what each fieldwork number means.",
+     "steps": [
+      "Open Methodology from Reference, or a 'Methodology' link on any source line.",
+      "Read the section you need; links with #fieldwork-terms jump to the fieldwork glossary and its worked example."
+     ],
+     "controls": [
+      {
+       "name": "Section cards",
+       "does": ""
+      },
+      {
+       "name": "Fieldwork and launch terms glossary with a worked example",
+       "does": ""
+      }
+     ],
+     "figures": [
+      {
+       "figure": "Opened identity and incidence",
+       "means": "Everyone who opened the survey ends in exactly one outcome; incidence is the share who ended up in the data.",
+       "worked_out": "Opened = Qualified + Terminated + Over quota + Dropped out. Incidence = Qualified / Opened x 100."
+      },
+      {
+       "figure": "Margin of error (95%)",
+       "means": "A guide to how much a share could move by chance with this many people.",
+       "worked_out": "1.96 x square root of (p x (1-p) / n), in percentage points."
+      },
+      {
+       "figure": "Significant change in a wave (Overview, What changed, change chips)",
+       "means": "A change is called real only if it is unlikely to be chance after allowing for the hundreds of answers tested at once.",
+       "worked_out": "Two-proportion z-test against the prior wave and last year for Total rows with at least 30 people on each side, unchanged routing (base share moved no more than 10 points), filler answers excluded; then Benjamini-Hochberg at a 5% false-discovery rate: sort p-values, find the largest k with p_(k) <= k/m x 0.05, flag the k smallest."
+      }
+     ]
+    },
+    {
+     "name": "What's new",
+     "feature": "whats_new",
+     "purpose": "Every release in plain words, newest first, with a screenshot of the screen it changed.",
+     "steps": [
+      "Open What's new; read the newest date first; follow a link to the changed screen."
+     ],
+     "controls": [
+      {
+       "name": "Release dates with entries",
+       "does": ""
+      },
+      {
+       "name": "Screenshot per entry",
+       "does": ""
+      },
+      {
+       "name": "Links to screens",
+       "does": ""
+      }
+     ],
+     "figures": []
+    },
+    {
+     "name": "ESP dataset (Consumer Health workbook download)",
+     "feature": "datasets",
+     "purpose": "Downloads the data science team's 'Consumer Health - Master Raw Respondent Dataset' workbook, kept up to date by CIP: one row per US weekly respondent with 73 columns (dates, source trail, pseudonymised IDs, quality flags, demographics, the 0/1 answers to 'Which, if any, of these have you done in the past two weeks?', and derived counts, pairs and patterns), one sheet per year plus Read Me, Source QA and Data Dictionary.",
+     "steps": [
+      "Click the ESP dataset link in the left menu (it is shown only when the file exists: the menu sends a HEAD first).",
+      "Open the Excel file; pick a year sheet; use the Data Dictionary for column meanings."
+     ],
+     "controls": [
+      {
+       "name": "Download link (HEAD check, then GET)",
+       "does": ""
+      }
+     ],
+     "figures": [
+      {
+       "figure": "Activity_Count and Activity_Count_Band",
+       "means": "How many of the 12 original activities the person did in the past two weeks.",
+       "worked_out": "Sum of the 12 original activity columns (0/1); band = the count, or '5+' when 5 or more."
+      },
+      {
+       "figure": "Group counts (Social_Dining_Count, Shopping_Count, Fitness_Count, Travel_Count, Personal_Leisure_Count, Entertainment_Count)",
+       "means": "How many activities of each kind the person did.",
+       "worked_out": "Sum of that group's activity columns; blank if none of them was asked."
+      },
+      {
+       "figure": "Pairs (Friends_and_Restaurant, Mall_and_Restaurant, Restaurant_and_Coffee, Restaurant_and_Bar, Arranged_and_Took_Trip, Gym_and_Sports, Shopping_and_Dining)",
+       "means": "1 when the person did at least one activity from each side of the pair.",
+       "worked_out": "1 if every side has at least one chosen activity, else 0. Mall_and_Restaurant counts a strip mall too; Shopping_and_Dining = (mall or strip mall) and (restaurant, coffee or bar)."
+      },
+      {
+       "figure": "Activity_Pattern_Bitmask and Activity_Pattern_Code",
+       "means": "One number and one code that name exactly which original activities the person did.",
+       "worked_out": "Bitmask = sum of 2^(position-1) for each chosen original activity in the workbook order (FRI=1, MAL=2, GYM=4, DIN=8, ATR=16, BEA=32, SPT=64, TRP=128, OAC=256, COF=512, BAR=1024, LEI=2048). Code = the chosen codes joined with '+' (before 2024: EM, FF and NONE)."
+      },
+      {
+       "figure": "Quality flags (Q1_Missing_Flag, Q1_Contradiction_Flag, Core_Valid_Flag)",
+       "means": "Whether the activity question was answered, answered inconsistently, and whether the record is a clean complete.",
+       "worked_out": "Missing = no activity and not 'None'. Contradiction = at least one activity and also 'None of these'. Core valid = completed, not missing, no contradiction."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Research operations and administration",
+   "screens": [
+    {
+     "name": "Fieldwork",
+     "feature": "admin",
+     "purpose": "How each survey's fieldwork went, as Forsta recorded it: who opened it, who was screened out or over quota, where people dropped out, quota cells, interviews hour by hour, the survey's audit timeline, and when Forsta will delete archived surveys. Kept by CIP because Forsta deletes an archived survey 365 days after archiving.",
+     "steps": [
+      "Open Fieldwork under Research operations.",
+      "Scan 'Every survey's fieldwork' (newest first): opened, qualified, terminated, over quota, dropped out, incidence, median length, warnings; chips mark 'in the field' and 'hibernated'.",
+      "Click a survey to open its page: the five funnel numbers with their share of opened, 'Why respondents dropped out', quota cells, finished interviews hour by hour, page-by-page drop-outs, the audit timeline and screen-out rules, and what else Forsta holds.",
+      "Back on the list, check Forsta's deletion schedule (surveys not held in CIP are listed first) and 'In Forsta, not in CIP'.",
+      "Use Export on any table for CSV, Excel or PowerPoint."
+     ],
+     "controls": [
+      {
+       "name": "Surveys table (row click opens the survey)",
+       "does": ""
+      },
+      {
+       "name": "Export buttons on each table (CSV/Excel/PowerPoint, and Board)",
+       "does": ""
+      },
+      {
+       "name": "Deletion schedule table",
+       "does": ""
+      },
+      {
+       "name": "In Forsta, not in CIP table",
+       "does": ""
+      },
+      {
+       "name": "Survey page: funnel KPI cards, reasons table, quota cells table, hour-by-hour stacked bar chart (hover for counts), page-by-page table with drop-out bars, timeline, screen-out rules, details, 'open the wave' link, 'see them on the Survey preview' link",
+       "does": ""
+      }
+     ],
+     "figures": [
+      {
+       "figure": "Opened",
+       "means": "Everyone who opened the first page.",
+       "worked_out": "Forsta's click-through count. Equals qualified + terminated + over quota + dropped out."
+      },
+      {
+       "figure": "Incidence",
+       "means": "The share of people who opened the survey and ended up in the data.",
+       "worked_out": "Qualified / Opened x 100, one decimal."
+      },
+      {
+       "figure": "Median length",
+       "means": "How long the middle qualified person took.",
+       "worked_out": "Forsta's completionTimeMedian (seconds) / 60, one decimal."
+      },
+      {
+       "figure": "Warnings",
+       "means": "Problems Forsta logged against the survey.",
+       "worked_out": "Blocked sessions + server errors + exceptions."
+      },
+      {
+       "figure": "Share of opened",
+       "means": "Each outcome as a share of everyone who opened.",
+       "worked_out": "Outcome / Opened x 100."
+      },
+      {
+       "figure": "People per cause and average minutes",
+       "means": "For each reason someone did not qualify: how many, and how long they spent.",
+       "worked_out": "Terminated and over quota: count of CIP's loaded respondents with that Forsta marker (screen-out rule or full quota cell), and their summed interview seconds / timed people / 60. Dropped out: Forsta's per-page drop-outs and average seconds on that page / 60."
+      },
+      {
+       "figure": "Reconciliation line",
+       "means": "Checks the reasons table against Forsta's funnel.",
+       "worked_out": "People counted in the reasons table vs Opened minus Qualified."
+      },
+      {
+       "figure": "Limit, completes, turned away",
+       "means": "Each quota cell's target, how many it took, and how many were turned away once full.",
+       "worked_out": "From Forsta's quota markers: limit, complete, oq (over quota). Sorted by turned away."
+      },
+      {
+       "figure": "Finished interviews per hour by outcome",
+       "means": "When interviews finished, by outcome.",
+       "worked_out": "Count of loaded respondents by completion hour (Forsta's clock, UTC) and status."
+      },
+      {
+       "figure": "Dropped % on a page",
+       "means": "Of people who reached a page, the share who left on it.",
+       "worked_out": "Dropped on the page / reached the page x 100."
+      },
+      {
+       "figure": "Deleted by Forsta date and held in CIP",
+       "means": "When Forsta will delete an archived survey, and whether CIP holds its respondents.",
+       "worked_out": "Forsta's delete_at (archived_at + the company's server_delete_days, 365) for the latest archiving of each survey; held = the survey is a published wave."
+      }
+     ]
+    },
+    {
+     "name": "Forsta pages",
+     "feature": "admin",
+     "purpose": "Everything Forsta gives CIP apart from the answers, grouped as a research team looks for it: the team's saved reports run by Forsta with their Excel/PDF/PowerPoint files; Forsta vs CIP (Forsta's own cross-tab compared cell by cell with CIP's counts); cross-tab banners and defaults; the funnel by sample source, OS, browser and device; warnings and launch checks; survey files; archive and deletion; the Forsta account (categories, every API endpoint, surveys not loaded).",
+     "steps": [
+      "Open a Forsta section from Research operations.",
+      "Pick a survey in the Survey selector (only surveys that have that section's data are listed).",
+      "Team reports: choose a saved report, find a question in the left list, read the table (% and count per banner column); download Forsta's Excel, PDF or PowerPoint.",
+      "Forsta vs CIP: read the match rate across all surveys, then a survey's differing cells and its not-compared tables.",
+      "Other sections: read the tables; links open the wave or its fieldwork page."
+     ],
+     "controls": [
+      {
+       "name": "Survey selector (kept in the address)",
+       "does": ""
+      },
+      {
+       "name": "Saved report buttons",
+       "does": ""
+      },
+      {
+       "name": "Find a question box",
+       "does": ""
+      },
+      {
+       "name": "Excel / PDF / PowerPoint download buttons (GET /api/v1/admin/forsta/{key}/export/{report}?format=)",
+       "does": ""
+      },
+      {
+       "name": "Find an endpoint box (account)",
+       "does": ""
+      },
+      {
+       "name": "Links: open the wave, fieldwork",
+       "does": ""
+      }
+     ],
+     "figures": [
+      {
+       "figure": "Cells that match Forsta",
+       "means": "Proof that CIP counted every qualified respondent's answers as Forsta does.",
+       "worked_out": "For every question (each grid row) of every loaded survey: Forsta's base and each answer's count (everyone qualified) compared with CIP's srv_result total counts, by label, or by answer code where labels are blank or repeated. Match % = equal cells / compared cells x 100. An answer nobody gave counts as equal when CIP has no row."
+      },
+      {
+       "figure": "Per survey check",
+       "means": "One survey's questions, cells and differences.",
+       "worked_out": "tables compared, cells compared, equal, differs = cells - equal."
+      },
+      {
+       "figure": "Incidence by segment",
+       "means": "Share of openers who qualified, per sample source or device.",
+       "worked_out": "Qualified / Opened per segment x 100."
+      },
+      {
+       "figure": "Report cell",
+       "means": "As Forsta computed it: share of the column giving the answer and the count.",
+       "worked_out": "Forsta's own % and count; first row is the column's base."
+      },
+      {
+       "figure": "Total size",
+       "means": "Files the survey keeps in Forsta.",
+       "worked_out": "Sum of file sizes."
+      },
+      {
+       "figure": "API endpoints by method",
+       "means": "Forsta's own list of its endpoints.",
+       "worked_out": "Count by method."
+      }
+     ]
+    },
+    {
+     "name": "Upload survey",
+     "feature": "admin",
+     "purpose": "Load a week of the China Consumer Survey from Baidu QSS (which has no API reachable from outside China): upload Baidu's raw export and its topline, check that every count matches, then publish the week.",
+     "steps": [
+      "Choose the raw export (.csv or .xlsx) and Baidu's topline (.xls or .xlsx), each up to 10 MB.",
+      "Press Check: CIP counts every base and answer from the raw rows and compares each with the topline; nothing is written.",
+      "If every figure matches ('Every figure matches Baidu's topline'), press Publish this week. If not, the problems are listed and nothing can be loaded.",
+      "Optionally give the wave date (YYYY-MM-DD); publishing the same week again replaces it.",
+      "The wave opens at once; the portal's files rebuild in the background and the team's new-survey email is sent."
+     ],
+     "controls": [
+      {
+       "name": "Raw export file picker",
+       "does": ""
+      },
+      {
+       "name": "Topline file picker",
+       "does": ""
+      },
+      {
+       "name": "Check button",
+       "does": ""
+      },
+      {
+       "name": "Publish this week button",
+       "does": ""
+      },
+      {
+       "name": "Stage tracker: Select, Validate, Review, Publish",
+       "does": ""
+      },
+      {
+       "name": "What would load table (answers with counts and %)",
+       "does": ""
+      }
+     ],
+     "figures": [
+      {
+       "figure": "Topline match",
+       "means": "Every count CIP computes from the raw rows must equal Baidu's own summary.",
+       "worked_out": "For each question: base = respondents who answered it in the raw file; each answer's count; both must equal the topline's '答题人数' (who answered) and counts exactly. Matched = number of equal figures; any difference, unknown wording or missing question is a problem and blocks the load."
+      },
+      {
+       "figure": "Answer %",
+       "means": "Share for each answer as the portal will show it.",
+       "worked_out": "count / base x 100, one decimal."
+      }
+     ]
+    },
+    {
+     "name": "Logs",
+     "feature": "admin",
+     "purpose": "Monitoring dashboard (requests, server time, errors, CPU, memory, bandwidth, caches, storage, busiest pages, top visitors, sign-ins, problems, restarts, ETL runs), Ask CIP's survey-by-survey quality check, and the raw logs, readable without a shell.",
+     "steps": [
+      "Open Logs; choose a time range (last hour by default, up to 400 days); 'Live' refreshes once a minute while the range ends now.",
+      "Read At a glance: Requests, Server time (p95), Server errors (5xx), CPU now, Our memory now, Data sent.",
+      "Open the charts (requests per minute/hour by status, server time p50/p95/p99, CPU, memory, bandwidth, response-time histogram, how requests were answered).",
+      "Check Caches, Storage, Busiest pages, Top visitors (click an address to see what it asked for), Sign-ins, Problems, Restarts, ETL runs.",
+      "Ask CIP, survey by survey: questions asked and right after each publish; Misses lists the wrong ones.",
+      "Raw logs: pick a source, search, page through 200 lines at a time; download a whole file; Older logs (zips).",
+      "Download everything: the range as one Excel file."
+     ],
+     "controls": [
+      {
+       "name": "Time range and Live",
+       "does": ""
+      },
+      {
+       "name": "Expand all / Collapse all",
+       "does": ""
+      },
+      {
+       "name": "Fold on every card",
+       "does": ""
+      },
+      {
+       "name": "Charts with hover",
+       "does": ""
+      },
+      {
+       "name": "Visitor drill-down",
+       "does": ""
+      },
+      {
+       "name": "Problem line context",
+       "does": ""
+      },
+      {
+       "name": "Raw log source picker, search, pages, download",
+       "does": ""
+      },
+      {
+       "name": "Older logs download",
+       "does": ""
+      },
+      {
+       "name": "Ask quality Misses button",
+       "does": ""
+      },
+      {
+       "name": "Download everything (Excel)",
+       "does": ""
+      },
+      {
+       "name": "Admin token box (demo sign-in)",
+       "does": ""
+      }
+     ],
+     "figures": [
+      {
+       "figure": "Requests per second",
+       "means": "Average load in the range.",
+       "worked_out": "Requests / (range minutes x 60)."
+      },
+      {
+       "figure": "Server time p50 / p95 / p99",
+       "means": "The time under which half, 95% or 99% of requests were answered inside the server.",
+       "worked_out": "Requests counted into buckets (0.5, 1, 2, 5, 10, 25, 50, 100, 250, 500, 1000, 2500, 5000 ms, over); the percentile is the upper bound of the first bucket where the running count reaches that share; the open top bucket reports the slowest request."
+      },
+      {
+       "figure": "Server errors share",
+       "means": "How often the server failed.",
+       "worked_out": "5xx / requests x 100."
+      },
+      {
+       "figure": "Share answered by a cache layer",
+       "means": "How often a layer answered without the slow path.",
+       "worked_out": "Answered by the layer / requests x 100 (API answer cache: answered from memory / (from memory + built))."
+      },
+      {
+       "figure": "Database size",
+       "means": "Space the CIP database uses.",
+       "worked_out": "Sum of data and index sizes of the schema's tables."
+      },
+      {
+       "figure": "Right and verified-right shares",
+       "means": "How many generated questions about each new survey Ask answered correctly.",
+       "worked_out": "Right / asked x 100; verified right / verified x 100 (verified answers must be at least 99% right, else shown in red)."
+      }
+     ]
+    },
+    {
+     "name": "Access",
+     "feature": "admin",
+     "purpose": "Choose which menus (features) each role, each client and each named person sees, like choosing a subscription. A person's choice beats their client's, which beats their role's. Applies at once to the portal, API keys and MCP.",
+     "steps": [
+      "Open Access under Administration.",
+      "Pick a role, client or person.",
+      "Drag menus between 'On the menu' and 'Hidden' (or use each menu's Show/Hide button from the keyboard).",
+      "Save. To return a person or client to the default, remove their entry."
+     ],
+     "controls": [
+      {
+       "name": "Target picker (role, client, person)",
+       "does": ""
+      },
+      {
+       "name": "Two columns with drag-and-drop menus grouped like the left menu",
+       "does": ""
+      },
+      {
+       "name": "Show/Hide buttons",
+       "does": ""
+      },
+      {
+       "name": "Save",
+       "does": ""
+      },
+      {
+       "name": "Remove an override",
+       "does": ""
+      }
+     ],
+     "figures": [
+      {
+       "figure": "Effective menus",
+       "means": "What a person actually sees.",
+       "worked_out": "The person's own choice if any, else their client's, else their role's; if none was chosen, their tier's features (enterprise = all except chosen_only ones). Home, a wave's Overview are always on; Access only for super admin."
+      },
+      {
+       "figure": "Rate limits",
+       "means": "How many requests a person may make a minute.",
+       "worked_out": "Token bucket per person per API worker, refilling evenly: ask 10, ask_check 10, ask_suggest 240, search 120, export 30, audience 60, api 120."
+      }
+     ]
+    },
+    {
+     "name": "My account and API keys",
+     "feature": "admin",
+     "purpose": "Who you are signed in as and what your access includes, your saved views and alerts, the 'Email me each new survey' switch, your Ask CIP questions, the theme, and (with the 'api' feature) your API keys for the portal's API and the MCP connector for Claude or other AI assistants.",
+     "steps": [
+      "Open the account icon (top right) and choose My account.",
+      "Check your role, tier and the features your access includes.",
+      "Switch 'Email me each new survey' on or off (Alerts feature).",
+      "In 'API keys and MCP', type a name (e.g. 'Ana's Claude') and press Make key. Copy the key at once: it is shown only once.",
+      "Use it as 'Authorization: Bearer cip_...' for the API, or connect Claude: claude mcp add --transport http cip https://<portal>/mcp --header 'Authorization: Bearer cip_...'.",
+      "Revoke a key from the list (it stops working at once)."
+     ],
+     "controls": [
+      {
+       "name": "Feature list",
+       "does": ""
+      },
+      {
+       "name": "Saved views and alerts lists",
+       "does": ""
+      },
+      {
+       "name": "Email me each new survey switch",
+       "does": ""
+      },
+      {
+       "name": "Recent Ask questions",
+       "does": ""
+      },
+      {
+       "name": "Theme switch",
+       "does": ""
+      },
+      {
+       "name": "API keys: name box, Make key, the new key shown once with copy, list (name, first characters, date), Revoke",
+       "does": ""
+      },
+      {
+       "name": "Link to the API guide",
+       "does": ""
+      }
+     ],
+     "figures": [
+      {
+       "figure": "Key and what is stored",
+       "means": "Your key is a long random secret; the portal keeps only a fingerprint of it, never the key.",
+       "worked_out": "key = 'cip_' + 32 random bytes (URL-safe text); stored: SHA-256 of the key, owner email, name, first 8 characters, date. At most 10 keys per person."
+      }
+     ]
+    },
+    {
+     "name": "API guide (and MCP tools)",
+     "feature": "admin",
+     "purpose": "How to use CIP from your own programs (REST API) and from Claude or another AI assistant (the MCP connector), and the rules a key follows. Same content as docs/API.md; tests/test_docs.py fails if a route or tool is missing from either.",
+     "steps": [
+      "Make a key on My account.",
+      "Pick a route from the table (method, address, what it returns, which menu it needs).",
+      "Call it with 'Authorization: Bearer cip_...'.",
+      "For Claude: add the MCP server at https://<portal>/mcp with the same header; the assistant then uses the six tools."
+     ],
+     "controls": [
+      {
+       "name": "Rules table (API keys and MCP, role/menus, changes within a minute, surveys, rate limit, admin pages)",
+       "does": ""
+      },
+      {
+       "name": "Routes table",
+       "does": ""
+      },
+      {
+       "name": "MCP tools table",
+       "does": ""
+      },
+      {
+       "name": "Links to Account and docs",
+       "does": ""
+      }
+     ],
+     "figures": [
+      {
+       "figure": "MCP tools offered",
+       "means": "What an AI assistant can do through the connector.",
+       "worked_out": "Six tools: ask (any plain-words question, same engine as Ask CIP), search_questions (limit 1-50, default 10), list_waves (limit 1-100, default 20), question_results (one question in one wave, Total, gender, generation, prior week and last year, significance; weighted optional), question_trend (Total % per answer across the family, last 2-300 waves, default 12), crosstab (one question by two demographic cuts)."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Rules behind every screen",
+   "screens": [
+    {
+     "name": "Shared statistics behind every wave screen",
+     "feature": "",
+     "purpose": "One set of rules decides what a percentage is, who it is a percentage of, when two figures may be compared, and when a change is called significant. Every wave tab uses these rules, so this entry documents them once.",
+     "steps": [
+      "Read a percentage as 'share of the people who were asked and answered this question' (its base n, shown beside it).",
+      "Treat a base under 50 (amber, faded, 'small') as indicative only.",
+      "A change is 'significant' on Overview, Questions, What changed only when it survives the Benjamini-Hochberg correction across every answer of the wave; Trends, Compare waves, Cross-tabs and Audiences use a single 95 % test and say so.",
+      "Use the Unweighted/Weighted switch in the top bar to see Census-weighted figures; significance is always tested on the unweighted figures."
+     ],
+     "controls": [
+      {
+       "name": "Unweighted / Weighted",
+       "does": "Swaps every wave-screen figure for its Census-weighted figure (row.w) when the wave has weights; default Unweighted, matching Forsta and the team's Excel files. Shown only to people with the 'weighted' feature."
+      },
+      {
+       "name": "Wave picker with [ and ] shortcuts",
+       "does": "Moves the same tab to another wave of the same survey family and study type, newest first."
+      },
+      {
+       "name": "Wave tabs",
+       "does": "Overview, Questions, Cross-tabs, Trends, Compare waves, Audiences, What changed, Weekly report (weekly tracker waves that have one), Survey preview; each shown only if the person's role has its feature."
+      },
+      {
+       "name": "Save view (bookmark)",
+       "does": "Saves the current screen and its link settings for the person or the team (shown on the Library)."
+      }
+     ],
+     "figures": [
+      {
+       "figure": "Qualified respondents (qualified n)",
+       "means": "How many people completed the survey and passed its screening; the wave's headline sample size.",
+       "worked_out": "Count of the wave's respondents flagged qualified."
+      },
+      {
+       "figure": "Base n of a single-choice question or grid row",
+       "means": "The number of people who answered that question (or that row of a grid); people routed past it are not in the base.",
+       "worked_out": "Sum of the answer counts of that question (per grid row), for the column's group."
+      },
+      {
+       "figure": "Base n of a multi-select question",
+       "means": "Everyone who answered the question at all ('Total answering'); an item a person did not tick counts as not chosen.",
+       "worked_out": "Count of distinct people with any answer to the question, per cut."
+      },
+      {
+       "figure": "Percentage (column %)",
+       "means": "Share of the people in the base who gave this answer.",
+       "worked_out": "100 × people who gave the answer ÷ base, rounded once to one decimal from the counts."
+      },
+      {
+       "figure": "95 % margin of error of a percentage",
+       "means": "How far the true share could plausibly be from the survey figure, given how many people answered.",
+       "worked_out": "1.96 × square root of p × (1 − p) ÷ base, in points."
+      },
+      {
+       "figure": "Approximate people behind a figure (≈n of base)",
+       "means": "How many respondents the percentage stands for.",
+       "worked_out": "Percentage × base ÷ 100, rounded to a whole person."
+      },
+      {
+       "figure": "Small base flag",
+       "means": "Warns that a figure rests on few people.",
+       "worked_out": "Flag when the base is under 50."
+      },
+      {
+       "figure": "Prior wave ('last week' / 'previous wave') and last year",
+       "means": "Which earlier wave each figure is compared with.",
+       "worked_out": "Tracker: the latest verified wave of the same family 1 to 14 days earlier; last year: the earliest wave 361 to 367 days earlier. Annual/ad hoc: no prior; last year = the family's latest wave 300 to 430 days earlier. Parallel panels are never used."
+      },
+      {
+       "figure": "Change vs prior / vs last year (points)",
+       "means": "How many percentage points the figure moved.",
+       "worked_out": "This wave's % minus the comparison wave's %, from the counts, one decimal. (Published books dated 27 Nov 2026 lack the change field, so the screen subtracts the two 1-dp figures.)"
+      },
+      {
+       "figure": "Routing change flag (base changed)",
+       "means": "Stops a comparison when a different group of people was asked the question than last time.",
+       "worked_out": "Flag when the question's Total base as a share of qualified respondents moved by more than 10 points between the two waves."
+      },
+      {
+       "figure": "Two-proportion z-test (p-value)",
+       "means": "The chance of seeing a difference this big if nothing had really changed.",
+       "worked_out": "Pool the two shares, take the standard error of the difference, z = |difference| ÷ SE, two-sided p = erfc(z/√2)."
+      },
+      {
+       "figure": "Significant (Benjamini-Hochberg, 5 %)",
+       "means": "A change called significant on Overview, Questions and What changed: it stays significant after allowing for the hundreds of answers tested at once.",
+       "worked_out": "Rank the testable answers' p-values smallest first; find the largest rank k with p ≤ k/m × 0.05; ranks 1..k are significant. m = number of testable answers (untestable ones are left out, not counted as p = 1)."
+      },
+      {
+       "figure": "Significant against everyone else (versus rest)",
+       "means": "Whether a group differs from the rest of the sample (not from Total, which contains it).",
+       "worked_out": "Rest % = (Total % × Total base − group % × group base) ÷ (Total base − group base); z-test group vs rest at 95 %, single test."
+      },
+      {
+       "figure": "Census weight per respondent (raking)",
+       "means": "Each person counts a little more or less so that the sample matches US adults on gender, age and region.",
+       "worked_out": "Iterative proportional fitting over gender, age band, Census region to config/weighting.yml shares (ACS 2023), up to 50 rounds until no factor moves; trim each weight to 0.2-5 × the mean and rescale to average 1, repeating. A person with no value on a margin is left out of that margin."
+      },
+      {
+       "figure": "Weighted percentage",
+       "means": "The share after each person is counted by their weight.",
+       "worked_out": "Sum of weights of people who gave the answer ÷ sum of weights of people in the base × 100, one decimal."
+      }
+     ]
+    },
+    {
+     "name": "Shared rules used by every screen above",
+     "feature": "",
+     "purpose": "How percentages, changes, significance, rounding and minimum bases work everywhere.",
+     "steps": [
+      "Use these definitions when reproducing any figure."
+     ],
+     "controls": [],
+     "figures": [
+      {
+       "figure": "Percentage",
+       "means": "Share of the people asked who gave the answer.",
+       "worked_out": "Count ÷ base × 100, rounded to 0.1 once at the end."
+      },
+      {
+       "figure": "Significance (two-proportion z-test + Benjamini-Hochberg)",
+       "means": "Whether a difference is bigger than random sampling would produce.",
+       "worked_out": "Pooled z-test, two-sided p < 0.05; across many tests, Benjamini-Hochberg keeps only those with p ≤ (rank/m)×0.05; never tested when either side has under 30 people."
+      },
+      {
+       "figure": "Bases and warnings",
+       "means": "When a number is flagged or hidden.",
+       "worked_out": "Small base under 50 (⚠ / 'Small base (n=…)'); hidden only at 0 people (HIDDEN_BASE 1); significance needs 30 per side; retailer profiles need 30 shoppers (min_buyers); retailer pooling default 4 weeks."
+      },
+      {
+       "figure": "Change chip colour",
+       "means": "When a change counts as up, down or flat.",
+       "worked_out": "≥ +0.05 green up, ≤ −0.05 red down, else neutral '±'."
+      },
+      {
+       "figure": "Margin of error",
+       "means": "Largest 95% margin for a % on n people.",
+       "worked_out": "1.96 × √(0.25/n) × 100."
+      }
+     ]
+    },
+    {
+     "name": "ETL - data pipeline",
+     "feature": "",
+     "purpose": "How survey answers get from Forsta, Qualtrics, SurveyMonkey and Baidu into the files every screen reads.",
+     "steps": [],
+     "controls": [],
+     "figures": [
+      {
+       "figure": "Qualified respondent",
+       "means": "Only finished interviews that fit the sample count anywhere.",
+       "worked_out": "Forsta status 3 (qualified); terminated (1), over quota (2) and partial (4) are kept but never in a base."
+      },
+      {
+       "figure": "Question base",
+       "means": "Every percentage is of those asked.",
+       "worked_out": "Qualified respondents with an answer row for the question (multi-select: everyone shown the list, 0s included)."
+      },
+      {
+       "figure": "Census weight (raking)",
+       "means": "See Ask CIP 'Census weight per respondent'.",
+       "worked_out": "Iterative proportional fitting over gender, age band, region; trim 0.2-5 x mean; rescale to mean 1."
+      },
+      {
+       "figure": "Publish gate: lost questions",
+       "means": "A wave that suddenly has far fewer questions means a broken load, not a real change.",
+       "worked_out": "Fail if new question count < 0.9 x live count, for waves with at least 10 questions live."
+      }
+     ],
+     "stages": [
+      {
+       "stage": "1. Schedule and run lock",
+       "what": "A shell loop starts the jobs at their times (UTC); every loading job takes the MySQL lock cip_etl so two writers never run together.",
+       "when": "Mon 12:00 UTC (17:30 IST) launch watch up to 54 h; Tue-Sun 03:30 UTC (09:00 IST); every 30 min (:00, :30) one check; watchdog every hour at :05; fieldwork records 2 min after each start; SharePoint China every 10 min once IT access is set; publish restore hourly at :10 only if no published files."
+      },
+      {
+       "stage": "2. Discover (register)",
+       "what": "Lists every Forsta survey and gives each a state: waiting, ready to load, loaded, hibernated, failed; notices reopened surveys (close date or respondent total changed).",
+       "when": "every run"
+      },
+      {
+       "stage": "3. Extract: Forsta (live source, Jun 2025 on)",
+       "what": "Downloads the datamap (questionnaire) and every respondent record (all statuses), streamed to a temp file.",
+       "when": "per due wave"
+      },
+      {
+       "stage": "4. Extract: China (Baidu QSS)",
+       "what": "Analysts' raw export + topline from SharePoint (year/month/week folders) or the Upload survey page.",
+       "when": "every 10 min (SharePoint) or on upload"
+      },
+      {
+       "stage": "5. Extract: history (one time)",
+       "what": "SurveyMonkey (2018 to Jul 2022) and Qualtrics (Aug 2022 to May 2025) from the old warehouse tables dwh_sm*, plus one Qualtrics Excel export for May 2025.",
+       "when": "once (never re-read)"
+      },
+      {
+       "stage": "6. Transform: questionnaire",
+       "what": "Datamap -> questions, grid rows, list items, options, fields; question type, topic, tidy wording; personal fields dropped (browser, link, session, fingerprint, IP).",
+       "when": "per wave"
+      },
+      {
+       "stage": "7. Transform: answers",
+       "what": "One respondent row per interview (status, qualified marker, times, quota markers, device) and one answer row per question variable with a value. Blank = not asked (no row); 0 on a multi-select row = shown, not ticked. Panel ID kept only as HMAC-SHA256/SHA-256 hash.",
+       "when": "per wave"
+      },
+      {
+       "stage": "8. Transform: business rules",
+       "what": "One profile per respondent (gender, age, age band, generation, income band and midpoint, region, area, politics, state, outlooks); each question's base; wave label = Monday of the first qualified completion; family and study type.",
+       "when": "per wave"
+      },
+      {
+       "stage": "9. Load and verify (hidden until proven)",
+       "what": "Wave set to 'loading' (invisible), answers replaced in one transaction with LOAD DATA, then proven.",
+       "when": "per wave"
+      },
+      {
+       "stage": "10. Harmonise (concepts)",
+       "what": "Links each question to a concept for trends: identical wording linked; same wording with new answers, or >= 85% similar wording, proposed for an analyst.",
+       "when": "per wave"
+      },
+      {
+       "stage": "11. Cohorts and cube",
+       "what": "Cohort membership (e.g. Beauty shoppers) and every answer counted by Total, gender, age band, generation, income, region, area (China: own bands, city tier), with age and income midpoints.",
+       "when": "per wave"
+      },
+      {
+       "stage": "12. Serving",
+       "what": "Percentages, prior-week and last-year figures, flags (small base, wording changed, routing changed, significant).",
+       "when": "per wave (and later waves that compare with it)"
+      },
+      {
+       "stage": "13. Second check against Forsta",
+       "what": "Downloads the wave again and compares every saved answer value (codes, labels, numbers, text) one by one; plus Forsta's own cross-tab vs CIP cell by cell (Forsta vs CIP page).",
+       "when": "after each run that loaded a wave"
+      },
+      {
+       "stage": "14. Integrity (health) check",
+       "what": "Derived checks healed (verified wave without cube cells, missing from search, Forsta tracker wave without line-by-line rows, serving rows differ from cube), orphans deleted, base problems reported (duplicate Forsta uuid, same panelist qualified twice, wave stuck loading, verified wave with no qualified, closed survey not loaded after 3 days, register mismatches), watch list (hibernated before load or final reload, no longer listed).",
+       "when": "after a run that loaded or failed a wave, and every Friday"
+      },
+      {
+       "stage": "15. Publications check",
+       "what": "Re-computes every frozen published figure and compares.",
+       "when": "after a loading run and every Friday"
+      },
+      {
+       "stage": "16. Publish prebuilt files",
+       "what": "Writes every standard screen's JSON (book per wave, dashboards, question files, cuts, people bitsets with weights, views) into a new version folder, checks it, swaps 'current' atomically, keeps 3 versions, backs up to Azure Blob, warms nginx.",
+       "when": "after each load; on upload; restore at container start"
+      },
+      {
+       "stage": "17. Views built from the files",
+       "what": "Weekly report, sector databank, weekly topics, retailer databank, Fieldwork/Forsta records, public facts, Home glance, expected vs actual, Consumer Health workbook.",
+       "when": "each publish"
+      },
+      {
+       "stage": "18. Notify",
+       "what": "One email per loaded survey to the team (plus data-automation mailbox) and a Teams headline: who answered, three biggest significant changes, Cross Tabs, Holiday Inflation Cross Tabs, Raw Data, Weekly Line-By-Line; metric alerts.",
+       "when": "after publish"
+      },
+      {
+       "stage": "19. Fieldwork records and Ask quality",
+       "what": "Keeps Forsta's fieldwork record per survey (funnel, drop-outs, quotas, audit log, saved reports, archive schedule); after each publish, Ask CIP is asked every generated question about the new survey and scored.",
+       "when": "each run (10 older surveys backfilled per run); after each publish"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

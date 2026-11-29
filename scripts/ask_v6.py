@@ -187,14 +187,11 @@ TRAIN_SHARE = 7   # of 10 stems of the real and dev sets trained on; the other 3
 POOL_PER = 2      # analysts' asks a survey question wording gives the anchor pool (config/ask_semantic.json "asks")
 
 
-def export_reader(folder: Path, published: Path) -> None:
-    """reader-v9.json into folder, for scripts/colab/train_reader_v9.ipynb (Phase 4 part 2, 28 Nov 2026): for every real
-    and dev question, and an anchor pool of analysts' asks, exactly what Ask's reader reads (the question as
-    ask_reader.by_cut gives it, each candidate's line from ask_model.describe_candidate), the survey key and wording of
-    each line, and today's pick and lead. Real and dev are split by stem (TRAIN_SHARE of 10 trained on); every other test
-    set, and the manager's sample questions, are kept out of the pool."""
-    without_api(None, folder, reader=True)
-    index, visible, _ = load_index(published)
+def reader_recorder(index, visible: set[int]):
+    """item(question, **extra): exactly what Ask's reader reads for a question (the question as ask_reader.by_cut gives
+    it, each candidate's line from ask_model.describe_candidate), each line's survey key and wording, and today's pick
+    and lead; None when names, verified answers or the rules answer it and the reader never reads it. Needs
+    without_api(..., reader=True). export_reader here and scripts/ask_v10.py build-training."""
     seen = {}
     read_pick = ask_model.read_pick
 
@@ -211,19 +208,34 @@ def export_reader(folder: Path, published: Path) -> None:
         seen.clear()
         assistant.answer(question, index, visible, True)
         if not seen.get("candidates") or seen["found"] is None:
-            return None   # names, verified answers or the rules answered it: the reader never read it
+            return None
         cands = seen["candidates"]
         keys = [next((k for k in by_text.get(c["text"], []) if index.docs[k]["waves"] == c["waves"] and index.docs[k]["first"] == c["first"]), None)
                 for c in cands]
         pick, lead = seen["found"]
         return {"q": question, "reads": seen["reads"], "lines": [ask_model.describe_candidate(c) for c in cands], "keys": keys,
                 "texts": [c["text"] for c in cands], "today": pick, "lead": round(lead, 3), **extra}
+    return item
 
-    tests = {name: yaml.safe_load((ROOT / "scripts" / f"ask_{name}.yml").read_text()) for name in ("real", "dev")}
-    kept_out = {str(c.get("q") or c.get("question", "")).lower() for name in ("golden", "fresh", "researched", "hard", "heldout", "heldout2", "real", "dev")
-                for c in yaml.safe_load((ROOT / "scripts" / f"ask_{name}.yml").read_text())}
+
+def kept_out_questions() -> set[str]:
+    """Every test set's questions and the manager's sample questions, lower-cased: never trained on."""
+    kept = {str(c.get("q") or c.get("question", "")).lower() for name in ("golden", "fresh", "researched", "hard", "heldout", "heldout2", "real", "dev")
+            for c in yaml.safe_load((ROOT / "scripts" / f"ask_{name}.yml").read_text())}
     samples = ROOT / "docs/research/ask-cip-rebuild-2026-11-27/mockups/samples.js"
-    kept_out |= {q.lower() for q in re.findall(r'"question": "([^"]+)"', samples.read_text())}
+    return kept | {q.lower() for q in re.findall(r'"question": "([^"]+)"', samples.read_text())}
+
+
+def export_reader(folder: Path, published: Path) -> None:
+    """reader-v9.json into folder, for scripts/colab/train_reader_v9.ipynb (Phase 4 part 2, 28 Nov 2026): for every real
+    and dev question, and an anchor pool of analysts' asks, what Ask's reader reads (reader_recorder). Real and dev are
+    split by stem (TRAIN_SHARE of 10 trained on); every other test set, and the manager's sample questions, are kept out
+    of the pool."""
+    without_api(None, folder, reader=True)
+    index, visible, _ = load_index(published)
+    item = reader_recorder(index, visible)
+    tests = {name: yaml.safe_load((ROOT / "scripts" / f"ask_{name}.yml").read_text()) for name in ("real", "dev")}
+    kept_out = kept_out_questions()
     items = []
     for name, cases in tests.items():
         for c in cases:

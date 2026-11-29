@@ -92,3 +92,11 @@ def test_nginx_sends_a_stored_gzip_payload_only_to_a_client_that_accepts_gzip():
     locations = (deploy / "cip_locations.conf").read_text()
     # 7: the weekly topic screens' files (api/v1/weekly/<topic>, 27 Nov 2026) joined the six
     assert ".json.gz @api" not in locations and locations.count(".json$gz @api") == locations.count("add_header Content-Encoding gzip") == 7
+
+
+def test_calculations_guide_carries_text_only():
+    """frontend/src/guide.json goes into the app's code, a static file nginx sends without sign-in: it may explain
+    figures but never carry them. Worked examples are drawn live from the signed-in API (screens/Calculations.tsx)."""
+    text = (Path(__file__).resolve().parents[1] / "frontend/src/guide.json").read_text(encoding="utf-8")
+    assert not re.search(r'"(example|calc|inputs|source)"\s*:', text)
+    assert not re.search(r"[\w.]+@[\w-]+\.\w+|/Volumes/|localhost:\d+|published/current", text)
