@@ -2015,7 +2015,12 @@ def answer(question: str, index: Index, visible: set[int], quick: bool = False, 
     checked = (lead_on or shown)[:1]   # a scale names no answer: its first shown
     asked_base = float(np.nansum(fig["bases"][-1, :, checked[0]])) if checked and len(fig["columns"]) > 1 else \
         float(fig["bases"][-1, 0, checked[0]]) if checked else 0   # by a cut: every group's base together
-    whole = bool(checked) and asked_all > 0 and asked_base >= 0.9 * asked_all
+    whole = bool(checked) and asked_all > 0 and asked_base >= ask_layout.WHOLE * asked_all
+    # everyone's figure only: a named group (Gen Z, women) or a few groups of a cut are smaller than the survey by design
+    screened = ask_layout.screened_note(asked_base, asked_all) if checked and not condition and fig["columns"] == [fig["columns"][0]] \
+        and fig["columns"][0][0] == "total" else ""
+    if screened:
+        notes.append(screened)
     if not asks_test and (plain := in_words(condition["main"] if condition else original, fig, lead_on, doc["family"], condition, bool(whole))):
         headline = plain
     if by_week := week_by_week(fig, glance.get("series", [])):
@@ -2046,6 +2051,8 @@ def answer(question: str, index: Index, visible: set[int], quick: bool = False, 
     everyone_middle = next(((b, m) for c, b, m in middles if fig["columns"][c][0] == "total"), None)
     layout = None if len(asked_plan["cuts"]) > 1 else ask_layout.build(fig, source_doc, asked_plan, shown, plan["country"], index.newest, bool(whole),
                                                      before_survey, index.waves.get(source_wave, {}).get("title", ""), everyone_middle)
+    if layout and screened:
+        layout["notes"].insert(0, screened)
     if layout and weighting == "weighted":
         layout["notes"].append("Census-weighted figures (gender, age and region); changes are tested on the unweighted figures.")
     if layout and condition:   # a group defined by another question's answer: the sentence names it ("of GLP-1 users"), a note too

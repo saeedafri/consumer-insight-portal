@@ -580,7 +580,8 @@ def write_plan(prompt: str, fix: str = "") -> dict | None:
     messages = [{"role": "system", "content": PLAN_SYSTEM}, {"role": "user", "content": prompt}]
     if fix:
         messages.append({"role": "user", "content": fix})
-    memo = hashlib.sha256(json.dumps([model(), [strip_waves(m["content"]) for m in messages], PLAN_SCHEMA], separators=(",", ":")).encode()).hexdigest()
+    # the messages as before 30 Nov 2026, waves and months aside: the same shape, so a test run can still reuse plans kept then
+    memo = hashlib.sha256(json.dumps([model(), [{**m, "content": strip_waves(m["content"])} for m in messages], PLAN_SCHEMA], separators=(",", ":")).encode()).hexdigest()
     if memo in (kept := readings()):
         return kept[memo]
     if not ready():

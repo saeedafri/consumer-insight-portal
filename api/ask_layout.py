@@ -641,6 +641,18 @@ def grid(fig: dict, items: dict[str, list[int]], newest: str) -> dict | None:
             "notes": [f"Each item's share counts only the people asked about it; items with fewer than {SMALL} people are left out."]}
 
 
+WHOLE = 0.9   # a base of at least this share of the people surveyed is everyone asked, not a follow-up ("those asked")
+
+
+def screened_note(base: float, surveyed: int) -> str:
+    """The note under a figure whose base is a follow-up put to some respondents, with how much of the survey that is, or ""
+    for everyone asked: "those asked" alone hid it (Y001, Y020; Gemini's review, 30 Nov 2026). api/assistant.py and
+    api/ask_plan.py answer."""
+    if not surveyed or base >= WHOLE * surveyed:
+        return ""
+    return f"Asked of {base:,.0f} of the {surveyed:,} people surveyed ({base / surveyed:.0%}): a follow-up put to some respondents, not all adults."
+
+
 def build(fig: dict, doc: dict, plan: dict, shown: list[int], country: str, newest: str, whole: bool = True,
           before: tuple[str, float, bool] | None = None, title: str = "", middle: tuple[str, int] | None = None) -> dict | None:
     """The answer in the manager's layout for the figures computed (api/assistant.py answer), or None for a kind this does not

@@ -785,7 +785,7 @@ async def ask_answer(who: dict, question: str, quick: bool = False, check: bool 
         await asyncio.wait_for(ASK_IN_FLIGHT.acquire(), ASK_WAIT)
         try:
             await asyncio.wait_for(ASK_SLOTS.acquire(), ASK_WAIT)
-        except asyncio.TimeoutError:
+        except BaseException:   # a timeout, or the browser leaving mid-wait (cancelled): its place was kept for good (review, 30 Nov 2026)
             ASK_IN_FLIGHT.release()
             raise
     except asyncio.TimeoutError:

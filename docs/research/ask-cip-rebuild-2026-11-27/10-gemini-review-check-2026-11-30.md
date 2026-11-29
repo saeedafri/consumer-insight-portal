@@ -6,7 +6,7 @@ one that held up was built, with a test that fails if it breaks.
 
 **Ground rules:**
 - Test scores, timings, memory and dollars only. No survey results.
-- Nothing committed or pushed. The live server on :8000 was not touched.
+- Claude committed and pushed nothing; the user did both. The live server on :8000 was not touched.
 
 ---
 
@@ -40,6 +40,8 @@ one that held up was built, with a test that fails if it breaks.
 - The AI's saved readings survive the weekly publish.
 
 **Money:** $0.34 this round. That brings all work on the key to about $0.82 of the $5.
+
+**Colab:** paused, not dropped. Gemini is right that retraining saves no money and that per-survey-question training data is mostly about one-wave questions. It comes back for one reader retrain once a fresh unseen test set exists (section 6).
 
 ---
 
@@ -158,7 +160,7 @@ Staging's own spend since the push is on its own meter. It is not included here.
 
 ---
 
-## 5. Files changed (nothing committed)
+## 5. Files changed
 
 | File | What |
 |---|---|
@@ -172,6 +174,65 @@ Staging's own spend since the push is on its own meter. It is not included here.
 | `status/README.md` | The Ask CIP row |
 
 **Repositories:**
-- **cip-test:** the user's commit `8378454` (22:24) holds most of it. Still uncommitted: the `TEMPORARY_KEY` line in `tests/conftest.py`, this report's final text, and the status file.
-- **cip-stg:** the same change is applied, uncommitted.
-- **A key in a cip-stg test:** `tests/test_assistant.py` had a real-looking OpenAI key in place of its test value `sk-old-no-credit`. It is in pushed commit `2ef0528f`. The test value is restored in the working copy. The key must be revoked; deleting it does not remove it from the history.
+- **cip-test:** committed by the user (`8378454`, `de6c2bd`).
+- **cip-stg:** committed and pushed to `stg-deploy` (`ee550c33`). Staging `/healthz` returns 200.
+
+---
+
+## 6. Colab: where it stands
+
+**Short answer: Colab is paused, not dropped.** It comes back for one job, retraining Ask's own reader, once there is a
+test set that can show whether a retrain helped.
+
+### 6.1 Gemini's Colab claim, checked
+
+Gemini said: do not run options A/B of report 09; negative return at $0.15-0.50 per 1,000 questions; it repeats v10's
+84.2% one-wave bias.
+
+| Part of the claim | Verdict | Evidence |
+|---|---|---|
+| Retraining does not pay for itself in OpenAI money | **Right** | The AI costs about $0.15-0.50 per 1,000 new questions, and a repeat is free. Saving calls is no reason to train. |
+| 84.2% one-wave bias | **Right** | 2,689 of 3,193 survey questions (84.2%) were asked in one wave only. The questions analysts ask need those for only 1 of 161 golden questions (0.6%) and 37 of 232 real staff questions (15.9%). Training questions written evenly per survey question, as v10 and option B planned, would be mostly about questions analysts rarely ask. |
+| So never retrain | **Not quite** | Accuracy is a separate reason from cost; see 6.2. |
+
+### 6.2 Why Colab is not used right now
+
+1. **There is no unseen test set.** v1-v9 each improved a practice score while Ask's own score did not move. Held-out-2
+   has been read question by question, so it no longer counts as unseen. A retrain cannot be judged until analysts
+   provide the fresh set (13c).
+2. **Most remaining misses are not the reader's.** They are:
+   - answer-key judgement calls and stale keys;
+   - plan wording (week by week, pooled);
+   - questions no survey asks;
+   - follow-ups asked of a subgroup (Y001, Y020);
+   - surveys the plan engine does not cover yet.
+
+   None of these needs a GPU.
+3. **This round's measurements point at the reader as the stronger party on the questions it is sure of.** Sending more
+   of its questions to gpt-4o-mini lowered the score: 703 and 707 against 710. A better reader would mainly help the
+   questions it is unsure of today.
+
+### 6.3 When Colab comes back, and how
+
+| Step | What | Where | Cost |
+|---|---|---|---|
+| 1 | Analysts write 30-60 fresh questions with pinned survey dates and keys, never tuned on | analysts | $0 |
+| 2 | Score Ask on them; count the misses that are the reader's pick | Mac, AI cached | cents |
+| 3 | Only if reader misses are a large share: label real staff questions (the staging log), not questions written evenly per survey question. Label them with gpt-4o-mini where its pick passes the existing checks, weighted the way analysts ask. | OpenAI Batch API (half price) | about $0.50-1.00, only with the user's yes |
+| 4 | Retrain the 23 MB reader in one notebook. The notebook keeps its raw output, stops after the first batch if anything looks wrong, and is dry-run first on messy stand-ins. | Colab, one L4 run (~30-60 min) | Colab units |
+| 5 | Install the new reader only if it beats today's on the fresh set, with no other set worse | Mac | $0 |
+
+---
+
+## 7. What we would like Gemini to look at next
+
+1. **Subgroup follow-ups (Y001, Y020):** the clearest remaining error class in single questions. What is the safest
+   signal? Two ideas: a candidate's share of respondents in the AI's line ("asked of 171 of 404"), or a rule after the
+   figures. Either one changes every prompt or answer, so it is worth getting the design right before spending on a
+   measurement.
+2. **The fresh test set (13c):** how to choose 30-60 questions so the set reflects what analysts ask without favouring
+   today's code. Suggested: half single, half compound, dates pinned, keys checked by two people.
+3. **gpt-4.1-mini (13b):** it was +3 on hard and −2 on held-out-2, with p 0.79. Should it be re-tested on the fresh
+   set, or is 2.7× the plan cost not worth it for compound questions?
+4. **Plans beyond the US weekly tracker (12):** which annual or ad hoc studies analysts ask compound questions about
+   most, so test questions can be written for them first.

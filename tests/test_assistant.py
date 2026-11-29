@@ -65,6 +65,43 @@ def test_the_latest_wave_is_people_over_base(index):
     assert "170 of 400" in found["answer"] and found["chart"]["type"] in ("bar", "donut")
 
 
+def test_a_follow_up_put_to_some_respondents_says_how_much_of_the_survey_it_is(index, monkeypatch):
+    """Y001, Y020: "of those asked" alone hid that a figure's base was a follow-up put to some of the survey (Gemini's
+    review, 30 Nov 2026). The fixture's 400 answered in a wave of 1,000 here."""
+    for wave in index.waves.values():
+        monkeypatch.setitem(wave, "qualified_n", 1000)
+    found = assistant.answer("What share bought from Amazon in the latest wave?", index, EVERYONE)
+    note = "Asked of 400 of the 1,000 people surveyed (40%): a follow-up put to some respondents, not all adults."
+    assert note in found["notes"] and (found["layout"] is None or found["layout"]["notes"][0] == note)
+    by_group = assistant.answer("What share of Gen Z bought from Amazon in the latest wave?", index, EVERYONE)
+    assert by_group["mode"] == "figures" and not any(n.startswith("Asked of") for n in by_group["notes"])   # a group is smaller by design
+    for wave in index.waves.values():
+        monkeypatch.setitem(wave, "qualified_n", 400)
+    assert not any(n.startswith("Asked of") for n in assistant.answer("What share bought from Amazon in the latest wave?", index, EVERYONE)["notes"])
+
+
+def test_a_plans_follow_up_says_how_much_of_the_survey_it_is(tmp_path, monkeypatch):
+    """api/ask_plan.py answer: one week's share counting a follow-up alone (no among, no groups) says how many of the people
+    surveyed were asked; with a group named it says nothing (Gemini's review, 30 Nov 2026)."""
+    from api import ask_engine, ask_model, ask_plan
+    class Stub:   # just what ask_plan.answer reads of the index
+        root = tmp_path / "questions"
+        newest = "2026-11-16"
+        waves = {7: {"wave_date": "2026-11-09", "country": "US", "study_type": "tracker", "qualified_n": 400},
+                 8: {"wave_date": "2026-11-16", "country": "US", "study_type": "tracker", "qualified_n": 404}}
+        docs = {"k": {"qcode": "O2", "name": "Off-price stores", "text": "Which off-price stores have you bought from?", "family": "CSI-US"}}
+    plan = {"op": "share", "ask": {"not": {"q": ["O2"], "key": "k", "is": ["T.J. Maxx"]}}, "waves": ["2026-11-16"],
+            "planned_by": "ai", "say": {"ask": "did not buy at T.J. Maxx", "among": ""}}
+    monkeypatch.setattr(ask_model, "ready", lambda: True)
+    monkeypatch.setattr(ask_plan, "ai_plan", lambda *a: dict(plan))
+    monkeypatch.setattr(ask_plan, "plan_layout", lambda *a: None)
+    monkeypatch.setattr(ask_engine, "run", lambda *a: [{"when": "2026-11-16", "label": "share", "pct": 53.8, "n": 92, "base": 171}])
+    found = ask_plan.answer("On 16 Nov, what share did not buy at T.J. Maxx?", Stub(), {7, 8}, quick=False)
+    assert "Asked of 171 of the 404 people surveyed (42%): a follow-up put to some respondents, not all adults." in found["notes"]
+    monkeypatch.setattr(ask_plan, "ai_plan", lambda *a: {**plan, "among": {"q": ["O1"], "key": "k", "is": ["Yes"]}})
+    assert not any(n.startswith("Asked of") for n in ask_plan.answer("On 16 Nov, what share did not buy at T.J. Maxx?", Stub(), {7, 8}, quick=False)["notes"])
+
+
 def test_the_source_history_reflects_only_visible_waves(index):
     found = assistant.answer("What share bought from Amazon in the latest wave?", index, {107}, key="CSI-US/tracker/XQ1")
     assert "asked in 1 wave" in found["source_line"]
@@ -1490,6 +1527,9 @@ def test_the_plan_filler_reads_groups_weeks_and_list_items():
     shares = {"op": "share", "ask": {"q": ["q1"], "is": ["Yes"]}, "waves": ["2026-11-02", "2026-11-09"]}
     assert ask_plan.needs_plan({**shares, "per": "pooled"}) and not ask_plan.needs_plan(shares)   # pooled weeks only the plan engine can add up (Y016)
     by_gender = {**shares, "by": {"groups": {"Male": {"q": "D1", "is": ["Male"]}, "Female": {"q": "D1", "is": ["Female"]}}}}
+    joins = ["Do Gen Z shop on Amazon more than boomers?", "Did more 18-34s than 55-and-overs buy online?", "Top 3 retailers among Gen Z"]
+    single = ["More optimistic about their finances than last month?", "Spend more on the holidays than last year?", "Top 3 nonfood retailers"]
+    assert all(ask_plan.MAY_JOIN.search(q) for q in joins) and not any(ask_plan.MAY_JOIN.search(q) for q in single)   # 7 of 24 real joins paid for nothing
     assert ask_plan.single_question(by_gender, "Bought online by gender") and not ask_plan.single_question({**by_gender, "per": "pooled"}, "Bought online by gender, pooled")
 
 

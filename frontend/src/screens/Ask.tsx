@@ -33,6 +33,8 @@ type Market = "US" | "CN" | "both";
 const MARKETS: [Market, string][] = [["US", "US"], ["CN", "China"], ["both", "Both"]];
 const savedMarket = (): Market => { try { const m = localStorage.getItem(MARKET); return m === "US" || m === "CN" ? m : "both"; } catch { return "both"; } };
 
+/** A suggestion's button text: its label (name, survey, last asked), else its wording cut to 90 letters. */
+const shorten = (s: { text: string; label?: string }) => s.label ?? (s.text.length > 90 ? s.text.slice(0, 89) + "…" : s.text);
 /** A sentence with its key figure (the first) in red and the other figures in bold, the way an analyst scans it. */
 const Lead = ({ text }: { text: string }) =>
   <>{text.split(FIGURE).map((part, i) => !(i % 2) ? <Fragment key={i}>{part}</Fragment>
@@ -153,6 +155,7 @@ function Reply({ question, answer, folded, onAsk, onMarket }: { question: string
   const layout = answer.layout ?? null;
   const chart = answer.chart;
   const source = answer.sources[0];
+  const alternative = answer.suggestions.find(s => s.alt);   // drawn only on an answer with figures
   const me = useMe().data;
   const isAdmin = !!me?.permissions?.includes("admin_pages");
   const canExport = allowed(me, "export");   // analysts have Ask without Export: the button gave them a silent 403 (29 Nov 2026)
@@ -232,6 +235,10 @@ function Reply({ question, answer, folded, onAsk, onMarket }: { question: string
           {(lineFoot || !!layout?.notes.length || !!answer.notes?.length) && <p className="small muted ask-foot">
             {[lineFoot, ...(layout?.notes ?? []), ...(layout ? [] : answer.notes ?? [])].filter(Boolean).join(" ")}</p>}
         </div>}
+        {/* the AI's second choice, just as likely (api/assistant.py marks it alt): it was only among the suggestions behind
+            "Pick a different survey question", which 39% of readings fill (Gemini's review, 30 Nov 2026) */}
+        {alternative && <p className="small">Also close: <button type="button" className="linklike" title={alternative.text}
+          onClick={() => onAsk(question, alternative.key)}>{shorten(alternative)}</button></p>}
         {source && <div className="ask-evidence">
           <p><span className="t-lbl">Question asked</span><q>{source.question}</q></p>
           {layout && <p><span className="t-lbl">Source</span>{layout.source}</p>}
@@ -239,7 +246,7 @@ function Reply({ question, answer, folded, onAsk, onMarket }: { question: string
           {answer.suggestions.length > 0 && <p className="small muted">Not what you meant? <button type="button" className="linklike" aria-expanded={others}
             onClick={() => showOthers(!others)}>Pick a different survey question</button></p>}
           {others && <div className="tagrow">{answer.suggestions.slice(0, 4).map(s => <button key={s.key} type="button" className="tag" title={s.text}
-            onClick={() => onAsk(question, s.key)}>{s.label ?? (s.text.length > 90 ? s.text.slice(0, 89) + "…" : s.text)}</button>)}</div>}
+            onClick={() => onAsk(question, s.key)}>{shorten(s)}</button>)}</div>}
           {isAdmin && answer.verify && answer.understood !== "verified" && <p className="small muted">
             {verified ? <span role="status">{verified}</span> : <button type="button" className="linklike" onClick={() => void saveVerified()}>Save as verified</button>}</p>}
         </div>}
@@ -247,7 +254,7 @@ function Reply({ question, answer, folded, onAsk, onMarket }: { question: string
     {answer.no_source && answer.suggestions.length > 0 && <div className="ask-more">
       <p className="small muted">{answer.mode === "choose" ? "Choose one" : "These are the closest questions we have"}</p>
       <div className="tagrow">{answer.suggestions.map(s => <button key={s.key} type="button" className="tag" title={s.text}
-        onClick={() => onAsk(question, s.key)}>{s.label ?? (s.text.length > 90 ? s.text.slice(0, 89) + "…" : s.text)}</button>)}</div>
+        onClick={() => onAsk(question, s.key)}>{shorten(s)}</button>)}</div>
     </div>}
     {!!answer.next?.length && <div className="ask-more">
       <h3 className="ask-dig">Dig deeper</h3>

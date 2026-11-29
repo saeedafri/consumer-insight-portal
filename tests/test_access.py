@@ -1061,3 +1061,14 @@ def test_a_question_waiting_on_openai_frees_its_slot_and_only_a_paid_call_spends
         return await asyncio.gather(api.ask_answer(who, "first"), api.ask_answer(who, "second"))
     assert [a["paid"] for a in asyncio.run(both())] == [True, False] and len(sent) == 1
     assert asyncio.run(api.ask_answer(who, "third"))["quick"]   # none left: the quick answer and its own cache, not one made without the AI for everyone
+
+    async def left_while_waiting():   # the browser goes while the question waits for a slot: its in-flight place comes back
+        held = asyncio.Semaphore(0)
+        monkeypatch.setattr(api, "ASK_SLOTS", held)
+        waiting = asyncio.create_task(api.ask_answer(who, "fourth"))
+        await asyncio.sleep(0.05)
+        waiting.cancel()
+        await asyncio.gather(waiting, return_exceptions=True)
+        return api.ASK_IN_FLIGHT._value
+    monkeypatch.setattr(api, "ASK_IN_FLIGHT", asyncio.Semaphore(20))
+    assert asyncio.run(left_while_waiting()) == 20

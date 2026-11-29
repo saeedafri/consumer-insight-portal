@@ -1,7 +1,8 @@
 # Ask's second held-out set: 30 analyst questions written on 22 Nov 2026 after step 6's fixes, which were found by reading
 # the first held-out set's misses (scripts/ask_heldout.yml is therefore no longer unseen). Scored once with
 # scripts/ask_hard.py --cases scripts/ask_heldout2.yml, never used to tune. Same format and calculator
-# (scripts/ask_hard_truth.py fills `expect`).
+# (scripts/ask_hard_truth.py fills `expect`). Y004, Y016, Y021 and Y030 name their weeks since 30 Nov 2026: they said
+# "latest" or "the last four surveys", written when 16 Nov was the newest survey, so their keys aged with each publish.
 - id: Y001
   source: heldout2
   parts:
@@ -90,7 +91,7 @@
   source: heldout2
   parts:
   - per-wave
-  question: Perplexity use in the last two weeks, each of the last four surveys
+  question: Perplexity use in the last two weeks, each survey from 26 Oct to 16 Nov
   plan:
     waves:
     - 2026-10-26
@@ -420,7 +421,7 @@
   source: heldout2
   parts:
   - pooled
-  question: Over the last four surveys pooled, what share bought groceries in a store?
+  question: Across every survey from 26 Oct to 16 Nov pooled, what share bought groceries in a store?
   plan:
     waves:
     - 2026-10-26
@@ -594,7 +595,7 @@
   source: heldout2
   parts:
   - top
-  question: Top 3 nonfood retailers in the latest survey
+  question: Top 3 nonfood retailers in the 16 Nov survey
   plan:
     waves:
     - 2026-11-16
@@ -856,7 +857,7 @@
   parts:
   - per-wave
   - any
-  question: Share who used any AI tool in the last two weeks, each of the last four surveys
+  question: Share who used any AI tool in the last two weeks, each survey from 26 Oct to 16 Nov
   plan:
     waves:
     - 2026-10-26

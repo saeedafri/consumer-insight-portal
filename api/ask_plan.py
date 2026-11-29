@@ -423,13 +423,18 @@ def plan_layout(plan: dict, rows: list[dict], shown: list[dict], subject: str, s
 # set's Y003, Y026 and Y017. When the AI is on and the page asks for its check, the AI writes the plan instead
 # (api/ask_model.py write_plan) over the same candidates; the fixed checks below run before any figure is shown, and the
 # patterns answer when the AI is off or fails twice.
-MAY_JOIN = re.compile(COMBINED.pattern + r"|\bthan\b|\band (?:over|older)\b|-and-overs?\b|\b(?:republicans?|democrats?)\b"
-                      r"|\btop \d+\b|\beach of the last\b|\b(?:not|never|without)\b|\bwho also\b|\bpooled\b|\bcombined\b", re.I)
+# "than last month" and an unfiltered "top 3" are one survey question: 7 of the real set's 24 joins paid for a plan the
+# single-question path then answered (Gemini's review, 30 Nov 2026)
+MAY_JOIN = re.compile(COMBINED.pattern + r"|\bthan\b(?!\s+(?:last\b|a year|prior|previous|before|earlier|usual|expected))"
+                      r"|\band (?:over|older)\b|-and-overs?\b|\b(?:republicans?|democrats?)\b"
+                      r"|\btop \d+\b(?=.*\b(?:among|of those|for people|who|by)\b)|\beach of the last\b|\b(?:not|never|without)\b"
+                      r"|\bwho also\b|\bpooled\b|\bcombined\b", re.I)
+AI_CANDIDATES = 14   # candidates the AI reads, best rank first (the needed question was in a part's top 10 for 124 of 126;
+# 10 candidates with 15 answers each lost 3 of held-out-2's 18 right answers, slice test of 30 Nov 2026)
 NOT_WORDS = re.compile(r"\b(?:not|never|without|didn'?t|don'?t|haven'?t|other than)\b", re.I)
 # words that let a not stand where the question has no not: "everyone else", "other AI users", "non-buyers", "except"
 OTHERS = re.compile(r"\b(?:else|others?|rest|non-?\w+|except|excluding|aside from)\b", re.I)
 DEMOGRAPHICS = ("D1", "D2", "D3", "D4", "D5", "D6", "D7")   # gender, age, relationship, ethnicity, income, area, politics
-AI_CANDIDATES = 14   # candidates the AI reads, best rank first (the needed question was in a part's top 10 for 124 of 126)
 
 
 def ai_plan(question: str, index: Index, visible: set[int], ids: dict[str, int], published) -> dict | None:
@@ -590,7 +595,7 @@ def result_problems(plan: dict, rows: list[dict]) -> list[str]:
 def answer(question: str, index: Index, visible: set[int], weighted: bool = False, quick: bool = True) -> dict | None:
     """Ask's answer to a combined question from its plan and the plan engine's figures, or None to answer it as before.
     quick=False (the page's check) lets the AI write the plan when it is on (ai_plan), the patterns (fill) otherwise."""
-    from api import ask_engine, ask_figures as figures, ask_model, assistant
+    from api import ask_engine, ask_figures as figures, ask_layout, ask_model, assistant
     by_ai = not quick and ask_model.ready() and bool(MAY_JOIN.search(question))
     if not COMBINED.search(question) and not by_ai:
         return None
@@ -680,7 +685,14 @@ def answer(question: str, index: Index, visible: set[int], weighted: bool = Fals
     read_as += [{"label": "Steps", "value": " → ".join(described(c, index) for c in plan["steps"])}] if plan.get("steps") else []
     read_as += [{"label": "Weeks", "value": ", ".join(figures.label_date(w) for w in plan["waves"]) + (" pooled" if plan.get("per") == "pooled" else "")}]
     notes = ["Worked out from each week's respondents: every figure is a share of those asked the question, in the group named."]
+    latest = shown[-1]
+    # one week's share of everyone, no group: a funnel's later steps, groups and pooled weeks (some may not ask it) are smaller by design
+    alone = op == "share" and latest["when"] != "pooled" and not plan.get("among") and not plan.get("by")
+    screened = ask_layout.screened_note(latest["base"], int(index.waves.get(ids.get(latest["when"]), {}).get("qualified_n") or 0)) if alone else ""
+    notes += [screened] if screened else []
     layout = plan_layout(plan, rows, shown, subject, say, index, published, ids)
+    if layout and screened:
+        layout["notes"].insert(0, screened)
     return {"answer": headline, "headline": headline, "mode": "figures", "no_source": False, "chart": chart, "layout": layout,
             "table": {"head": head, "rows": table_rows, "bases": [b[-1] or 0 for b in bases], "cell_bases": bases},
             "sources": sources, "suggestions": [], "notes": notes, "understood": "ai plan" if plan.get("planned_by") else "plan",

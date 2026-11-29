@@ -14,6 +14,12 @@ const RELEASES: { date: string; entries: Entry[] }[] = [{
       body: "A question over several weeks pooled together, such as “Over the last four surveys pooled, what share bought groceries in a store?”, is now answered from its plan across those weeks. Before, the plan was set aside and the answer covered every survey since 2019." },
     { title: "Ask CIP keeps the AI's readings after each weekly publish",
       body: "The AI's saved readings and plans are now kept by the question and the survey questions it read, not by how many waves each survey question has. Each weekly publish adds a wave, so before, the AI was paid to read every question again after it." },
+    { title: "Ask CIP shows the other close survey question",
+      body: "When the AI finds a second survey question just as likely as the one it answered from, Ask now shows it right under the answer as “Also close”, one click away. Before, it was only among the questions behind “Pick a different survey question”." },
+    { title: "Ask CIP says when a figure comes from a follow-up question",
+      body: "When a figure's base is a follow-up put to only some of the people surveyed, a note under the answer now says how many of them that is, such as “Asked of 79 of the 402 people surveyed (20%): a follow-up put to some respondents, not all adults.” Before, the answer said only “of those asked”." },
+    { title: "Ask CIP answers “than last month” questions without an AI plan",
+      body: "Questions such as “more optimistic than last month?” or “Top 3 nonfood retailers” no longer send the AI a request to plan a combined question: they are about one survey question, which Ask answered anyway. The same answers come back sooner, at no AI cost. A question that leaves the page while waiting no longer keeps its place in Ask's queue." },
   ],
 }, {
   date: "29 November 2026",
