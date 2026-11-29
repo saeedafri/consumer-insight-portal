@@ -300,6 +300,18 @@ def test_the_openai_key_is_found_whatever_case_its_setting_is_typed_in(monkeypat
     assert ask_model.key_name() == "open_api_key" and ask_model.key() == "sk-test"
 
 
+def test_a_temporary_key_in_code_wins_over_every_environment_key(monkeypatch):
+    """api/ask_model.py TEMPORARY_KEY (staging test, 29 Nov 2026): set, it is the key whatever the environment holds, and the
+    health report names where it came from, never its value; empty, the environment's key is read as before."""
+    from api import ask_model
+    monkeypatch.setenv("OPENAPI_KEY", "sk-old-no-credit")
+    monkeypatch.setattr(ask_model, "TEMPORARY_KEY", "sk-temporary")
+    assert ask_model.key() == "sk-temporary" and ask_model.key_name() == "TEMPORARY_KEY (api/ask_model.py)"
+    assert not ask_model.nvidia() and not ask_model.gemini()
+    monkeypatch.setattr(ask_model, "TEMPORARY_KEY", "")
+    assert ask_model.key() == "sk-old-no-credit"
+
+
 def test_a_refused_key_sends_no_call_for_a_while_and_health_says_why(tmp_path, monkeypatch):
     """OpenAI's 429 (no credit, staging 15 Nov 2026) turns the AI off for PAUSE_SECONDS: no unsure question waits on it."""
     import urllib.error

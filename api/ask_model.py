@@ -21,7 +21,7 @@ retrieved, the answers to focus on, the kind of answer, the grain and the cut. D
 Cost guard: the search and the reader cost nothing (local). api/assistant.py asks the AI only when the reader is unsure
 (its calibration.json "sure"), and the Ask page only after showing the quick answer (the check); every reading is kept in
 logs/ask-readings.json, so a question is never paid for twice; every call's price is added to logs/ask-spend.json for
-the month, and past CIP_ASK_BUDGET_USD (default $0.50) the
+the month, and past CIP_ASK_BUDGET_USD (default $3, temporarily; was $0.50) the
 model is not called until the next month and the rules answer alone. Key: OPENAPI_KEY (or OPENAI_API_KEY), else NVIDIA's (NVIDIA_API_KEY, NVIDIA_URL); without either,
 or on any error or a reply over CALL_SECONDS, the caller falls back to the rules; when OpenAI refuses the key (no credit,
 too many calls, a wrong key) none is sent for PAUSE_SECONDS and the admin health report says why. Repeated questions
@@ -102,6 +102,10 @@ KEY_NAMES = ("OPENAPI_KEY", "OPENAI_API_KEY", "OPEN_API_KEY", "OPENAI_KEY")   # 
 # with no OpenAI key, NVIDIA's API (OpenAI's request format) under the key the user keeps in .env, never in code
 NVIDIA_NAMES = ("NVIDIA_API_KEY", "NVIDIA-API", "NVIDIA_KEY")
 GEMINI_NAMES = ("GEMINI_API_KEY", "GOOGLE_API_KEY")   # Google AI Studio's key, chosen by CIP_ASK_PROVIDER=gemini
+# TEMPORARY, staging test only (the user, 29 Nov 2026: IT cannot set the Azure app settings now). An OpenAI key pasted between
+# the quotes wins over every environment variable, staging's old OPENAPI_KEY included. Remove it, and revoke the key at
+# platform.openai.com, once IT sets OPENAPI_KEY: a key in code stays in the repository's history after it is deleted.
+TEMPORARY_KEY = ""
 
 
 def key_name() -> str | None:
@@ -110,6 +114,8 @@ def key_name() -> str | None:
     # NVIDIA's only when chosen (CIP_ASK_PROVIDER=nvidia): its best model on the user's key took the golden set from 158 to
     # 145 of 161 and the fresh set from 48 to 46 against no AI at all (21 Nov 2026), so it is never on by itself
     # Gemini's, when chosen, goes before OpenAI's: choosing it is choosing it over a paid key
+    if TEMPORARY_KEY.strip():
+        return "TEMPORARY_KEY (api/ask_model.py)"
     provider = os.environ.get("CIP_ASK_PROVIDER", "").lower()
     names = (GEMINI_NAMES if provider == "gemini" else ()) + KEY_NAMES + (NVIDIA_NAMES if provider == "nvidia" else ())
     return next((n for wanted in names for n in os.environ if n.upper() == wanted and os.environ[n].strip()), None)
@@ -127,7 +133,7 @@ def gemini() -> bool:
 
 def key() -> str:
     name = key_name()
-    return os.environ[name].strip() if name else ""
+    return TEMPORARY_KEY.strip() if name and name.startswith("TEMPORARY_KEY") else os.environ[name].strip() if name else ""
 
 
 def status() -> dict:
@@ -151,7 +157,8 @@ def model() -> str:
 
 
 def budget() -> float:
-    return float(os.environ.get("CIP_ASK_BUDGET_USD", "0.5"))
+    # TEMPORARY default $3 (was $0.50) for the staging test, as the app setting cannot be set now (29 Nov 2026)
+    return float(os.environ.get("CIP_ASK_BUDGET_USD", "3"))
 
 
 def spent() -> dict:
