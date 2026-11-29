@@ -31,6 +31,8 @@ const withPeriod = (question: string, words: string) => `${question.replace(PERI
 const MARKET = "cip_ask_market";   // this viewer's market, kept in their browser
 type Market = "US" | "CN" | "both";
 const MARKETS: [Market, string][] = [["US", "US"], ["CN", "China"], ["both", "Both"]];
+// the AI check's longest wait (api/ask_model.py CALL_SECONDS is 10 s a reading; a plan may retry once): after it, the quick answer
+const CHECK_WAIT_MS = 15_000;
 const savedMarket = (): Market => { try { const m = localStorage.getItem(MARKET); return m === "US" || m === "CN" ? m : "both"; } catch { return "both"; } };
 
 /** A sentence with its key figure (the first) in red and the other figures in bold, the way an analyst scans it. */
@@ -147,8 +149,8 @@ function Figures({ table }: { table: NonNullable<Answer["table"]> }) {
   </table>;
 }
 
-function Reply({ question, answer, checking, folded, onAsk, onMarket }: { question: string; answer: Answer; checking: boolean; folded: boolean;
-                                                             onAsk: (q: string, key?: string) => void; onMarket: (m: Market) => void }) {
+function Reply({ question, answer, checking, quickOnly, folded, onAsk, onMarket }: { question: string; answer: Answer; checking: boolean;
+                quickOnly: boolean; folded: boolean; onAsk: (q: string, key?: string) => void; onMarket: (m: Market) => void }) {
   useTheme();
   const [opened, open] = useState(false);
   const layout = answer.layout ?? null;
@@ -164,6 +166,9 @@ function Reply({ question, answer, checking, folded, onAsk, onMarket }: { questi
     catch (e) { setVerified(e instanceof Error ? e.message : String(e)); }
   };
   const bubble = <p className="ask-bubble">{answer.asked_as ?? question}</p>;
+  // (after every hook) one answer only: while the AI checks the survey match, no quick answer that may then change (P4 of
+  // docs/research/ask-cip-rebuild-2026-11-27/07-ai-roadmap-architecture.md; a swapped answer read as a glitch)
+  if (checking) return <>{bubble}<div className="ask-past"><p className="small muted" role="status">Checking survey questions…</p></div></>;
   if (folded && !opened) {   // (after every hook) an earlier answer in the conversation: its first sentence, opened on request
     const lead = answer.layout?.lead || answer.headline || answer.answer || "";
     return <>{bubble}<div className="ask-past">
@@ -195,7 +200,7 @@ function Reply({ question, answer, checking, folded, onAsk, onMarket }: { questi
     <div className="ask-head">
       <p className="ask-by"><span className="ask-mark" aria-hidden="true"><MessageSquare size={14} strokeWidth={2.2} /></span>
         <b>Ask CIP</b>{layout && <span className="muted">{layout.survey}</span>}</p>
-      {!answer.no_source && !checking && <div className="ask-tools">
+      {!answer.no_source && <div className="ask-tools">
         <button type="button" className="btn" onClick={e => void copyText(e.currentTarget, answerText(question, answer))}><Copy size={14} aria-hidden="true" />Copy</button>
         {canExport && (layout || table) && <button type="button" className="btn" onClick={() => void exportFigures()}><Download size={14} aria-hidden="true" />Export</button>}
       </div>}
@@ -209,7 +214,7 @@ function Reply({ question, answer, checking, folded, onAsk, onMarket }: { questi
           <button key={m.market} type="button" onClick={() => onMarket(m.market)}>{m.label}</button>)}</div>}</>
       : <>
         <p className="ask-headline"><Lead text={layout?.lead || answer.headline || answer.takeaway || answer.answer.split("\n")[1] || ""} /></p>
-        {checking && <p className="small muted">Checking the survey match…</p>}
+        {quickOnly && <p className="small muted">Quick answer: the check of the survey match did not finish.</p>}
         {!!answer.read_as?.length && <div className="ask-more"><p className="small muted">Read as</p>
           <div className="tagrow">{answer.read_as.map(r => <span key={r.label} className="tag" title={r.value}>{r.label}: {r.value.length > 70 ? r.value.slice(0, 69) + "…" : r.value}</span>)}</div></div>}
         {layout
@@ -242,7 +247,7 @@ function Reply({ question, answer, checking, folded, onAsk, onMarket }: { questi
             onClick={() => showOthers(!others)}>Pick a different survey question</button></p>}
           {others && <div className="tagrow">{answer.suggestions.slice(0, 4).map(s => <button key={s.key} type="button" className="tag" title={s.text}
             onClick={() => onAsk(question, s.key)}>{s.label ?? (s.text.length > 90 ? s.text.slice(0, 89) + "…" : s.text)}</button>)}</div>}
-          {isAdmin && answer.verify && !checking && answer.understood !== "verified" && <p className="small muted">
+          {isAdmin && answer.verify && answer.understood !== "verified" && <p className="small muted">
             {verified ? <span role="status">{verified}</span> : <button type="button" className="linklike" onClick={() => void saveVerified()}>Save as verified</button>}</p>}
         </div>}
       </>}
@@ -263,7 +268,7 @@ function Reply({ question, answer, checking, folded, onAsk, onMarket }: { questi
 export default function Ask() {
   const [params, setParams] = useSearchParams();
   const [text, setText] = useState(params.get("q") ?? "");
-  const [replies, setReplies] = useState<{ id: number; question: string; answer: Answer; checking: boolean }[]>([]);   // this visit's conversation, oldest first
+  const [replies, setReplies] = useState<{ id: number; question: string; answer: Answer; checking: boolean; quickOnly?: boolean }[]>([]);   // this visit's conversation, oldest first
   const [historyOpen, showHistory] = useState(false);
   const [historyAll, showAllHistory] = useState(false);   // History lists the 4 newest, then every one on request (01 4.5)
   const historyButton = useRef<HTMLButtonElement>(null);
@@ -332,14 +337,17 @@ export default function Ask() {
           behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start",
         });
       });
-      if (answer.check) {
+      if (answer.check) {   // the AI's reading of a single question ("model") or its plan for a joined one ("ai plan")
+        let settled = false;
         const settle = (checked: Answer | null) => {
-          if (signal.aborted) return;
+          if (signal.aborted || settled) return;
+          settled = true;
           setReplies(replies => replies.map(reply => reply.id !== id ? reply : {
-            ...reply, checking: false,
-            answer: checked?.understood === "model" ? checked : reply.answer,
+            ...reply, checking: false, quickOnly: !checked,
+            answer: checked && ["model", "ai plan"].includes(checked.understood ?? "") ? checked : reply.answer,
           }));
         };
+        setTimeout(() => settle(null), CHECK_WAIT_MS);
         void send<Answer>("POST", "/api/v1/ask", { ...body, check: true }, signal).then(settle, () => settle(null));
       }
     } catch (e) {
@@ -389,7 +397,7 @@ export default function Ask() {
         {EXAMPLES.map(q => <button key={q} type="button" className="tag" onClick={() => void ask(q)}>{q}</button>)}
       </div>}
       {replies.map((r, i) => <div key={r.id} className="ask-turn" ref={i === replies.length - 1 ? newest : undefined}>
-        <Reply question={r.question} answer={r.answer} checking={r.checking} folded={i < replies.length - 1}
+        <Reply question={r.question} answer={r.answer} checking={r.checking} quickOnly={!!r.quickOnly} folded={i < replies.length - 1}
                onAsk={(q, key) => void ask(q, key)} onMarket={m => { setThreadMarket(m); void ask(r.question, undefined, m); }} /></div>)}
       {busy && <p className="small muted" role="status">Finding the answer…</p>}
     </div>

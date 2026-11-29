@@ -1017,3 +1017,15 @@ def test_a_test_or_stub_study_is_not_listed_but_a_weekly_wave_in_field_is():
     wave = lambda study, n: describe({"survey_id": 1, "survey_family": "X", "study_type": study, "qualified_n": n})   # noqa: E731
     assert not wave("adhoc", 2)["listed"] and not wave("annual", 35)["listed"]
     assert wave("annual", 2042)["listed"] and wave("adhoc", 100)["listed"] and wave("tracker", 3)["listed"]
+
+
+def test_the_ai_allowance_runs_out_for_the_day_and_never_for_the_super_admin(portal, monkeypatch):
+    """shared/core/access.py spend_today: daily_limits.ask_ai readings a person a day (api/main.py ask_answer then answers
+    with Ask's own rules); a new day starts again; the super admin is never limited."""
+    monkeypatch.setattr(access, "TODAY", {})
+    monkeypatch.setitem(RULES, "daily_limits", {"ask_ai": 2})
+    assert [access.spend_today("analyst@coresight.com", "ask_ai") for _ in range(3)] == [True, True, False]
+    access.TODAY[("analyst@coresight.com", "ask_ai")] = ("2026-01-01", 2)   # yesterday's count
+    assert access.spend_today("analyst@coresight.com", "ask_ai")
+    monkeypatch.setitem(RULES["people"], "super_admin", ["owner@coresight.com"])
+    assert all(access.spend_today("owner@coresight.com", "ask_ai") for _ in range(5))

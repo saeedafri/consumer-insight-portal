@@ -290,3 +290,38 @@ data, and a local run of the bge-small search model. No network calls, no spend.
 Sources for the subscription check: [OpenAI, API credits for ChatGPT subscribers](https://developers.openai.com/api/docs/guides/chatgpt-api-credits);
 [Google, developer tools for AI Pro and Ultra](https://blog.google/innovation-and-ai/technology/developers-tools/gdp-premium-ai-pro-ultra/);
 [Google, claim Cloud credits in AI Studio](https://blog.google/innovation-and-ai/technology/developers-tools/google-cloud-credits-gdp-ai-studio/).
+
+---
+
+## 11. Results so far (29 Nov 2026, P0-P2 done, $0.27 of the $1.90 cap spent)
+
+**Model choice.** One-question probes, about $0.0005 in all:
+- gpt-5-nano at minimal reasoning misread a plain Costco grocery question twice (no pick, a region split).
+- gpt-5-nano at low reasoning picked the right question, missed "Costco", and took 5.2 s.
+- gpt-4.1-nano is not available on this key.
+- gpt-4o-mini was fully right in 1.0 s for $0.0001.
+
+P2 therefore ran gpt-4o-mini, the model Ask's instructions were tuned on. (Totals corrected on 29 Nov: first written 100 too low, as 598 and 604; the differences were right. These P2 runs also sent Ask's own sub-questions to the AI, a harness bug; the final, corrected comparison is in `08-progress-report-p0-p3-2026-11-29.md`.)
+
+All 868 questions, against the reader alone with the P1 code (AI off: 698). Each route's change is shown as fixed / broken:
+
+| Route | golden | fresh | researched | real | dev | no-answer | hard | held-out-1 | held-out-2 | Total | Fixed / broken |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| AI off (P1 code) | 159 | 46 | 45 | 191 | 99 | 56 | 70 | 18 | 14 | 698 | — |
+| AI reads every question + guard | 153 | 45 | 44 | 199 | 102 | 53 | 69 | 18 | 14 | 697 | 37 / 38 |
+| **AI on unsure questions + guard** | 155 | 46 | 45 | **201** | 101 | 53 | 71 | 18 | 14 | **704** | 33 / 27 (p 0.52) |
+
+**What the measurements show:**
+- Reading single questions with gpt-4o-mini helps real staff questions (+16 / −6). It fixes the reader errors the review
+  found: "eating out less", financial optimism, TikTok Shop, and which categories people cut back on.
+- Overall the gain is not statistically significant.
+- Reading every question is no better than reading only the unsure ones, and adds ~2 s per new question.
+- The guard, a new rule: when the reader finds no survey that asks a question and the AI picks one that lacks a word of
+  it, the reader's answer stands. It cut the no-survey losses from 6 to 3.
+- The held-out sets did not move. Their compound questions ("among", "not", groups) never reach this reading, so P3 is
+  where the largest remaining failures are.
+- Answer keys disagree between sets for some questions, so swings of 1-2 points mean little.
+
+**Cost measured:** ~$0.0003 per AI reading. Reading only unsure questions costs about $0.12 per 1,000 new questions.
+
+**Code default now:** the AI reads only unsure questions (`CIP_ASK_AI_EVERY` off), with gpt-4o-mini and the guard on.

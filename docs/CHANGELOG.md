@@ -6,6 +6,18 @@ The API and the MCP connector are documented in [API.md](API.md).
 
 ## 29 November 2026
 
+### Ask CIP shows one answer after checking the survey match
+
+When Ask CIP checks a question with the AI, the page now shows “Checking survey questions…” and then one answer, instead of showing a quick answer that could change a second later. An answer the AI wrote as a plan, for a question that joins things, is now shown too; before, the page kept the quick answer. If the check takes longer than 15 seconds, the quick answer is shown with a note saying so. Each person's AI readings are limited to 200 a day; after that, Ask answers with its own rules.
+
+### Ask CIP can have the AI read questions that join things
+
+When the AI check is on, a question that joins survey questions, groups or weeks (“Among Walmart food shoppers, what share did NOT also buy food at Target?”, “18-34s vs 55-and-overs”, “strong Republicans vs strong Democrats”) is now read by the AI into a plan that Ask runs over each week's respondents. Ask checks the plan before showing anything: every question and answer must exist, a “not” in the question must be in the plan, and a result of 100% or 0% for everyone counts as a misreading. When the AI is off, or its plan fails twice, Ask uses its own rules as before. A plain comparison of two answers (“Walmart vs Target nonfood shoppers”) or a split by gender, generation, income or region keeps Ask's usual answer, and a plan that adds a “not” the question never said is rejected. The AI never sees respondent data and never writes a figure. “Top 3 nonfood retailers in the latest survey” is now answered from the weekly question, not a 2022 study of the same name.
+
+### Ask CIP reuses a saved answer only for the same question
+
+Ask CIP answers a question it has answered before at once, without asking the AI again. It also did this for any question close in meaning that named the same things, which could give the wrong answer: “What share have a personal Amazon Prime membership?” (53.0% on 12 Oct 2026) could take the answer saved for any Prime membership (68.3%). Now only the same question, capitals, spacing and the question mark aside, reuses a saved answer. When the AI reads a question, it now sees each candidate survey question's whole wording and up to 25 of its answers; the wording was cut at 90 letters, often before the question itself began. When Ask's own reader finds no survey that asks a question and the AI picks one that lacks a word of it, Ask now says no survey asks it: “How many people have health insurance?” and “How much do people spend on rent each month?” were answered from nearby questions.
+
 ### Ask CIP opens in Home's red box
 
 Ask CIP's heading, “What would you like to understand?”, now sits in the same red box as Home's question box, with the Market buttons (US, China, Both), History and New question inside it on the right. The word Market now lines up with the middle of its buttons; it sat lower than them. Home no longer ends with the “Latest wave” chip: This week at a glance already names the week and its respondents.

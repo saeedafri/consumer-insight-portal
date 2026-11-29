@@ -47,7 +47,10 @@ log = logging.getLogger("cip.assistant")
 # that reach this step (52%), and 98.5% of those agree with Qwen3-32B; on 900 held-out practice questions 51% at 90%
 # (scripts/ask_v6.py, 14 Nov 2026). The reader's own scale, so it is read from its calibration.json
 READER_SURE = float(ask_model.read_calibration(ask_model.READER_DIR).get("sure", 2.0))
-LEARNED_KEPT = 5000                  # questions the AI settled, kept to answer close ones at once (learn)
+LEARNED_KEPT = 5000                  # questions the AI settled, kept to answer the same question again at once (learn)
+# CIP_ASK_AI_EVERY=1: the AI reads every new question, not only those the reader is unsure of (the Ask CIP AI plan,
+# docs/research/ask-cip-rebuild-2026-11-27/07-ai-roadmap-architecture.md; the reader caused 35 of the real set's 44 misses)
+AI_EVERY = os.environ.get("CIP_ASK_AI_EVERY") == "1"
 LEARN_LOCK = threading.Lock()
 KEEP_ANSWERS = 500                   # answers kept in memory, newest used last out
 TOP, SERIES = 5, 5                   # answers listed for "top", lines on a trend chart
@@ -778,9 +781,14 @@ def save_verified(entry: dict, index: Index) -> dict:
     return {"saved": keep, "verified": len(index.verified)}
 
 
+def normalised(text: str) -> str:
+    """A question as saved plans are matched: lower case, single spaces, no end punctuation."""
+    return re.sub(r"[\s?.!]+$", "", " ".join(str(text).lower().split()))
+
+
 def learn(reading: dict, index: Index) -> None:
     """Keeps the AI check's reading of a question (logs/ask-learned.json, on /home so a deploy keeps it, newest LEARNED_KEPT)
-    and loads it at once: the same or a close question (Index.verified_for) is then answered from it with no AI call. The
+    and loads it at once: the same question (Index.verified_for, matched exactly in answer) is then answered from it with no AI call. The
     small model learns from the large one as it is used ("Cache & Distil", ACL 2024); the file is also training data."""
     keep = {k: reading[k] for k in ("question", "key", "code", "family", "focus", "kind", "cut", "period") if k in reading}
     keep["model"] = ask_model.model()   # reused only while this model is the AI (Index.load_verified)
@@ -1231,7 +1239,7 @@ def among_condition(question: str, index: Index, visible: set[int]) -> dict | No
     if found.get("mode") != "figures" or not found.get("sources"):
         return None
     key = found["sources"][0]["key"]
-    labels = [part for name in found["verify"]["focus"]
+    labels = [part for name in (found.get("verify") or {}).get("focus", [])   # a plan's answer has no verify (29 Nov 2026)
               for part in (re.search(r"\((.+)\)$", name)[1].split(" + ") if re.search(r"\((.+ \+ .+)\)$", name) else [name])]
     if not labels:   # "GLP-1 users" on a yes/no question: those who said Yes; "recent AI users" on a list of AI tools
         latest = ask_figures.compute(index.counts(key), {"kind": "share", "when": [{"latest": 1}], "grain": None, "cuts": {}}, visible)
@@ -1487,7 +1495,7 @@ def answer(question: str, index: Index, visible: set[int], quick: bool = False, 
     # a question joining survey questions, groups, weeks or a test: its plan, run on each week's respondents
     # (api/ask_plan.py, api/ask_engine.py); its parts are answered here as before (combined=False), and a question the
     # plan cannot place goes on below. Held-out questions right 20 of 29 this way, 14 before (22 Nov 2026)
-    if combined and key is None and (planned := ask_plan.answer(question, index, visible, weighted)):
+    if combined and key is None and (planned := ask_plan.answer(question, index, visible, weighted, quick)):
         return planned
     condition = among_condition(question, index, visible) if key is None else None
     # "how has spending on apparel changed" among GLP-1 users is GP9 with its group as context, not the general apparel
@@ -1596,8 +1604,9 @@ def answer(question: str, index: Index, visible: set[int], quick: bool = False, 
     if named and best_of_pairs(index.docs[named]):   # never answered from (AT3 "Holiday shopping concerns" led with 50.0% "This one")
         named, sure = None, False
     # an analyst name that belongs to a study asked years ago, for "this week" or "right now": the search instead ("Top 5
-    # nonfood retailers this week" took a 2022 one-off of that name over the weekly Q5, 22 Nov 2026)
-    if named and re.search(r"\b(this week|this month|right now|currently|these days|today)\b", plan["question"]) and \
+    # nonfood retailers this week" took a 2022 one-off of that name over the weekly Q5, 22 Nov 2026; "in the latest survey"
+    # did the same, held-out-2 Y021, found in Gemini's review 29 Nov 2026)
+    if named and re.search(r"\b(this week|this month|right now|currently|these days|today|latest|most recent|newest)\b", plan["question"]) and \
             index.docs[named]["last"] < str(date.fromisoformat(index.newest) - timedelta(days=CURRENT_DAYS)):
         named, sure = None, False
     if selected is not None:
@@ -1622,8 +1631,12 @@ def answer(question: str, index: Index, visible: set[int], quick: bool = False, 
     # local, ~3 ms each; one when the subject is the whole question (it was embedded twice, review of 15 Nov 2026)
     made = ask_model.embed(list(dict.fromkeys([ask_model.as_query(subject), ask_model.as_query(question)]))) if selected is None and (unsure or named) else None
     asked = made[0] if made is not None else None
+    # only the same question (or the same subject) reuses a verified or learned plan: questions 0.92-0.996 close in meaning
+    # with the same names have other answers ("Walmart shoppers who bought at Target" and the reverse; "a personal Prime
+    # membership" 53.0% vs any 68.3%; measured with bge-small in Gemini's review, 29 Nov 2026)
+    same = {normalised(question), normalised(subject)}
     found = [v for v in (index.verified_for(asked), index.verified_for(made[-1] if made is not None else None)) if v
-             and not (named and v.get("learned"))]   # an AI's earlier pick never overrules a stored name
+             and normalised(v["question"]) in same and not (named and v.get("learned"))]   # an AI's earlier pick never overrules a stored name
     verified = max(found, key=lambda v: v["near"]) if found else None   # the closer of subject and whole question
     # (a short question matches by its subject: "Top holiday retailers"; a repeat matches as a whole)
     if verified and visible.isdisjoint(index.docs[verified["key"]]["surveys"]):
@@ -1684,9 +1697,9 @@ def answer(question: str, index: Index, visible: set[int], quick: bool = False, 
     # reader is unsure (or absent) and a key is set; rules keep any dates the question names
     reader_pick = ask_model.read_pick(ask_reader.by_cut(question), listed) if listed else None
     reader_sure = reader_pick is not None and reader_pick[1] >= READER_SURE
-    if learned and reader_sure:   # the AI's earlier pick only where the AI would be asked: staging reused gpt-4o-mini's pick
+    if learned and reader_sure and not AI_EVERY:   # the AI's earlier pick only where the AI would be asked: staging reused gpt-4o-mini's pick
         verified = None           # for "Do GLP-1 users eat less?" on "Which foods…", over a reader sure at a lead of 7 (14 Nov 2026)
-    if listed and not quick and not reader_sure and not verified:
+    if listed and not quick and (AI_EVERY or not reader_sure) and not verified:
         reading = ask_model.plan(question, listed)
         # a reader's pick that uses every word of the subject stands over the AI's "none of these" or a pick missing one:
         # Gemini Flash-Lite refused "tariffs" and "Valentine's Day spending", and took noticed price changes for "the pace
@@ -1694,6 +1707,11 @@ def answer(question: str, index: Index, visible: set[int], quick: bool = False, 
         if reading and reader_pick and reader_pick[0] is not None and not lacking(plan, candidates[reader_pick[0]]["key"], index)[0] \
                 and (reading["pick"] is None or lacking(plan, candidates[reading["pick"]]["key"], index)[0]):
             reading = None
+    # and the reader's "none of these" stands over an AI pick lacking a subject word: asked every question, gpt-4o-mini
+    # answered "How many people have health insurance?", rent, Venmo and three more no survey asks from nearby questions (29 Nov 2026)
+    if reading and reading["pick"] is not None and reader_pick and reader_pick[0] is None \
+            and lacking(plan, candidates[reading["pick"]]["key"], index)[0]:
+        reading = {**reading, "pick": None}
     by_reader = reading is None and reader_pick is not None
     if by_reader:   # its pick only: the rules read the kind, period and group, as the reading's defaults say
         reading = {"pick": reader_pick[0], "alt": None, "focus": [], "kind": "share", "grain": "auto", "cut": "none", "period": "all"}
@@ -2123,6 +2141,8 @@ def ask(question: str, index: Index, visible: set[int], scope: str, quick: bool 
     vectors_ready = index.vectors is not None or getattr(index, "settled", True)
     named = named_country(question)
     found = answer(question, index, visible, quick, key, weighted, market=None if market == "both" else market)
+    if quick and not found.get("check") and ask_model.ready() and ask_plan.MAY_JOIN.search(question):
+        found = {**found, "check": True}   # a question joining things: the page asks the AI to write its plan (ask_plan.ai_plan)
     if found.get("mode") == "figures" and found.get("sources") and market is not None:   # the page: Same in China, and a related question
         chips = list(found.get("next", []))
         if (twin := twin_of(found["sources"][0]["key"], index, visible)) and twin in index.docs:

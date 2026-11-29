@@ -773,6 +773,8 @@ async def ask_answer(who: dict, question: str, quick: bool = False, check: bool 
     # shared by everyone, in a few hours (security review, 15 Nov 2026)
     if not access.spend(who["email"], "ask_check" if check else "ask"):
         raise HTTPException(429, "Too many questions: wait a minute", headers={"Retry-After": "60"})
+    if not quick and not access.spend_today(who["email"], "ask_ai"):   # the day's AI allowance used: Ask's own rules answer
+        quick = True
     try:
         await asyncio.wait_for(ASK_SLOTS.acquire(), ASK_WAIT)
     except asyncio.TimeoutError:

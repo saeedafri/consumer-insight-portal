@@ -467,6 +467,33 @@ def test_a_question_the_ai_settled_is_answered_at_once_next_time_with_no_ai(inde
     assert not any(v.get("learned") for v in index.verified)   # a learned entry without its key is never guessed from its code
 
 
+def test_the_readers_none_stands_over_an_ai_pick_missing_a_subject_word(index, monkeypatch):
+    """gpt-4o-mini answered "How many people have health insurance?", rent and Venmo from nearby questions where the reader
+    said none of these (29 Nov 2026): such a pick lacking a subject word is refused; one using every word stands."""
+    if index.vectors is None:
+        pytest.skip("search model not downloaded (deploy/ask-model-download.py)")
+    monkeypatch.setattr(assistant.ask_model, "ready", lambda: True)
+    monkeypatch.setattr(assistant.ask_model, "read_pick", lambda q, c: (None, 0.5))
+    monkeypatch.setattr(assistant.ask_model, "plan", lambda q, c: {
+        "pick": next(i for i, x in enumerate(c) if "retailers" in x["text"]), "alt": None, "focus": [], "kind": "share",
+        "grain": "auto", "cut": "none", "period": "latest"})
+    assert assistant.answer("What share bought from Amazon using bitcoin in the latest wave?", index, EVERYONE)["mode"] != "figures"
+    found = assistant.answer("What share bought from Amazon in the latest wave?", index, EVERYONE)
+    assert found["mode"] == "figures" and found["sources"][0]["qcode"] == "XQ1"
+
+
+def test_a_question_joining_things_asks_the_page_for_the_ai_check(index, monkeypatch):
+    """api/assistant.py ask: a quick answer to a question that joins things (ask_plan.MAY_JOIN) says check when the AI is on,
+    so the page asks it to write the plan; with the AI off it never does. The status counts the AI's calls."""
+    monkeypatch.setattr(assistant, "ANSWERS", type(assistant.ANSWERS)())
+    monkeypatch.setattr(assistant.ask_model, "ready", lambda: True)
+    joined = assistant.ask("Among Walmart shoppers, what share did NOT buy from Amazon?", index, EVERYONE, "all", quick=True)
+    assert joined["check"]
+    monkeypatch.setattr(assistant.ask_model, "ready", lambda: False)
+    assert not assistant.ask("Among Target shoppers, what share did NOT buy from Amazon?", index, EVERYONE, "all", quick=True).get("check")
+    assert "calls_since_start" in assistant.ask_model.status()
+
+
 def test_the_same_person_asking_again_gets_the_learned_answer_not_the_kept_quick_one(index, monkeypatch):
     """The quick answer kept from before the AI check settled the question is not shown again: the same wording showed it,
     then the check replaced it, every time (15 Nov 2026)."""
@@ -813,7 +840,7 @@ def test_a_kept_ai_reading_requires_the_same_model_and_evidence(tmp_path, monkey
     line = {"number": 1, "text": "Which retailers have you bought from?", "waves": 9, "first": "2025-01-01", "last": "2026-11-01", "answers": ["Amazon"]}
     monkeypatch.setattr(ask_model, "model", lambda: "gpt-4o-mini")
     question = "How many bought from Amazon?"
-    memo = ask_model.reading_key("gpt-4o-mini", f"{question}\n1. {ask_model.describe_candidate(line)}")
+    memo = ask_model.reading_key("gpt-4o-mini", f"{question}\n1. {ask_model.describe_for_ai(line)}")
     (tmp_path / "readings.json").write_text(json.dumps({memo: {"pick": 1, "alt": None, "focus": [], "kind": "share", "grain": "auto",
                                                                "cut": "none", "period": "all"}}))
     assert ask_model.plan(question, [line])["pick"] == 1
@@ -821,6 +848,38 @@ def test_a_kept_ai_reading_requires_the_same_model_and_evidence(tmp_path, monkey
     assert ask_model.plan(question, [{**line, "answers": ["Costco"]}]) is None
     monkeypatch.setattr(ask_model, "model", lambda: "gpt-4.1-mini")   # another model: its own reading, not the kept one
     assert ask_model.plan(question, [line]) is None
+
+
+def test_the_ai_reads_whole_wordings_and_gpt5_settings_and_is_charged_for_cached_tokens(tmp_path, monkeypatch):
+    """The AI's candidate line keeps the whole wording and up to AI_ANSWERS answers (the reader's line cuts at 90 letters);
+    gpt-5 models get max_completion_tokens and minimal reasoning, no temperature; cached tokens cost their own price."""
+    from api import ask_model
+    monkeypatch.setenv("OPENAPI_KEY", "sk-test")
+    monkeypatch.setattr(ask_model, "SPEND", tmp_path / "spend.json")
+    monkeypatch.setattr(ask_model, "READINGS", tmp_path / "readings.json")
+    monkeypatch.setattr(ask_model, "REFUSED", {"until": 0.0, "code": None})
+    monkeypatch.setattr(ask_model, "model", lambda: "gpt-5-nano")
+    wording = "Finally, we would like to ask about general attitudes and priorities. Which, if any, of the following statements do you agree with?"
+    line = {"number": 1, "text": wording, "family": "Weekly tracker", "waves": 9, "first": "2025-01-06", "last": "2026-11-16",
+            "answers": [f"Statement {i}" for i in range(40)]}
+    sent = {}
+
+    def reply(path, body, seconds=0):
+        sent.update(body)
+        return {"choices": [{"message": {"content": json.dumps({"q": 1, "r": None, "a": [], "k": "share", "g": "auto", "c": "none", "p": "all"})}}],
+                "usage": {"prompt_tokens": 2000, "completion_tokens": 300, "prompt_tokens_details": {"cached_tokens": 1000}}}
+    monkeypatch.setattr(ask_model, "call", reply)
+    assert ask_model.plan("Which statements do people agree with?", [line])["pick"] == 1
+    prompt = sent["messages"][1]["content"]
+    assert wording in prompt and "Statement 24" in prompt and "Statement 25" not in prompt and "Weekly tracker" in prompt
+    assert sent["max_completion_tokens"] and sent["reasoning_effort"] == "minimal" and "temperature" not in sent
+    assert abs(ask_model.spent()["usd"] - (1000 * 0.05 + 1000 * 0.005 + 300 * 0.40) / 1e6) < 1e-12
+
+
+def test_only_the_same_question_reuses_a_saved_plan():
+    """api/assistant.py normalised: case, spacing and end punctuation aside, a saved plan answers only its own question."""
+    assert assistant.normalised("  What share have a Prime membership? ") == assistant.normalised("what share have a prime membership")
+    assert assistant.normalised("What share have a personal Prime membership?") != assistant.normalised("What share have a Prime membership?")
 
 
 def test_provider_timeout_with_malformed_cache_uses_the_local_answer(index, tmp_path, monkeypatch):
@@ -1489,3 +1548,64 @@ def test_a_weekly_question_opens_by_month_and_others_by_survey():
     assert ask_figures.auto_grain(list(range(20)), months) == "wave"
     years = [str(date(2021, 1, 4) + timedelta(weeks=i)) for i in range(260)]  # five years of weeks: still by month
     assert ask_figures.auto_grain(list(range(260)), years) == "month"
+
+
+def test_the_ais_plan_becomes_the_engines_and_wrong_plans_are_named():
+    """api/ask_plan.py from_ai and result_problems: the AI's strict-JSON plan (api/ask_model.py PLAN_SCHEMA) in the engine's
+    format; a "not" the question says but the plan lacks, an answer the question never offered, an age with no range and
+    every share 100% (held-out-2 Y022's "100% of 37") come back as what to fix."""
+    from api import ask_plan
+
+    class Counts:   # one survey question asked in two weeks under the same code
+        def counts(self, key):
+            return {"sources": {107: ("q4", ""), 108: ("q4", "")}}
+    ids = {"2026-11-16": 107, "2026-11-23": 108}
+    found, answers = [{"key": "CSI-US/tracker/q4"}], {"1": ["Walmart", "Target", "Costco"]}
+    demographics = {"D1": ["Male", "Female"], "D2": []}
+    one = lambda ref, names=(), low=None, high=None: {"not": False, "join": "one", "parts": [   # noqa: E731
+        {"ref": ref, "answers": list(names), "any": False, "low": low, "high": high}]}
+    written = {"compound": True, "op": "share", "top": None, "ask": {**one("1", ["Target"]), "not": True}, "among": one("1", ["Walmart"]),
+               "groups": [], "steps": [], "when": "named", "last_n": None, "per": "wave", "test": False,
+               "say_among": "Walmart food shoppers", "say_ask": "did not buy food at Target"}
+    question = "Among Walmart food shoppers on 16 Nov, what share did NOT also buy food at Target?"
+    plan, problems = ask_plan.from_ai(written, found, answers, demographics, question, Counts(), ids)
+    assert problems == [] and plan["waves"] == ["2026-11-16"]
+    assert plan["among"] == {"q": {107: "q4", 108: "q4"}, "key": "CSI-US/tracker/q4", "is": ["Walmart"]}
+    assert plan["ask"] == {"not": {"q": {107: "q4", 108: "q4"}, "key": "CSI-US/tracker/q4", "is": ["Target"]}}
+    _, problems = ask_plan.from_ai({**written, "ask": one("1", ["Target"])}, found, answers, demographics, question, Counts(), ids)
+    assert any("not=true" in p for p in problems)
+    _, problems = ask_plan.from_ai({**written, "ask": {**one("1", ["Kroger"]), "not": True}}, found, answers, demographics, question, Counts(), ids)
+    assert any("no answer ['Kroger']" in p for p in problems)
+    ages = {**written, "ask": one("1", ["Target"]), "among": None, "groups": [{"name": "18-34", "cond": one("D2", low=18, high=34)},
+                                                                              {"name": "55 and over", "cond": one("D2", low=55)}]}
+    plan, problems = ask_plan.from_ai(ages, found, answers, demographics, "Target food shoppers: 18-34 vs 55 and over, 16 Nov", Counts(), ids)
+    assert problems == [] and plan["by"]["groups"]["55 and over"] == {"q": "D2", "between": [55, 120]}
+    _, problems = ask_plan.from_ai({**ages, "groups": ages["groups"][:1] + [{"name": "old", "cond": one("D2")}]}, found, answers,
+                                   demographics, "Target food shoppers: 18-34 vs 55 and over", Counts(), ids)
+    assert any("D2 (age) needs low and high" in p for p in problems)
+    assert ask_plan.result_problems({"op": "share"}, [{"pct": 100.0, "n": 37, "base": 37, "group": "under 30"},
+                                                      {"pct": 100.0, "n": 81, "base": 81, "group": "60 and over"}])
+    assert ask_plan.result_problems({"op": "share"}, [{"pct": 0.0, "n": 0, "base": 78}])   # Y026: a group inside what is counted
+    assert ask_plan.result_problems({"op": "share"}, [{"pct": 79.0, "n": 207, "base": 262}]) == []
+    named_and_any = {**written, "ask": {"not": False, "join": "one", "parts": [{"ref": "1", "answers": ["Target"], "any": True, "low": None, "high": None}]},
+                     "among": None}
+    plan, _ = ask_plan.from_ai(named_and_any, found, answers, demographics, "Target food shoppers on 16 Nov", Counts(), ids)
+    assert plan["ask"]["is"] == ["Target"] and "any" not in plan["ask"]   # Y005: "ChatGPT" with any on counted every AI user
+    any_retailer = {**written, "ask": {"not": False, "join": "one", "parts": [{"ref": "1", "answers": [], "any": True, "low": None, "high": None}]},
+                    "among": None}
+    _, problems = ask_plan.from_ai(any_retailer, found, answers, demographics, "Is Target's share on 16 Nov significant?", Counts(), ids)
+    assert any("names ['Target']" in p for p in problems)   # Y027: a named answer counted as any
+    funnel = {**written, "op": "share", "steps": [{"say": "bought at Walmart", "cond": one("1", ["Walmart"])},
+                                                  {"say": "bought at Target", "cond": one("1", ["Target"])}], "among": None}
+    plan, _ = ask_plan.from_ai(funnel, found, answers, demographics, "16 Nov funnel: Walmart then Target", Counts(), ids)
+    assert plan["op"] == "chain" and [s["say"] for s in plan["steps"]] == ["bought at Walmart", "bought at Target"]   # Y013
+    _, problems = ask_plan.from_ai({**written, "ask": {**one("1", ["Target"]), "not": True}, "among": None}, found, answers, demographics,
+                                   "Target food shoppers on 16 Nov", Counts(), ids)
+    assert any("never says not" in p for p in problems)   # Y004: "Perplexity use" read as did not use
+    both = {"waves": ["2026-11-16"], "ask": {"both": [{"q": {107: "q5"}, "key": "K", "is": ["Walmart"]}, {"q": {107: "q5"}, "key": "K", "is": ["Target"]}]}}
+    assert ask_plan.single_question(both, "Walmart vs Target nonfood shoppers")   # two answers compared: the single path
+    assert not ask_plan.single_question(both, "Share who bought from both Walmart and Target")   # people who did both: a plan
+    bands = {"waves": ["2026-11-16"], "ask": {"q": {107: "q5"}, "key": "K", "is": ["Walmart"]},
+             "by": {"groups": {"18-34": {"q": "D2", "between": [18, 34]}, "55 and over": {"q": "D2", "between": [55, 120]}}}}
+    assert ask_plan.single_question(bands, "Walmart nonfood shoppers by generation")   # a standard split, not made-up age bands
+    assert not ask_plan.single_question(bands, "Walmart nonfood shoppers: 18-34 vs 55 and over")

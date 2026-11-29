@@ -36,3 +36,13 @@ def test_the_calculator_counts_like_an_analyst():
         {"q": "D28", "any": True, "say": "AI users"}, {"q": "D31", "is": ["Have used"], "say": "GenAI shoppers"},
         {"q": "D33", "is": ["Yes"], "say": "bought"}]}, waves)
     assert [(s["n"], s["base"]) for s in steps] == [(3, 5), (2, 3), (1, 2)]
+
+
+def test_one_asked_figure_must_be_in_the_sentence():
+    """scripts/ask_hard.py score: Y009 said 68.3% with the asked 53.0% only in its table; that is wrong, not right."""
+    import ask_hard
+    case = {"plan": {"ask": {"q": "BD5", "is": ["myself"]}}, "expect": [{"pct": 53.0}]}
+    found = {"mode": "figures", "answer": "68.3% have a personal Amazon Prime membership.", "sources": [{"qcode": "BD5"}],
+             "table": {"rows": [["Myself", 53.0], ["Household", 15.3]]}}
+    assert not ask_hard.score(case, found)["right"]
+    assert ask_hard.score(case, {**found, "answer": "53.0% have a personal Amazon Prime membership."})["right"]

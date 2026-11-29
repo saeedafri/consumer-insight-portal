@@ -12,6 +12,7 @@ role (what is counted, the group, the split) and runs the plan with api/ask_engi
 """
 from __future__ import annotations
 
+import json
 import re
 
 from etl.serving import p_value
@@ -239,14 +240,23 @@ def resolve(text: str, index: Index, within: set[int], joined: str | None, avoid
     return cond
 
 
-def fill(question: str, index: Index, visible: set[int], ids: dict[str, int]) -> dict | None:
-    """The plan for one question (api/ask_engine.py runs it), or None when a part finds no survey question."""
+def plan_weeks(question: str, ids: dict[str, int], last: int | None = None) -> list[str]:
+    """The weeks a plan runs over: those the question names, else the last `last` (the AI's reading of "each of the last
+    four surveys"), else the newest. fill and ai_plan."""
     named = weeks(question, ids)
+    if not named and last:
+        return sorted(ids)[-last:]
     dates = sorted(d for d, sid in ids.items() if sid in named) if named else [max(ids)]
-    test = bool(re.search(r"\bsignifican", question, re.I))
     days = len(re.findall(r"\b\d{1,2} (?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)", question, re.I))
     if len(dates) > 2 and not EACH.search(question) and (days >= 2 or re.search(r"\bbetween\b", question, re.I)):
         dates = [dates[0], dates[-1]]   # "between 21 Sep and 16 Nov", "28 Sep vs 16 Nov": the two weeks, not those between
+    return dates
+
+
+def fill(question: str, index: Index, visible: set[int], ids: dict[str, int]) -> dict | None:
+    """The plan for one question (api/ask_engine.py runs it), or None when a part finds no survey question."""
+    dates = plan_weeks(question, ids)
+    test = bool(re.search(r"\bsignifican", question, re.I))
     within = visible & {ids[d] for d in dates}
     plan: dict = {"waves": dates}
     if POOLED.search(question):
@@ -407,17 +417,190 @@ def plan_layout(plan: dict, rows: list[dict], shown: list[dict], subject: str, s
     return {**found, "survey": ask_layout.SURVEYS["CSI-US"], "source": f"{ask_layout.SURVEYS['CSI-US']}, {span}", "title": subject[0].upper() + subject[1:]}
 
 
-def answer(question: str, index: Index, visible: set[int], weighted: bool = False) -> dict | None:
-    """Ask's answer to a combined question from its plan and the plan engine's figures, or None to answer it as before."""
-    from api import ask_engine, ask_figures as figures, assistant
-    if not COMBINED.search(question):
+# ---- the AI's plan (step P3 of docs/research/ask-cip-rebuild-2026-11-27/07-ai-roadmap-architecture.md, 29 Nov 2026) ----
+# The patterns above miss wordings people use ("55-and-overs", "strong Republicans", "did NOT also"): the held-out-2
+# set's Y003, Y026 and Y017. When the AI is on and the page asks for its check, the AI writes the plan instead
+# (api/ask_model.py write_plan) over the same candidates; the fixed checks below run before any figure is shown, and the
+# patterns answer when the AI is off or fails twice.
+MAY_JOIN = re.compile(COMBINED.pattern + r"|\bthan\b|\band (?:over|older)\b|-and-overs?\b|\b(?:republicans?|democrats?)\b"
+                      r"|\btop \d+\b|\beach of the last\b|\b(?:not|never|without)\b|\bwho also\b|\bpooled\b|\bcombined\b", re.I)
+NOT_WORDS = re.compile(r"\b(?:not|never|without|didn'?t|don'?t|haven'?t|other than)\b", re.I)
+# words that let a not stand where the question has no not: "everyone else", "other AI users", "non-buyers", "except"
+OTHERS = re.compile(r"\b(?:else|others?|rest|non-?\w+|except|excluding|aside from)\b", re.I)
+DEMOGRAPHICS = ("D1", "D2", "D3", "D4", "D5", "D6", "D7")   # gender, age, relationship, ethnicity, income, area, politics
+AI_CANDIDATES = 14   # candidates the AI reads, best rank first (the needed question was in a part's top 10 for 124 of 126)
+
+
+def ai_plan(question: str, index: Index, visible: set[int], ids: dict[str, int], published) -> dict | None:
+    """The AI's plan for a question that joins survey questions, groups or weeks, in api/ask_engine.py's format and
+    checked; one second try told what was wrong. None when the AI is off, reads it as one survey question, or fails twice."""
+    from api import ask_engine, ask_model
+    from api.ask_index import stems
+    found = candidates(question, index, visible, ids)[:AI_CANDIDATES]
+    if not found:
+        return None
+    within = visible & {ids[d] for d in plan_weeks(question, ids)}
+    newest = max(within or visible & set(ids.values()))
+    people = ask_engine.people_of(published / "waves" / str(newest) / "people.json.gz")
+    demographics = {code: ask_engine.answers_of(people, code, newest) for code in DEMOGRAPHICS}
+    said = set(stems(question))
+    answers = {str(n): sorted(offered(index, hit["key"], within), key=lambda a: -len(said & set(stems(a))))
+               for n, hit in enumerate(found, 1)}   # those the question names first, as the single-question reading lists them
+    lines = [f"{n}. [{hit['qcode']}] " + ask_model.describe_for_ai({**hit, "family": "", "answers": answers[str(n)]}) for n, hit in enumerate(found, 1)]
+    prompt = ("Demographic questions:\nD2 age in years: give low and high\n"   # the fixed part first: cached by OpenAI
+              + "\n".join(f"{code} {(ask_engine.question_in(people, code) or {}).get('text', '')[:60]}: {'; '.join(labels)}"
+                          for code, labels in demographics.items() if code != "D2" and labels)
+              + f"\n\nQuestion: {question}\nCandidates:\n" + "\n".join(lines))
+    fix = ""
+    for _ in range(2):
+        written = ask_model.write_plan(prompt, fix)
+        if not written or not written.get("compound"):
+            return None
+        plan, problems = from_ai(written, found, answers, demographics, question, index, ids)
+        if not problems and single_question(plan, question):
+            return None
+        if not problems:
+            problems = result_problems(plan, ask_engine.run(plan, published, ids))
+        if not problems:
+            return {**plan, "planned_by": "ai"}
+        fix = f"Your plan: {json.dumps(written)}\nIt was wrong: {' '.join(problems)} Write the corrected plan."
+    return None
+
+
+def from_ai(written: dict, found: list[dict], answers: dict[str, list[str]], demographics: dict[str, list[str]], question: str,
+            index: Index, ids: dict[str, int]) -> tuple[dict, list[str]]:
+    """The AI's plan (api/ask_model.py PLAN_SCHEMA) in api/ask_engine.py's format, and what is wrong with it: a ref that is
+    neither a candidate nor a demographic, an answer the question never offered, an age with no range, groups of one, or
+    a question saying "not" with no not in the plan."""
+    from api import ask_engine, assistant
+    problems: list[str] = []
+    op = "chain" if len(written["steps"]) >= 2 else written["op"]   # steps written are a funnel, whatever op says (Y013, 29 Nov)
+
+    def part(p: dict) -> dict | None:
+        ref = p["ref"].strip()
+        if ref == "D2":
+            if p["low"] is None:
+                problems.append("D2 (age) needs low and high.")
+                return None
+            return {"q": "D2", "between": [p["low"], p["high"] or 120]}
+        if ref in demographics:
+            chosen = [a for a in demographics[ref] if a in ask_engine.picked(demographics[ref], p["answers"])]
+            if not chosen:
+                problems.append(f"{ref} has no answer {p['answers']}; its answers are {demographics[ref]}.")
+            return {"q": ref, "is": chosen} if chosen else None
+        if ref not in answers:
+            problems.append(f"{ref} is not a candidate number or demographic code.")
+            return None
+        key = found[int(ref) - 1]["key"]
+        asked = index.counts(key)["sources"]
+        codes = {sid: asked[sid][0] for sid in ids.values() if sid in asked}   # each week's own code
+        chosen = [a for a in answers[ref] if a in ask_engine.picked(answers[ref], p["answers"])]
+        if p["any"] and not p["answers"]:   # answers named win over any: "ChatGPT" with any on counted every AI user (Y005, 29 Nov)
+            plain = re.sub(r"['’]s\b", "", question)   # "Walmart's share" names Walmart
+            if op == "share" and (named := [answers[ref][i] for i in assistant.focus(plain, answers[ref])]):
+                problems.append(f"The question names {named}, answers of question {ref}: count those, not any answer.")   # Y027
+            return {"q": codes, "key": key, "any": True}
+        if p["answers"] and not chosen:
+            problems.append(f"Question {ref} has no answer {p['answers']}; copy its answers exactly.")
+            return None
+        return {"q": codes, "key": key, **({"is": chosen} if chosen else {})}
+
+    def condition_of(c: dict | None) -> dict | None:
+        if not c or not c["parts"]:
+            return None
+        parts = [part(p) for p in c["parts"]]
+        if None in parts:
+            return None
+        joined = parts[0] if c["join"] == "one" or len(parts) == 1 else {c["join"]: parts}
+        return {"not": joined} if c["not"] else joined
+
+    plan: dict = {"waves": plan_weeks(question, ids, written["last_n"] if written["when"] == "last_n" else None), "op": op}
+    if op == "chain":
+        plan["steps"] = [s and {**s, "say": step["say"]} for step in written["steps"] for s in [condition_of(step["cond"])]]
+        if len(plan["steps"]) < 2 or None in plan["steps"]:
+            problems.append("A funnel needs two or more steps, each a condition.")
+    else:
+        ask = condition_of(written["ask"])
+        if not ask:
+            problems.append("ask, what is counted, is missing.")
+        elif op in ("top", "counts"):
+            if "key" not in ask:
+                problems.append("For a top list or breakdown, ask is one candidate question with no answers.")
+            ask = {"q": ask.get("q"), "key": ask.get("key")}
+            if op == "top":
+                plan["top"] = written["top"] or 5
+        elif "key" in ask and "is" not in ask and "any" not in ask:
+            ask["any"] = True   # a share of a question with no answer named: anyone who chose one
+        plan["ask"] = ask
+    if among := condition_of(written["among"]):
+        plan["among"] = among
+    groups = {g["name"]: condition_of(g["cond"]) for g in written["groups"]}
+    if len(groups) == 1 or None in groups.values():
+        problems.append("groups need two or more, each a condition.")
+    elif groups:
+        plan["by"] = {"groups": groups}
+    if written["per"] == "pooled":
+        plan["per"] = "pooled"
+    if written["test"]:
+        plan["test"] = True
+    plan["say"] = {"among": written["say_among"], "ask": written["say_ask"]}
+    conditions = [written["ask"], written["among"], *(g["cond"] for g in written["groups"]), *(s["cond"] for s in written["steps"])]
+    if NOT_WORDS.search(question) and not any(c and c["not"] for c in conditions):
+        problems.append("The question says not, never or without, but no condition has not=true.")
+    if not NOT_WORDS.search(question) and not OTHERS.search(question) and any(c and c["not"] for c in conditions):
+        problems.append("The question never says not: no condition may have not=true.")   # "Perplexity use" read as did not use (Y004)
+    return plan, problems
+
+
+def single_question(plan: dict, question: str) -> bool:
+    """Whether the AI's plan is what Ask's single-question path answers already, and better: two answers of one question
+    compared ("Walmart vs Target nonfood shoppers", read as people who bought at both), or a standard split by gender,
+    generation, income or region drawn as made-up age bands ("by generation"). That path got them right (29 Nov 2026)."""
+    if plan.get("among") or plan.get("steps") or plan.get("test"):
+        return False
+    ask = plan.get("ask") or {}
+    parts = ask.get("both") or ask.get("either") or []
+    one_question = len({json.dumps(p.get("q"), sort_keys=True, default=str) for p in parts}) == 1 and all("key" in p for p in parts)
+    groups = list(((plan.get("by") or {}).get("groups") or {}).values())
+    if parts and one_question and not groups and re.search(r"\b(?:vs\.?|versus|compared with)\b", question, re.I):
+        return True
+    standard_split = bool(ask_reader.read(question)["cuts"])
+    return standard_split and bool(groups) and all(isinstance(g.get("q"), str) for g in groups) and \
+        not re.search(r"\b\d{2}\s*[-–+]|\bunder\b|\bover\b|\bolder\b", question, re.I)
+
+
+def result_problems(plan: dict, rows: list[dict]) -> list[str]:
+    """What the figures show is wrong with a plan: none at all, a group with nobody in it, or every share 100% (what is
+    counted is the group itself, or a follow-up asked only of those who did it: Y022 "100% of 37", Y023)."""
+    shown = [r for r in rows if r.get("pct") is not None]
+    if not shown:
+        return ["It gives no figures: those questions were not asked of the same people in those weeks."]
+    if any(r.get("group") and not r["base"] for r in rows):
+        return ["A group has nobody in it: check its answers."]
+    if plan.get("op", "share") == "share" and all(r["pct"] == 100.0 for r in shown):
+        return ["Every figure is 100%: what is counted is the group itself, or a question asked only of people who already did "
+                "it; count with the question that asks whether they did it."]
+    if plan.get("op", "share") == "share" and all(r["pct"] == 0.0 for r in shown):   # Y026: a group put inside what is counted
+        return ["Every figure is 0%: a condition contradicts the group (two answers of one question both required?). Compared "
+                "groups go in groups, not in ask or among."]
+    return []
+
+
+def answer(question: str, index: Index, visible: set[int], weighted: bool = False, quick: bool = True) -> dict | None:
+    """Ask's answer to a combined question from its plan and the plan engine's figures, or None to answer it as before.
+    quick=False (the page's check) lets the AI write the plan when it is on (ai_plan), the patterns (fill) otherwise."""
+    from api import ask_engine, ask_figures as figures, ask_model, assistant
+    by_ai = not quick and ask_model.ready() and bool(MAY_JOIN.search(question))
+    if not COMBINED.search(question) and not by_ai:
         return None
     published = index.root.parent
     ids = {w["wave_date"]: sid for sid, w in index.waves.items()   # the US weekly tracker's weeks this person may see
            if sid in visible and w.get("country", "US") == "US" and w.get("study_type") == "tracker"}
     if not ids:
         return None
-    plan = fill(question, index, visible, ids)
+    plan = ai_plan(question, index, visible, ids, published) if by_ai else None
+    if not (plan and needs_plan(plan)) and COMBINED.search(question):   # the patterns when the AI's plan is off or plain (Y019)
+        plan = fill(question, index, visible, ids)
     if not plan or not needs_plan(plan):
         return None
     if weighted:
@@ -426,9 +609,11 @@ def answer(question: str, index: Index, visible: set[int], weighted: bool = Fals
     shown = [r for r in rows if r.get("pct") is not None]
     if not shown or any(r.get("group") and not r["base"] for r in rows if r.get("when") == shown[-1]["when"]):
         return None   # a group with nobody in it: the plan misread a group, so the single-question path answers
+    if not plan.get("planned_by") and result_problems(plan, rows):   # the patterns' plan, checked as the AI's is (Y023's 100%)
+        return None
     when = lambda r: figures.label_date(r["when"]) if r["when"] != "pooled" else "pooled"   # noqa: E731
     say = plan.get("say", {})
-    subject = assistant.subject_of(say.get("ask", "")) or described(plan.get("ask", {}), index)
+    subject = assistant.subject_of(say.get("ask", "")) or (say.get("ask") if plan.get("planned_by") else "") or described(plan.get("ask", {}), index)
     among = f"Among {say['among']}, " if say.get("among") else ""
     op = plan.get("op", "share")
     change = next((r for r in rows if r.get("label") == "change"), None)
@@ -497,7 +682,8 @@ def answer(question: str, index: Index, visible: set[int], weighted: bool = Fals
     layout = plan_layout(plan, rows, shown, subject, say, index, published, ids)
     return {"answer": headline, "headline": headline, "mode": "figures", "no_source": False, "chart": chart, "layout": layout,
             "table": {"head": head, "rows": table_rows, "bases": [b[-1] or 0 for b in bases], "cell_bases": bases},
-            "sources": sources, "suggestions": [], "notes": notes, "understood": "plan", "read_as": read_as, "plan": plan,
+            "sources": sources, "suggestions": [], "notes": notes, "understood": "ai plan" if plan.get("planned_by") else "plan",
+            "read_as": read_as, "plan": plan,
             "source_line": f"From {', '.join(s['qcode'] for s in sources)} ({'; '.join(s['question'][:80] for s in sources)}).",
             "scope": {"country": "US", "period": ", ".join(figures.label_date(w) for w in plan["waves"][:3]) + ("…" if len(plan["waves"]) > 3 else ""),
                       "waves": len(plan["waves"]), "base": max((r["base"] for r in shown), default=0)}}

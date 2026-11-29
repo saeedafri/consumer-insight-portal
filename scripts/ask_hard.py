@@ -21,15 +21,16 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-logging.disable(logging.WARNING)
+if __name__ == "__main__":   # quiet when run, never when imported (tests/test_ask_hard.py imports score)
+    logging.disable(logging.WARNING)
 from api import ask_engine, ask_index, ask_plan, assistant  # noqa: E402
 
 
-def said(found: dict) -> set[str]:
-    """Every figure the answer shows, as one-decimal text: its sentences and its table."""
+def said(found: dict, table: bool = True) -> set[str]:
+    """Every figure the answer shows, as one-decimal text: its sentences and (table=True) its table."""
     text = " ".join(str(found.get(k) or "") for k in ("headline", "answer", "takeaway")) + " " + " ".join(found.get("points") or [])
     shown = {f"{float(x):.1f}" for x in re.findall(r"-?\d+(?:\.\d+)?", text.replace(",", ""))}
-    for cells in (found.get("table") or {}).get("rows", []):
+    for cells in (found.get("table") or {}).get("rows", []) if table else []:
         shown |= {f"{float(c):.1f}" for c in cells[1:] if isinstance(c, (int, float))}
     return shown
 
@@ -60,7 +61,9 @@ def score(case: dict, found: dict) -> dict:
         return {"right": right, "share": float(right), "pick": None}
     wanted = [f"{r['pct']:.1f}" for r in case["expect"] if r.get("pct") is not None]
     wanted += [f"{r['points']:.1f}" for r in case["expect"] if "points" in r]
-    shown = said(found) if found.get("mode") == "figures" else set()
+    # one figure asked for is the answer's own sentence: Y009 said 68.3% (own and household) with the asked 53.0% only in
+    # its table, and was counted right (Gemini's review, 29 Nov 2026); several figures (groups, weeks, a top 3) may be in the table
+    shown = said(found, table=len(wanted) > 1) if found.get("mode") == "figures" else set()
     got = sum(w in shown for w in wanted)
     picked = {s.get("qcode", "").upper() for s in found.get("sources") or []}
     pick = bool(codes(case["plan"]) & picked) if codes(case["plan"]) else None   # a demographic breakdown has no code to read

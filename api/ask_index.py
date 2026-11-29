@@ -52,7 +52,7 @@ AREA_BOOST = float(ask_model.calibration().get("area_boost", 0.03))   # retrieva
 ASK_WEIGHT = float(ask_model.calibration().get("ask_weight", 0.3))    # retrieval: the nearest ask's share of closeness; golden set
                                                                        # right first 109 alone, 118 at 0.3, 97 at max (12 Nov 2026)
 VERIFIED = CONFIG / "ask_verified.yml"   # approved question → answer plans (reviewed in git); admins add more at runtime
-LEARNED = ask_model.LOGS / "ask-learned.json"   # questions the AI check settled: the same or a close question is answered from them at once
+LEARNED = ask_model.LOGS / "ask-learned.json"   # questions the AI check settled: the same question is answered from them at once
 VERIFIED_NEAR = float(ask_model.calibration().get("verified_near", 0.91))   # closeness from which a question is a verified one (with the same names and
                        # groups): "Holiday spending expectations" is 0.903 from the holiday finances one, a different question
 STANDING = float(ask_model.calibration().get("standing", 0.06))   # retrieval: up to this added to a closeness (~0.5–0.8) for a question asked a year of waves and still asked

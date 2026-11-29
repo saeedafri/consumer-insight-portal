@@ -13,9 +13,10 @@ retrieved, the answers to focus on, the kind of answer, the grain and the cut. D
             embeds the questions that are new. Another model is a folder (CIP_ASK_EMBED_DIR) with its calibration.json:
             how it is read (pooling, prefixes) and its thresholds on its own scale (calibration; the v8 notebook exports one).
   read_pick() Ask's own reader (models/ask-reader, MiniLM L6 8-bit, 23 MB) picks one of the candidates, or "none of
-            these", from the same lines the AI reads: ~70 ms on one thread, no cost. It learnt the picks of Qwen3-32B
+            these", from a short line per candidate (describe_candidate): ~70 ms on one thread, no cost. It learnt the picks of Qwen3-32B
             (scripts/colab/train_search_model_v6.ipynb); with no AI it took the golden set from 139 to 152 of 161.
-  plan()    gpt-4o-mini (CIP_ASK_MODEL) with a strict JSON schema: ~1,500 tokens in, ~60 out, about $0.0003. Optional.
+  plan()    gpt-4o-mini, or the model in CIP_ASK_MODEL (gpt-5-nano: $0.05 in, $0.40 out a million tokens), with a strict
+            JSON schema over each candidate's full wording and up to AI_ANSWERS answers; about $0.0002-0.0005. Optional.
 
 Cost guard: the search and the reader cost nothing (local). api/assistant.py asks the AI only when the reader is unsure
 (its calibration.json "sure"), and the Ask page only after showing the quick answer (the check); every reading is kept in
@@ -59,9 +60,13 @@ NVIDIA_URL, NVIDIA_MODEL = "https://integrate.api.nvidia.com/v1", "nvidia/nemotr
 # demand" (503) on the day (23 Nov 2026). The free tier may use what is sent (the question, candidate wording and answer
 # labels, never respondent data or figures) to improve Google's products
 GEMINI_URL, GEMINI_MODEL = "https://generativelanguage.googleapis.com/v1beta/openai", "gemini-3.5-flash-lite"
-PRICES = {"gpt-4o-mini": (0.15, 0.60), "gpt-5-nano": (0.05, 0.40), NVIDIA_MODEL: (0.0, 0.0), GEMINI_MODEL: (0.0, 0.0),   # free
-          "gpt-4.1-mini": (0.40, 1.60), "gpt-5-mini": (0.25, 2.00)}   # $ per million tokens in, out (OpenAI, 11 Nov 2026)
-CALL_SECONDS = 6
+# $ per million tokens: in, out, in already cached by OpenAI (a prompt that starts the same as a recent one; 90% off on
+# gpt-5, 75% on gpt-4.1, 50% on gpt-4o). OpenAI's price list, checked 29 Nov 2026
+PRICES = {"gpt-4o-mini": (0.15, 0.60, 0.075), "gpt-5-nano": (0.05, 0.40, 0.005), "gpt-5-mini": (0.25, 2.00, 0.025),
+          "gpt-4.1-nano": (0.10, 0.40, 0.025), "gpt-4.1-mini": (0.40, 1.60, 0.10), NVIDIA_MODEL: (0.0, 0.0, 0.0), GEMINI_MODEL: (0.0, 0.0, 0.0)}
+CALL_SECONDS = 10   # the whole wait for a reading; gpt-5's reasoning adds a second or two over gpt-4o-mini's ~1 s
+AI_ANSWERS = 25     # answers the AI reads per candidate, those the question names first: 98 questions have more, one 140
+AI_CHARACTERS = 12000   # ~3,000 tokens of candidates a call at most; past it the lowest candidates are left out
 # after OpenAI refuses the key (401 a wrong key, 429 no credit or too many calls) no call goes for 15 minutes: staging's
 # account ran out of credit and every unsure question still waited on a call bound to fail (15 Nov 2026)
 PAUSE_SECONDS = 900   # ponytail: a short rate limit (429) waits as long; read Retry-After if bursts ever matter
@@ -138,7 +143,7 @@ def status() -> dict:
     else:
         why = "monthly cap reached"
     return {"on": why is None, "key_from": key_name(), "model": model(), "budget_usd": budget(), "spent_usd": round(now["usd"], 5),
-            "calls": now["calls"], "why_off": why}
+            "calls": now["calls"], "why_off": why, "calls_since_start": dict(CALLS)}
 
 
 def model() -> str:
@@ -159,10 +164,10 @@ def spent() -> dict:
         return {"month": month, "usd": 0.0, "calls": 0}
 
 
-def charge(name: str, tokens_in: int, tokens_out: int) -> float:
-    """Add one call's price to the month's spend; the price, in dollars."""
-    price_in, price_out = PRICES.get(name, (1.0, 4.0))   # an unknown model is costed high: the cap stays a cap
-    usd = tokens_in * price_in / 1e6 + tokens_out * price_out / 1e6
+def charge(name: str, tokens_in: int, tokens_out: int, cached: int = 0) -> float:
+    """Add one call's price to the month's spend (cached: the tokens in that OpenAI had cached); the price, in dollars."""
+    price_in, price_out, price_cached = PRICES.get(name, (1.0, 4.0, 1.0))   # an unknown model is costed high: the cap stays a cap
+    usd = ((tokens_in - cached) * price_in + cached * price_cached + tokens_out * price_out) / 1e6
     with LOCK:
         now = spent()
         now.update(usd=round(now["usd"] + usd, 8), calls=now["calls"] + 1)
@@ -256,11 +261,19 @@ READER_DIR = Path(os.environ.get("CIP_ASK_READER_DIR", Path(__file__).resolve().
 
 
 def describe_candidate(c: dict) -> str:
-    """One candidate as the AI and Ask's own reader read it: waves, years, business name, wording to 90 letters, six
-    answers to 32 (the reader learnt from exactly this line: change it and the reader must be retrained). api/assistant.py
-    answer builds the candidates; read_pick and plan read them."""
+    """One candidate as Ask's own reader reads it: waves, years, business name, wording to 90 letters, six answers to 32
+    (the reader learnt from exactly this line: change it and the reader must be retrained). api/assistant.py answer builds
+    the candidates; read_pick reads them (the AI reads describe_for_ai's whole line since 29 Nov 2026)."""
     return (f"({c['waves']}w {c['first'][2:4]}-{c['last'][2:4]}) {c.get('name') or ''}: {c['text'][:90]} | "
             f"{'; '.join(a[:32] for a in c['answers'][:6])}")
+
+
+def describe_for_ai(c: dict) -> str:
+    """One candidate as the AI reads it: its whole wording (the reader's line cuts it at 90 letters, and 2,034 of 3,193
+    wordings are longer, often before the question itself starts), its survey, waves, months and up to AI_ANSWERS answers
+    (api/assistant.py lists the ones the question names first). plan() sends it."""
+    return (f"({c['waves']}w {c['first'][:7]} to {c['last'][:7]}{', ' + c['family'] if c.get('family') else ''}) "
+            f"{c.get('name') or ''}: {c['text']} | {'; '.join(c['answers'][:AI_ANSWERS])}")
 
 
 @functools.lru_cache(maxsize=1)
@@ -385,6 +398,34 @@ def question_vectors(texts: dict[str, str], prune: bool = False) -> dict[str, np
     return {k: saved[digest[k]] for k in texts if digest[k] in saved}
 
 
+CALLS: dict[str, int] = {}   # AI requests since this process started, by kind and outcome (status, the admin health report)
+
+
+def reply_json(messages: list[dict], name: str, schema: dict, tokens: int) -> tuple[dict, float] | None:
+    """The model's strict-JSON reply to messages and its price, or None on any failure (network, timeout, refusal, a reply
+    cut short): the caller's rules answer then. plan() and write_plan() send through it."""
+    model_name = model()
+    # gpt-5 models refuse temperature and max_tokens, and count their reasoning in the reply's tokens: a budget large
+    # enough for a minimal reasoning and the reply. Others: `tokens` (plan: 400; 80 cut off a reply naming several
+    # answers, 11 Nov; 160 cut 14 of 147 once the AI read 25 answers a candidate, 29 Nov). Only the tokens written are paid
+    settings = ({"max_completion_tokens": 2000 + tokens, "reasoning_effort": "minimal"} if model_name.startswith("gpt-5")
+                else {"temperature": 0, "max_tokens": tokens})
+    try:
+        reply = call("chat/completions", {"model": model_name, **settings, "messages": messages,
+                                          "response_format": {"type": "json_schema", "json_schema": {"name": name, "strict": True, "schema": schema}}})
+        used = reply["usage"]
+        cached = (used.get("prompt_tokens_details") or {}).get("cached_tokens") or 0
+        usd = charge(model_name, used["prompt_tokens"], used["completion_tokens"], cached)
+        log.info("Ask model: %s, %d tokens in (%d cached), %d out, $%.6f", name, used["prompt_tokens"], cached, used["completion_tokens"], usd)
+        found = json.loads(reply["choices"][0]["message"]["content"])
+        CALLS[name] = CALLS.get(name, 0) + 1
+        return found, usd
+    except Exception as exc:   # noqa: BLE001 — network, timeout, refusal, bad JSON: the rules answer
+        log.warning("Ask model: %s failed: %s %s", name, type(exc).__name__, getattr(exc, "code", ""))
+        CALLS[f"{name} failed"] = CALLS.get(f"{name} failed", 0) + 1
+        return None
+
+
 def reading_key(name: str, prompt: str) -> str:
     """Identify the exact model input: question order, units and candidate evidence can change the plan."""
     return hashlib.sha256(json.dumps([name, SYSTEM, SCHEMA, prompt], separators=(",", ":")).encode()).hexdigest()
@@ -395,8 +436,11 @@ def plan(question: str, candidates: list[dict]) -> dict | None:
     checked: pick is a candidate or None, focus only that candidate's own answer labels. None when it cannot run."""
     if not candidates:
         return None
-    listing = "\n".join(f"{c['number']}. {describe_candidate(c)}" for c in candidates)
-    prompt = f"{question}\n{listing}"
+    lines = [f"{c['number']}. {describe_for_ai(c)}" for c in candidates]
+    while len(lines) > 1 and sum(map(len, lines)) > AI_CHARACTERS:   # the nearest candidates come first
+        lines.pop()
+    candidates = candidates[:len(lines)]
+    prompt = question + "\n" + "\n".join(lines)
     name = model()
     memo = reading_key(name, prompt)
     kept = readings()
@@ -404,20 +448,11 @@ def plan(question: str, candidates: list[dict]) -> dict | None:
         return {**kept[memo], "usd": 0.0, "seconds": 0.0}
     if not ready():
         return None
-    # every word sent is paid for: ~40 tokens a candidate (waves, years, wording to 90 letters, 6 answers to 32: 20 cut
-    # "I have started but not finished" to "I have started but n", 13 Nov 2026)
-    try:
-        started = time.perf_counter()
-        reply = call("chat/completions", {
-            "model": name, "temperature": 0, "max_tokens": 160,   # 80 cut off a reply naming several answers (JSONDecodeError, 11 Nov)
-            "messages": [{"role": "system", "content": SYSTEM}, {"role": "user", "content": prompt}],
-            "response_format": {"type": "json_schema", "json_schema": {"name": "plan", "strict": True, "schema": SCHEMA}}})
-        usd = charge(name, reply["usage"]["prompt_tokens"], reply["usage"]["completion_tokens"])
-        log.info("Ask model: %d tokens in, %d out, $%.6f", reply["usage"]["prompt_tokens"], reply["usage"]["completion_tokens"], usd)
-        found = json.loads(reply["choices"][0]["message"]["content"])
-    except Exception as exc:   # noqa: BLE001 — network, timeout, refusal, bad JSON: the rules answer
-        log.warning("Ask model: plan failed: %s %s", type(exc).__name__, getattr(exc, "code", ""))
+    started = time.perf_counter()
+    replied = reply_json([{"role": "system", "content": SYSTEM}, {"role": "user", "content": prompt}], "plan", SCHEMA, 400)
+    if replied is None:
         return None
+    found, usd = replied
     found = {"pick": found.get("q"), "alt": found.get("r"), "focus": found.get("a", []), "kind": found.get("k", "share"), "grain": found.get("g", "auto"),
              "cut": found.get("c", "none"), "period": found.get("p", "all")}
     numbers = {c["number"]: c for c in candidates}
@@ -427,15 +462,103 @@ def plan(question: str, candidates: list[dict]) -> dict | None:
     found["alt"] = found["alt"] if found["alt"] in numbers else None
     found["focus"] = [labels[f.lower()] for f in found["focus"] if f.lower() in labels]
     found["seconds"], found["usd"] = round(time.perf_counter() - started, 2), usd
+    keep_reading(memo, {k: found[k] for k in ("pick", "alt", "focus", "kind", "grain", "cut", "period")})
+    return found
+
+
+def keep_reading(memo: str, value: dict) -> None:
+    """Save one reading (READINGS) so the same model input is never paid for twice; plan() and write_plan()."""
     with LOCK:
-        kept = {**readings(), memo: {k: found[k] for k in ("pick", "alt", "focus", "kind", "grain", "cut", "period")}}
+        kept = {**readings(), memo: value}
         try:
             part = READINGS.with_suffix(f".{os.getpid()}.part")   # written whole: a kill mid-write left half a file
             part.write_text(json.dumps(dict(list(kept.items())[-20000:])))   # the newest 20,000 readings, ~3 MB
             os.replace(part, READINGS)
         except OSError:
             log.warning("Ask model: reading not saved")
-    return found
+
+
+# The plan writer (api/ask_plan.py ai_plan, step P3 of docs/research/ask-cip-rebuild-2026-11-27/07-ai-roadmap-architecture.md):
+# a question that joins survey questions, groups or weeks becomes a plan api/ask_engine.py runs over each week's
+# respondents. The format is safe for OpenAI's strict JSON (no free-form keys: groups are a list, every field present).
+# Fixed text first, so OpenAI caches it (over 1,024 tokens) and later calls pay less for it
+PART = {"type": "object", "additionalProperties": False, "required": ["ref", "answers", "any", "low", "high"],
+        "properties": {"ref": {"type": "string"}, "answers": {"type": "array", "items": {"type": "string"}}, "any": {"type": "boolean"},
+                       "low": {"type": ["integer", "null"]}, "high": {"type": ["integer", "null"]}}}
+CONDITION = {"type": "object", "additionalProperties": False, "required": ["not", "join", "parts"],
+             "properties": {"not": {"type": "boolean"}, "join": {"type": "string", "enum": ["one", "both", "either"]},
+                            "parts": {"type": "array", "items": PART}}}
+NAMED = lambda name: {"type": "object", "additionalProperties": False, "required": [name, "cond"],   # noqa: E731
+                      "properties": {name: {"type": "string"}, "cond": CONDITION}}
+PLAN_SCHEMA = {"type": "object", "additionalProperties": False,
+               "required": ["compound", "op", "top", "ask", "among", "groups", "steps", "when", "last_n", "per", "test", "say_among", "say_ask"],
+               "properties": {"compound": {"type": "boolean"}, "op": {"type": "string", "enum": ["share", "top", "counts", "chain"]},
+                              "top": {"type": ["integer", "null"]}, "ask": {"anyOf": [CONDITION, {"type": "null"}]},
+                              "among": {"anyOf": [CONDITION, {"type": "null"}]}, "groups": {"type": "array", "items": NAMED("name")},
+                              "steps": {"type": "array", "items": NAMED("say")}, "when": {"type": "string", "enum": ["named", "latest", "last_n"]},
+                              "last_n": {"type": ["integer", "null"]}, "per": {"type": "string", "enum": ["wave", "pooled"]},
+                              "test": {"type": "boolean"}, "say_among": {"type": "string"}, "say_ask": {"type": "string"}}}
+_ONE = lambda ref, answers, any_=False, low=None, high=None: {"ref": ref, "answers": answers, "any": any_, "low": low, "high": high}   # noqa: E731
+PLAN_EXAMPLES = [
+    ("Among Walmart food shoppers on 16 Nov, what share did NOT also buy food at Target?",
+     "1. [q4] Food retailers bought from: Which retailers have you bought food from? | Walmart; Target; Costco; Kroger",
+     {"compound": True, "op": "share", "top": None, "ask": {"not": True, "join": "one", "parts": [_ONE("1", ["Target"])]},
+      "among": {"not": False, "join": "one", "parts": [_ONE("1", ["Walmart"])]}, "groups": [], "steps": [], "when": "named",
+      "last_n": None, "per": "wave", "test": False, "say_among": "Walmart food shoppers", "say_ask": "did not buy food at Target"}),
+    ("Did more 18-34s than 55-and-overs buy anything online in the past two weeks, latest survey?",
+     "1. [q3] Categories bought online: Which of these have you bought online in the past two weeks? | Groceries; Clothing; None of these",
+     {"compound": True, "op": "share", "top": None, "ask": {"not": False, "join": "one", "parts": [_ONE("1", [], True)]}, "among": None,
+      "groups": [{"name": "18-34", "cond": {"not": False, "join": "one", "parts": [_ONE("D2", [], False, 18, 34)]}},
+                 {"name": "55 and over", "cond": {"not": False, "join": "one", "parts": [_ONE("D2", [], False, 55, 120)]}}],
+      "steps": [], "when": "latest", "last_n": None, "per": "wave", "test": False, "say_among": "", "say_ask": "bought anything online"})]
+PLAN_SYSTEM = (
+    "You turn an analyst's question about Coresight's weekly US consumer survey into a plan that code runs over each week's "
+    "respondents. Never write numbers or figures.\n"
+    "The user lists numbered candidate survey questions ([code] name: wording | answers) and the demographic questions by code. "
+    "In a condition each part's ref is a candidate number (\"3\") or a demographic code (\"D2\").\n"
+    "compound: false when the question is about one survey question alone, even by gender, generation, income band, region or a "
+    "period: it is answered elsewhere. True when people must be counted across conditions: a share among a group defined by "
+    "another answer; two or more groups compared (age ranges such as 18-34, under 30, 55 and over; political leanings; income "
+    "ranges; people who did and did not do something); not; both or also; either or; a funnel; a top list or breakdown within a "
+    "group; a group's share in each of several weeks; a significance test between two weeks.\n"
+    "A condition is one part, or several joined by both or either; not=true counts those who did NOT meet it. A part: ref; "
+    "answers copied exactly from that question's answers; any=true for anyone who chose any answer (\"bought anything\", "
+    "\"used any\") and only when no answer is named; for D2, age in years, give low and high (55 and over: 55 and 120; under 30: "
+    "18 and 29) and no answers. A yes/no question's part is answers [\"Yes\"]. A retailer, brand or answer the question names "
+    "(\"Walmart's share\", \"Target\") is that answer of the question that lists it.\n"
+    "ask: what is counted. op share: the share meeting it. op top or counts: one question whose answers are ranked or listed "
+    "(its part with answers [] and any false); top: how many for op top, else null. among: the group the share is taken within "
+    "(\"among X\", \"of those who X\", \"X who also\"), else null. groups: whenever groups of people are compared (\"X vs Y\", "
+    "\"more X than Y\", \"are X more likely than others to\", people who did and did not), each group a condition named as the "
+    "person said it (did not: not=true), and never inside ask or among; else []. steps: a funnel's steps in order (op chain, ask "
+    "null), each said in the person's words, else [].\n"
+    "What is counted is never the group itself. A question asked only of people who did something (\"which dollar stores\", "
+    "\"how much did you spend\") never gives the share of all adults who did it: for that share use the question asking whether "
+    "they did it. Prefer the weekly questions asked in many weeks.\n"
+    "when: named if the question names dates or weeks; last_n (with last_n) for each of the last N weeks or surveys; latest "
+    "otherwise. per: pooled only if the question says pooled or combined; a share in each of several weeks, or a test between "
+    "two weeks, is per wave. test: true if it asks whether a difference is significant.\n"
+    "say_among and say_ask: the group and the thing counted in the person's own words.\n"
+    + "".join(f"\nExample question: {q}\n{lines}\nPlan: {json.dumps(plan, separators=(',', ':'))}\n" for q, lines, plan in PLAN_EXAMPLES))
+
+
+def write_plan(prompt: str, fix: str = "") -> dict | None:
+    """The model's plan (PLAN_SCHEMA) for a question over its listed candidates, or None when it cannot run; fix: what
+    was wrong with its last plan, for one second try. api/ask_plan.py ai_plan builds the prompt, translates the plan into
+    api/ask_engine.py's format and checks it. Kept like plan()'s readings: the same input is never paid for twice."""
+    messages = [{"role": "system", "content": PLAN_SYSTEM}, {"role": "user", "content": prompt}]
+    if fix:
+        messages.append({"role": "user", "content": fix})
+    memo = hashlib.sha256(json.dumps([model(), messages, PLAN_SCHEMA], separators=(",", ":")).encode()).hexdigest()
+    if memo in (kept := readings()):
+        return kept[memo]
+    if not ready():
+        return None
+    replied = reply_json(messages, "compound_plan", PLAN_SCHEMA, 900)
+    if replied is None:
+        return None
+    keep_reading(memo, replied[0])
+    return replied[0]
 
 
 READ = {"file": None, "stamp": None, "kept": {}}   # logs/ask-readings.json as last parsed

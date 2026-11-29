@@ -211,6 +211,7 @@ def allows(person: dict, feature: str) -> bool:
 
 
 BUCKETS: dict[tuple[str, str], tuple[float, float]] = {}   # (email, kind) → (tokens left, when counted)
+TODAY: dict[tuple[str, str], tuple[str, int]] = {}   # (email, kind) → (date, requests that day)
 
 
 def spend(email: str, kind: str) -> bool:
@@ -227,4 +228,20 @@ def spend(email: str, kind: str) -> bool:
         BUCKETS[(email, kind)] = (tokens, now)
         return False
     BUCKETS[(email, kind)] = (tokens - 1, now)
+    return True
+
+
+def spend_today(email: str, kind: str) -> bool:
+    """One request from a per-person allowance of `daily_limits[kind]` a day (config/access.yml); False once it is used up.
+    api/main.py ask_answer: the AI's readings, so one person or a script cannot spend the month's AI budget in a day.
+    ponytail: per worker and in memory (a restart starts the day again); a shared store if it must be exact."""
+    person = profile(email) if "@" in email else None
+    if person and can(person, "unlimited"):
+        return True
+    day = time.strftime("%Y-%m-%d")
+    seen_day, used = TODAY.get((email, kind), (day, 0))
+    used = used if seen_day == day else 0
+    if used >= int((rules().get("daily_limits") or {}).get(kind, 200)):
+        return False
+    TODAY[(email, kind)] = (day, used + 1)
     return True

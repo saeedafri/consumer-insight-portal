@@ -171,5 +171,8 @@ limits:
   export: 30
   audience: 60
   api: 120             # API key and MCP connector requests a minute, per person
+# Per signed-in person, per worker: requests allowed a day
+daily_limits:
+  ask_ai: 200          # Ask answers the AI may read (the page's checks, the MCP connector); past it, Ask's own rules answer
 min_audience: 1       # every audience shows its figures, however small (the user's rule, 23 Oct 2026; was 30, a differencing guard)
 max_body_kb: 1024     # request bodies larger than this get 413
