@@ -42,6 +42,16 @@ for _live_setting in (
     "IDP_USERINFO_URL",
     "OIDC_CLIENT_ID",
     "OIDC_CLIENT_SECRET",
+    "OPENAI_API_KEY",   # api/ask_model.py KEY_NAMES: a key in .env switched the AI on in tests ("choose" never shown, 30 Nov 2026)
+    "OPENAI_KEY",
+    "OPENAPI_KEY",
+    "OPEN_API_KEY",
+    "CIP_ASK_PROVIDER",   # and the free providers' keys it would switch on
+    "GEMINI_API_KEY",
+    "GOOGLE_API_KEY",
+    "NVIDIA-API",
+    "NVIDIA_API_KEY",
+    "NVIDIA_KEY",
     "STG_DB_HOST",
     "STG_DB_NAME",
     "STG_DB_PASSWORD",

@@ -104,9 +104,13 @@ BUILD_SLOTS = asyncio.Semaphore(int(os.environ.get("CIP_BUILD_SLOTS", "8")))   #
 BUILD_WAIT = float(os.environ.get("CIP_BUILD_WAIT", "3"))
 # Ask questions computed at once per worker. 20 Nov 2026, 100 simultaneous users: 6 at once held 819 MB and page reads
 # p95 417 ms; 2 at once 647 MB and 69 ms. On one vCPU more than two only wait for the core and each holds its own
-# model working memory. A queued question waits up to ASK_WAIT seconds, then "busy, retry"
+# model working memory. A queued question waits up to ASK_WAIT seconds, then "busy, retry". A question waiting on
+# OpenAI frees its slot meanwhile (ask_answer free_slot, api/ask_model.py call)
 ASK_SLOTS = asyncio.Semaphore(int(os.environ.get("CIP_ASK_SLOTS", "2")))
 ASK_WAIT = 8.0
+# questions in hand per worker, those waiting on OpenAI included: each holds one of the thread pool's 40 threads, and
+# uncapped, questions waiting to take their slot back could hold every thread a slot holder needs (review, 30 Nov 2026)
+ASK_IN_FLIGHT = asyncio.Semaphore(20)
 # one Excel/PowerPoint build at a time per worker: on the one vCPU, parallel exports raised everyone's p95 about 7x
 # (Codex review, 20 Nov 2026); a second one queues briefly, then "busy, retry"
 EXPORT_SLOTS = asyncio.Semaphore(1)
@@ -766,24 +770,45 @@ async def ask_answer(who: dict, question: str, quick: bool = False, check: bool 
                      previous: str | None = None, previous_key: str | None = None, weighted: bool = False, market: str | None = None) -> dict:
     """Ask CIP for the page (POST /api/v1/ask) and the MCP connector's ask tool alike: Ask on the person's menu, their
     per-minute limit (config/access.yml limits.ask), and at most ASK_SLOTS questions computed at once per worker, so a
-    burst queues briefly, then "busy", never slows the site. check: the page's second pass at a question it asked
-    quick (api/assistant.py answer), not counted again."""
+    burst queues briefly, then "busy", never slows the site. check: an API caller's second pass at a question it asked
+    quick (api/assistant.py answer), counted in its own bucket; the page asks once, without quick (30 Nov 2026)."""
     require_feature(who, "ask")
     # a check spends from its own bucket (limits.ask_check): uncounted, a loop of checks could spend the month's AI cap,
     # shared by everyone, in a few hours (security review, 15 Nov 2026)
     if not access.spend(who["email"], "ask_check" if check else "ask"):
         raise HTTPException(429, "Too many questions: wait a minute", headers={"Retry-After": "60"})
-    if not quick and not access.spend_today(who["email"], "ask_ai"):   # the day's AI allowance used: Ask's own rules answer
+    # the day's AI calls used: Ask's own rules, and the quick answers' cache, so no answer made without the AI is kept for
+    # everyone else who asks the same (review, 30 Nov 2026); api/ask_model.py reply_json spends the allowance
+    if not quick and not access.spend_today(who["email"], "ask_ai", spend=False):
         quick = True
     try:
-        await asyncio.wait_for(ASK_SLOTS.acquire(), ASK_WAIT)
+        await asyncio.wait_for(ASK_IN_FLIGHT.acquire(), ASK_WAIT)
+        try:
+            await asyncio.wait_for(ASK_SLOTS.acquire(), ASK_WAIT)
+        except asyncio.TimeoutError:
+            ASK_IN_FLIGHT.release()
+            raise
     except asyncio.TimeoutError:
         raise HTTPException(503, "Ask CIP is busy: try again in a few seconds", headers={"Retry-After": "5"})
+    loop = asyncio.get_running_loop()
+
+    def free_slot():   # api/ask_model.py call, before it waits on OpenAI: the slot is another question's until it returns
+        loop.call_soon_threadsafe(ASK_SLOTS.release)
+        return lambda: asyncio.run_coroutine_threadsafe(ASK_SLOTS.acquire(), loop).result()
+
+    def answer(index, shown):
+        ask_model.TURN.allow = lambda: access.spend_today(who["email"], "ask_ai")   # one of the day's AI calls; past it, Ask's own rules
+        ask_model.TURN.wait = free_slot
+        try:
+            return assistant.ask(question, index, shown, access.scope(who), quick, key, previous, previous_key, weighted, market)
+        finally:
+            ask_model.TURN.allow = ask_model.TURN.wait = None
     try:
         index, shown = await ask_index(who)
-        return await run_in_threadpool(assistant.ask, question, index, shown, access.scope(who), quick, key, previous, previous_key, weighted, market)
+        return await run_in_threadpool(answer, index, shown)
     finally:
         ASK_SLOTS.release()
+        ASK_IN_FLIGHT.release()
 
 
 @app.get("/api/v1/ask/suggest")

@@ -34,6 +34,7 @@ import hashlib
 import json
 import logging
 import os
+import re
 import threading
 import time
 import urllib.error
@@ -73,6 +74,10 @@ PAUSE_SECONDS = 900   # ponytail: a short rate limit (429) waits as long; read R
 REFUSALS = {401: "a wrong or revoked key", 429: "no credit, or too many calls"}   # as the admin health report says them
 REFUSED = {"until": 0.0, "code": None}   # ponytail: this process's own; each worker tries once a pause, a shared file if that matters
 LOCK = threading.Lock()
+# the question this thread answers, set by api/main.py ask_answer: allow() spends one of the person's daily AI calls
+# (config/access.yml daily_limits.ask_ai; False once used up), wait() frees Ask's compute slot while OpenAI answers and
+# returns what takes it back. Unset in scripts and the ETL: no allowance, no slot
+TURN = threading.local()
 CUTS = ["none", "gender", "generation", "age_band", "income_band", "census_region", "urbanicity"]
 # the reply in short names (output tokens cost 4x input): q candidate number or null, a answer labels named, k kind,
 # g grain, c cut, p period
@@ -201,6 +206,9 @@ def call(path: str, body: dict, seconds: float = CALL_SECONDS) -> dict:
     url = NVIDIA_URL if nvidia() else GEMINI_URL if gemini() else "https://api.openai.com/v1"
     request = urllib.request.Request(f"{url}/{path}", data=json.dumps(body).encode(),
                                      headers={"Authorization": f"Bearer {key()}", "Content-Type": "application/json"})
+    # no CPU is used while OpenAI answers (1-14 s): holding the slot then left a third person "busy" (Gemini's review, 30 Nov 2026)
+    wait = getattr(TURN, "wait", None)
+    resume = wait() if wait else None
     try:
         with urllib.request.urlopen(request, timeout=seconds) as reply:
             return json.load(reply)
@@ -208,6 +216,9 @@ def call(path: str, body: dict, seconds: float = CALL_SECONDS) -> dict:
         if exc.code in REFUSALS:
             REFUSED.update(until=time.time() + PAUSE_SECONDS, code=exc.code)
         raise
+    finally:
+        if resume:
+            resume()
 
 
 def read_calibration(folder: Path) -> dict:
@@ -281,6 +292,16 @@ def describe_for_ai(c: dict) -> str:
     (api/assistant.py lists the ones the question names first). plan() sends it."""
     return (f"({c['waves']}w {c['first'][:7]} to {c['last'][:7]}{', ' + c['family'] if c.get('family') else ''}) "
             f"{c.get('name') or ''}: {c['text']} | {'; '.join(c['answers'][:AI_ANSWERS])}")
+
+
+WAVE_SPAN = re.compile(r"\(\d+w \d{4}-\d{2} to \d{4}-\d{2}")   # describe_for_ai's waves and months
+
+
+def strip_waves(text: str) -> str:
+    """A prompt without describe_for_ai's waves and months: what a reading or a plan is kept under, as each weekly publish
+    changes them for every weekly question and the AI was paid to read every question again (Gemini's review, 30 Nov 2026).
+    ponytail: a new weekly question read in its first weeks keeps that reading as its waves grow; key by bands of waves if that matters."""
+    return WAVE_SPAN.sub("(", text)
 
 
 @functools.lru_cache(maxsize=1)
@@ -417,6 +438,9 @@ def reply_json(messages: list[dict], name: str, schema: dict, tokens: int) -> tu
     # answers, 11 Nov; 160 cut 14 of 147 once the AI read 25 answers a candidate, 29 Nov). Only the tokens written are paid
     settings = ({"max_completion_tokens": 2000 + tokens, "reasoning_effort": "minimal"} if model_name.startswith("gpt-5")
                 else {"temperature": 0, "max_tokens": tokens})
+    allow = getattr(TURN, "allow", None)   # only a call spends the day's allowance: repeats come from the readings, free
+    if allow and not allow():
+        return None
     try:
         reply = call("chat/completions", {"model": model_name, **settings, "messages": messages,
                                           "response_format": {"type": "json_schema", "json_schema": {"name": name, "strict": True, "schema": schema}}})
@@ -434,8 +458,8 @@ def reply_json(messages: list[dict], name: str, schema: dict, tokens: int) -> tu
 
 
 def reading_key(name: str, prompt: str) -> str:
-    """Identify the exact model input: question order, units and candidate evidence can change the plan."""
-    return hashlib.sha256(json.dumps([name, SYSTEM, SCHEMA, prompt], separators=(",", ":")).encode()).hexdigest()
+    """Identify the model input, its waves and months aside (strip_waves): question order, units and candidate evidence can change the plan."""
+    return hashlib.sha256(json.dumps([name, SYSTEM, SCHEMA, strip_waves(prompt)], separators=(",", ":")).encode()).hexdigest()
 
 
 def plan(question: str, candidates: list[dict]) -> dict | None:
@@ -556,7 +580,7 @@ def write_plan(prompt: str, fix: str = "") -> dict | None:
     messages = [{"role": "system", "content": PLAN_SYSTEM}, {"role": "user", "content": prompt}]
     if fix:
         messages.append({"role": "user", "content": fix})
-    memo = hashlib.sha256(json.dumps([model(), messages, PLAN_SCHEMA], separators=(",", ":")).encode()).hexdigest()
+    memo = hashlib.sha256(json.dumps([model(), [strip_waves(m["content"]) for m in messages], PLAN_SCHEMA], separators=(",", ":")).encode()).hexdigest()
     if memo in (kept := readings()):
         return kept[memo]
     if not ready():

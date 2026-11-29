@@ -4,6 +4,24 @@ Every feature, enhancement and update, newest first: the same entries as the por
 (`frontend/src/screens/WhatsNew.tsx`). Add each change to both; `tests/test_docs.py` fails if they differ.
 The API and the MCP connector are documented in [API.md](API.md).
 
+## 30 November 2026
+
+### Ask CIP works out each answer once
+
+The Ask page now sends one request per question. Before, it asked for a quick answer and then, when the AI had to check the survey match, for a second answer, so the server searched the surveys and ran Ask's own reader twice for those questions. The page still shows “Checking survey questions…” and then one answer. The quick answer after 15 seconds is gone: if the AI does not reply within 10 seconds, Ask answers with its own rules in the same request.
+
+### Ask CIP keeps answering others while the AI thinks
+
+A question waiting for the AI no longer holds one of Ask's two places for working out answers, so other people's questions are no longer turned away as busy in the meantime. Only a call to the AI now counts against each person's 200 a day; a question answered from the saved AI readings is free.
+
+### Ask CIP adds up pooled weeks
+
+A question over several weeks pooled together, such as “Over the last four surveys pooled, what share bought groceries in a store?”, is now answered from its plan across those weeks. Before, the plan was set aside and the answer covered every survey since 2019.
+
+### Ask CIP keeps the AI's readings after each weekly publish
+
+The AI's saved readings and plans are now kept by the question and the survey questions it read, not by how many waves each survey question has. Each weekly publish adds a wave, so before, the AI was paid to read every question again after it.
+
 ## 29 November 2026
 
 ### Ask CIP shows one answer after checking the survey match

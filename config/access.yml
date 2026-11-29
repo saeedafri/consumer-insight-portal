@@ -165,7 +165,7 @@ unknown: {role: analyst, tier: enterprise}   # `refuse` before launch
 # Per signed-in person, per worker: requests allowed per minute (a token bucket that refills evenly)
 limits:
   ask: 10
-  ask_check: 10        # the page's AI check of an unsure quick answer: at most one per question asked
+  ask_check: 10        # an API caller's AI check of an unsure quick answer ("check": true); the page asks once since 30 Nov 2026
   ask_suggest: 240     # suggestions while someone types in Ask, after each pause
   search: 120          # a search box used as people type stays well under it
   export: 30
@@ -173,6 +173,6 @@ limits:
   api: 120             # API key and MCP connector requests a minute, per person
 # Per signed-in person, per worker: requests allowed a day
 daily_limits:
-  ask_ai: 200          # Ask answers the AI may read (the page's checks, the MCP connector); past it, Ask's own rules answer
+  ask_ai: 200          # AI calls (a reading or a plan; repeats are free) from the page or the MCP connector; past it, Ask's own rules answer
 min_audience: 1       # every audience shows its figures, however small (the user's rule, 23 Oct 2026; was 30, a differencing guard)
 max_body_kb: 1024     # request bodies larger than this get 413

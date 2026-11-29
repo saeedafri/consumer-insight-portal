@@ -2,6 +2,7 @@
 shape, security headers and the audit log (api/signin.py, shared/core/access.py, shared/core/audit.py)."""
 import asyncio
 import gzip
+import io
 import json
 import os
 import re
@@ -1020,7 +1021,7 @@ def test_a_test_or_stub_study_is_not_listed_but_a_weekly_wave_in_field_is():
 
 
 def test_the_ai_allowance_runs_out_for_the_day_and_never_for_the_super_admin(portal, monkeypatch):
-    """shared/core/access.py spend_today: daily_limits.ask_ai readings a person a day (api/main.py ask_answer then answers
+    """shared/core/access.py spend_today: daily_limits.ask_ai AI calls a person a day (api/main.py ask_answer then answers
     with Ask's own rules); a new day starts again; the super admin is never limited."""
     monkeypatch.setattr(access, "TODAY", {})
     monkeypatch.setitem(RULES, "daily_limits", {"ask_ai": 2})
@@ -1029,3 +1030,34 @@ def test_the_ai_allowance_runs_out_for_the_day_and_never_for_the_super_admin(por
     assert access.spend_today("analyst@coresight.com", "ask_ai")
     monkeypatch.setitem(RULES["people"], "super_admin", ["owner@coresight.com"])
     assert all(access.spend_today("owner@coresight.com", "ask_ai") for _ in range(5))
+
+
+def test_a_question_waiting_on_openai_frees_its_slot_and_only_a_paid_call_spends_the_allowance(portal, monkeypatch, tmp_path):
+    """api/main.py ask_answer: a slot held through the 1-14 s OpenAI wait left the next person "busy" while the CPU sat
+    idle, and the daily allowance was spent by free repeats too (Gemini's review, 30 Nov 2026). One slot, two questions:
+    both are answered, and only the first, the day's one paid call, reaches OpenAI."""
+    from api import ask_model
+    monkeypatch.setattr(api, "ASK_SLOTS", asyncio.Semaphore(1))
+    monkeypatch.setattr(api, "ASK_WAIT", 0.2)
+    monkeypatch.setattr(access, "TODAY", {})
+    monkeypatch.setitem(RULES, "daily_limits", {"ask_ai": 1})
+    monkeypatch.setitem(RULES["limits"], "ask", 10)
+    monkeypatch.setattr(ask_model, "SPEND", tmp_path / "spend.json")
+    sent = []
+
+    def slow_openai(request, timeout):
+        sent.append(request)
+        time.sleep(0.5)
+        return io.BytesIO(json.dumps({"choices": [{"message": {"content": "{}"}}], "usage": {"prompt_tokens": 9, "completion_tokens": 1}}).encode())
+
+    async def no_index(who):
+        return None, set()
+    monkeypatch.setattr(ask_model.urllib.request, "urlopen", slow_openai)
+    monkeypatch.setattr(api, "ask_index", no_index)
+    monkeypatch.setattr(api.assistant, "ask", lambda question, index, shown, scope, quick, *rest: {"quick": quick, "paid": ask_model.reply_json([], "plan", ask_model.SCHEMA, 9) is not None})
+    who = access.profile("analyst@coresight.com")
+
+    async def both():
+        return await asyncio.gather(api.ask_answer(who, "first"), api.ask_answer(who, "second"))
+    assert [a["paid"] for a in asyncio.run(both())] == [True, False] and len(sent) == 1
+    assert asyncio.run(api.ask_answer(who, "third"))["quick"]   # none left: the quick answer and its own cache, not one made without the AI for everyone

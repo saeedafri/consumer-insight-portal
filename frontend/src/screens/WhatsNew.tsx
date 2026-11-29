@@ -4,6 +4,18 @@ import { Link } from "react-router";
 
 type Entry = { title: string; body: string; shot?: string; alt?: string; link?: [string, string] };
 const RELEASES: { date: string; entries: Entry[] }[] = [{
+  date: "30 November 2026",
+  entries: [
+    { title: "Ask CIP works out each answer once",
+      body: "The Ask page now sends one request per question. Before, it asked for a quick answer and then, when the AI had to check the survey match, for a second answer, so the server searched the surveys and ran Ask's own reader twice for those questions. The page still shows “Checking survey questions…” and then one answer. The quick answer after 15 seconds is gone: if the AI does not reply within 10 seconds, Ask answers with its own rules in the same request." },
+    { title: "Ask CIP keeps answering others while the AI thinks",
+      body: "A question waiting for the AI no longer holds one of Ask's two places for working out answers, so other people's questions are no longer turned away as busy in the meantime. Only a call to the AI now counts against each person's 200 a day; a question answered from the saved AI readings is free." },
+    { title: "Ask CIP adds up pooled weeks",
+      body: "A question over several weeks pooled together, such as “Over the last four surveys pooled, what share bought groceries in a store?”, is now answered from its plan across those weeks. Before, the plan was set aside and the answer covered every survey since 2019." },
+    { title: "Ask CIP keeps the AI's readings after each weekly publish",
+      body: "The AI's saved readings and plans are now kept by the question and the survey questions it read, not by how many waves each survey question has. Each weekly publish adds a wave, so before, the AI was paid to read every question again after it." },
+  ],
+}, {
   date: "29 November 2026",
   entries: [
     { title: "Ask CIP shows one answer after checking the survey match",

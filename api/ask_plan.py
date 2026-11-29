@@ -368,13 +368,14 @@ def joins(cond: dict | None) -> bool:
 def needs_plan(plan: dict) -> bool:
     """Whether a plan does what Ask's single-question path cannot: both / either / not, a funnel, groups defined by
     another question's answers or by ages the survey does not cut by, a group across several weeks or of two answers,
-    or a change tested between two weeks. Otherwise that path answers, in its own words: sent here as well, by gender,
+    weeks pooled, or a change tested between two weeks. Otherwise that path answers, in its own words: sent here as well, by gender,
     standard age bands and named income groups, the 6,000-question bank lost 257 right answers (22 Nov 2026)."""
     groups = list(((plan.get("by") or {}).get("groups") or {}).values())
     return (plan.get("op") == "chain" or joins(plan.get("ask")) or joins(plan.get("among"))
             or any(isinstance(g.get("q"), dict) or joins(g) for g in groups)
             or any(g.get("q") == "D2" and tuple(g["between"]) not in SURVEY_AGE_BANDS for g in groups)
             or (bool(plan.get("among")) and len(plan["waves"]) > 1)
+            or (plan.get("per") == "pooled" and len(plan["waves"]) > 1)   # the single path never pools: it answered Y016 from 2019-2026
             or (bool(plan.get("test")) and not groups and len(plan["waves"]) == 2))
 
 
@@ -556,7 +557,7 @@ def single_question(plan: dict, question: str) -> bool:
     """Whether the AI's plan is what Ask's single-question path answers already, and better: two answers of one question
     compared ("Walmart vs Target nonfood shoppers", read as people who bought at both), or a standard split by gender,
     generation, income or region drawn as made-up age bands ("by generation"). That path got them right (29 Nov 2026)."""
-    if plan.get("among") or plan.get("steps") or plan.get("test"):
+    if plan.get("among") or plan.get("steps") or plan.get("test") or plan.get("per") == "pooled":   # that path never pools weeks
         return False
     ask = plan.get("ask") or {}
     parts = ask.get("both") or ask.get("either") or []

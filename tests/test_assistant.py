@@ -867,6 +867,40 @@ def test_a_kept_ai_reading_requires_the_same_model_and_evidence(tmp_path, monkey
     assert ask_model.plan(question, [line]) is None
 
 
+def test_the_ais_readings_and_plans_outlast_the_weekly_publish(tmp_path, monkeypatch):
+    """Each weekly publish adds a wave to every weekly question, and the AI's line names its waves and months: readings and
+    plans were kept by that line, so the AI was paid again for every question after it (Gemini's review, 30 Nov 2026)."""
+    from api import ask_model
+    monkeypatch.setattr(ask_model, "READINGS", tmp_path / "readings.json")
+    monkeypatch.setattr(ask_model, "ready", lambda: True)
+    sent = []
+    monkeypatch.setattr(ask_model, "reply_json", lambda messages, name, schema, tokens: (sent.append(name), (
+        {"q": 1, "r": None, "a": [], "k": "share", "g": "auto", "c": "none", "p": "all"} if name == "plan" else {"compound": False}, 0.0))[1])
+    line = {"number": 1, "text": "Which retailers have you bought from?", "waves": 268, "first": "2020-03-02", "last": "2026-11-16", "answers": ["Amazon"]}
+    published = {**line, "waves": 269, "last": "2026-12-07"}
+    assert ask_model.plan("How many bought from Amazon?", [line])["pick"] == ask_model.plan("How many bought from Amazon?", [published])["pick"] == 1
+    ask_model.write_plan("Among Amazon shoppers?\n1. " + ask_model.describe_for_ai(line))
+    ask_model.write_plan("Among Amazon shoppers?\n1. " + ask_model.describe_for_ai(published))
+    assert sent == ["plan", "compound_plan"]   # one paid call each: the publish changed only the waves and months
+
+
+def test_a_saved_reading_never_spends_the_daily_allowance(tmp_path, monkeypatch):
+    """api/ask_model.py reply_json spends one of the person's daily paid calls (TURN.allow, set by api/main.py ask_answer);
+    a reading kept from before answers without it: the allowance was spent by free repeats too (Gemini's review, 30 Nov 2026)."""
+    from api import ask_model
+    monkeypatch.setattr(ask_model, "READINGS", tmp_path / "readings.json")
+    monkeypatch.setattr(ask_model, "SPEND", tmp_path / "spend.json")
+    monkeypatch.setattr(ask_model, "ready", lambda: True)
+    reading = {"q": 1, "r": None, "a": [], "k": "share", "g": "auto", "c": "none", "p": "all"}
+    monkeypatch.setattr(ask_model, "call", lambda path, body, seconds=0: {"choices": [{"message": {"content": json.dumps(reading)}}],
+                                                                          "usage": {"prompt_tokens": 9, "completion_tokens": 1}})
+    spent = []
+    monkeypatch.setattr(ask_model.TURN, "allow", lambda: spent.append(1) or True, raising=False)
+    line = {"number": 1, "text": "Which retailers have you bought from?", "waves": 9, "first": "2025-01-01", "last": "2026-11-01", "answers": ["Amazon"]}
+    assert ask_model.plan("How many bought from Amazon?", [line])["pick"] == ask_model.plan("How many bought from Amazon?", [line])["pick"] == 1
+    assert spent == [1]
+
+
 def test_the_ai_reads_whole_wordings_and_gpt5_settings_and_is_charged_for_cached_tokens(tmp_path, monkeypatch):
     """The AI's candidate line keeps the whole wording and up to AI_ANSWERS answers (the reader's line cuts at 90 letters);
     gpt-5 models get max_completion_tokens and minimal reasoning, no temperature; cached tokens cost their own price."""
@@ -1453,6 +1487,10 @@ def test_the_plan_filler_reads_groups_weeks_and_list_items():
     ids = {"2026-11-02": 1, "2026-11-09": 2, "2026-11-16": 3}
     assert ask_plan.weeks("Used ChatGPT in the last two weeks, 16 Nov 2026?", ids) == {3}
     assert ask_plan.weeks("GLP-1 use in every week of the last 2", ids) == {2, 3}
+    shares = {"op": "share", "ask": {"q": ["q1"], "is": ["Yes"]}, "waves": ["2026-11-02", "2026-11-09"]}
+    assert ask_plan.needs_plan({**shares, "per": "pooled"}) and not ask_plan.needs_plan(shares)   # pooled weeks only the plan engine can add up (Y016)
+    by_gender = {**shares, "by": {"groups": {"Male": {"q": "D1", "is": ["Male"]}, "Female": {"q": "D1", "is": ["Female"]}}}}
+    assert ask_plan.single_question(by_gender, "Bought online by gender") and not ask_plan.single_question({**by_gender, "per": "pooled"}, "Bought online by gender, pooled")
 
 
 def test_a_median_or_average_of_dollar_bands_is_worked_out_from_the_counts():
