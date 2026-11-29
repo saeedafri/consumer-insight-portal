@@ -364,12 +364,15 @@ export default function Ask() {
     return () => active.current?.abort();
   }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   return <>
-    <div className="page-head"><div>
-      <h1>What would you like to understand?</h1>
-      <p className="lede">Ask a question in your own words.</p>
-    </div>
+    {/* the red box of Home's question box (screens/Home.tsx .ask-hero), with this page's Market, History and New question
+        inside it (the business team, 29 Nov 2026) */}
+    <section className="ask-hero ask-hero-head" aria-labelledby="ask-title">
+      <div>
+        <h1 id="ask-title">What would you like to understand?</h1>
+        <p>Ask a question in your own words.</p>
+      </div>
       <div className="ask-page-tools">
-        <span className="small muted" id="ask-market">Market</span>
+        <span className="ask-market-label" id="ask-market">Market</span>
         <span className="seg" role="group" aria-labelledby="ask-market">{MARKETS.map(([code, label]) =>
           <button key={code} type="button" aria-pressed={market === code} onClick={() => chooseMarket(code)}>{label}</button>)}</span>
         {recent.length > 0 && <button type="button" className="btn ask-history-button" ref={historyButton} aria-expanded={historyOpen}
@@ -380,7 +383,7 @@ export default function Ask() {
           {!historyAll && recent.length > 4 && <button type="button" className="muted" onClick={() => showAllHistory(true)}>Show all {recent.length}</button>}
         </div>}
       </div>
-    </div>
+    </section>
     <div className="stack ask-thread" aria-live="polite">
       {!replies.length && <div className="tagrow ask-examples" aria-label="Example questions">
         {EXAMPLES.map(q => <button key={q} type="button" className="tag" onClick={() => void ask(q)}>{q}</button>)}

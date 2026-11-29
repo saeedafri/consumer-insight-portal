@@ -1,10 +1,13 @@
-// The question list every analysis screen shares: in survey order under section headings, filterable by text or code. On a phone it is
-// a "Question ▾" button that opens the same list as a sheet, so the chart is the first thing on the screen.
+// The question list every analysis screen shares (Questions, Cross-tabs, Trends, Compare waves, Audiences): in survey order
+// under section headings, filterable by text or code. Each heading opens and closes its section (the business team, 29 Nov
+// 2026, when Survey preview and its section list went): the current question's section is open, the others closed, so the
+// list reads as a list of sections to jump to; typing a filter opens them all. On a phone it is a "Question ▾" button that
+// opens the same list as a sheet, so the chart is the first thing on the screen.
 import { QuestionCode } from "./bits";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Question } from "../api";
 import { SMALL_BASE } from "../stats";
-import { X } from "lucide-react";
+import { ChevronDown, X } from "lucide-react";
 
 export default function QuestionNav({ questions, current, onPick }:
   { questions: Question[]; current?: string; onPick: (q: Question) => void }) {
@@ -67,13 +70,14 @@ export default function QuestionNav({ questions, current, onPick }:
         )}
       </div>
       <div className="qnav-list">
-        {sections.map(([section, qs]) => <div key={`${section}-${qs[0].id}`}>
-          <h4>{section}</h4>
+        {sections.map(([section, qs]) => <details key={`${section}-${qs[0].id}`} className="qnav-section"
+                                                  open={!!filter || qs.some(q => q.id === current)}>
+          <summary><h4>{section}</h4><small>{qs.length}</small><ChevronDown size={14} aria-hidden="true" /></summary>
           {qs.map(q => <button key={q.id} className={q.id === current ? "on" : ""} aria-current={q.id === current} onClick={() => pick(q)}>
             <QuestionCode q={q} /><span>{q.short || q.text}</span>
             <small className={q.groups[0].base < SMALL_BASE ? "small" : ""} title="Respondents who answered">n={q.groups[0].base}</small>
           </button>)}
-        </div>)}
+        </details>)}
         {!sections.length && <p className="muted pad">No question matches “{filter}”.</p>}
       </div>
     </nav>;

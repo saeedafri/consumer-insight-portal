@@ -383,11 +383,6 @@ export interface FieldworkRecord {
   collected?: string | null;
 }
 
-/** A wave's questionnaire logic from its survey.xml in Forsta (etl/fieldwork.py logic → /api/v1/waves/<id>/logic):
- *  when each question was shown, and the screen-out rules. Forsta waves only; 404 elsewhere. */
-export interface WaveLogic { questions: Record<string, string>; terms: [string | null, string, string][] }
-export const useLogic = (id: number) =>
-  useQuery({ queryKey: ["logic", id], queryFn: () => get<WaveLogic>(`/api/v1/waves/${id}/logic`), ...forever, enabled: id > 0, retry: false });
 /** An admin page's request (Fieldwork, Access). A demo sign-in also needs the admin token the Logs page keeps in this
  *  browser; an identity-provider sign-in does not (api/signin.py admin). */
 function adminToken(): Record<string, string> {

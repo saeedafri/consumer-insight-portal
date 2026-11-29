@@ -166,8 +166,7 @@ function Details({ survey }: { survey: Survey }) {
       <div><dt>Open tasks</dt><dd>{count(survey.tasks)}</dd></div>
       <div><dt>Data layouts · data sources</dt><dd>{count(survey.layouts)} · {count(survey.datasources)}</dd></div>
       <div><dt>Median interview</dt><dd>{survey.median_minutes == null ? "–" : `${survey.median_minutes} minutes (qualified people)`}</dd></div>
-      <div><dt>Questions shown on a condition</dt><dd>{survey.conditions == null ? "questionnaire not kept yet" : <>{survey.conditions}
-        {survey.survey_id && <> · <Link to={`/w/${survey.survey_id}/survey`}>see them on the Survey preview</Link></>}</>}</dd></div>
+      <div><dt>Questions shown on a condition</dt><dd>{survey.conditions == null ? "questionnaire not kept yet" : survey.conditions}</dd></div>
     </dl>
     {saved.length > 0 && <>
       <h3 className="details-head">Saved reports in Forsta</h3>

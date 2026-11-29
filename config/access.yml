@@ -109,7 +109,7 @@ feature_labels:   # the names the Access screen shows
   audiences: Audiences
   changes: What changed
   report: Weekly report
-  survey: Survey preview
+  survey: Question logic (API)   # the wave's Survey preview tab that showed it was removed on 29 Nov 2026
   search: Search questions
   schedule: Launch schedule
   ask: Ask CIP

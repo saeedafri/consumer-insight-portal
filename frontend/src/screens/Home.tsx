@@ -4,7 +4,7 @@
 // shown or hidden by its badge, picked by the ETL (etl/glance.py → api/v1/glance; the research team's layout of 23 Nov
 // 2026), then sections that open on a click, all closed on every visit (16 Nov 2026): the research areas, filtered by
 // how often each runs; this week's grocery buying in store and online from the newest weekly survey; a way into the
-// cross-tabs; the latest wave.
+// cross-tabs. (The "Latest wave" chip at the foot was taken off on 29 Nov 2026: This week at a glance names the week.)
 // Everything comes from files the ETL already publishes (the waves list, the newest wave's book): nothing is computed
 // on the server when the page opens. Cards and the box show only what this person's package includes (config/access.yml).
 import { useState } from "react";
@@ -127,8 +127,6 @@ export default function Home() {
         <Link className="btn primary" to={`/w/${latest.survey_id}/crosstab`}>Open cross-tabs <ArrowRight size={15} aria-hidden="true" /></Link>
       </section>
     </Fold>}
-
-    {latest && <Link className="chip sig latest-pill" to={`/w/${latest.survey_id}`}><span aria-hidden="true">●</span> Latest wave: {fmtDate(latest.wave_date)}{latest.qualified_n ? ` · ${latest.qualified_n.toLocaleString("en-US")} adults` : ""}</Link>}
   </div>;
 }
 

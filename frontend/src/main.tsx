@@ -3,7 +3,7 @@
 // screen's starts at once, and the screens most often opened next download while the browser is idle.
 "use client";
 import { lazy, StrictMode, Suspense } from "react";
-import { createBrowserRouter, Link, RouterProvider } from "react-router";
+import { createBrowserRouter, Link, Navigate, RouterProvider, useParams } from "react-router";
 import { QueryClientProvider } from "@tanstack/react-query";
 import "./fonts.css";
 import "./styles.css";
@@ -19,6 +19,12 @@ const page = (load: () => Promise<{ default: React.ComponentType }>) => {
     </Suspense>
   );
 };
+
+/** An old Survey preview link (a saved view, a bookmark; the tab went on 29 Nov 2026) opens the same question in Questions. */
+function SurveyMoved() {
+  const { id, q } = useParams();
+  return <Navigate to={`/w/${id}/questions${q ? `/${encodeURIComponent(q)}` : ""}`} replace />;
+}
 
 const router = createBrowserRouter([{
   element: <Shell />,
@@ -64,7 +70,7 @@ const router = createBrowserRouter([{
     { path: "/forsta/:section?", element: page(() => import("./screens/Forsta")) },
     { path: "/w/:id/changes", element: page(() => import("./screens/Changes")) },
     { path: "/w/:id/report", element: page(() => import("./screens/Report")) },
-    { path: "/w/:id/survey/:q?", element: page(() => import("./screens/Survey")) },
+    { path: "/w/:id/survey/:q?", element: <SurveyMoved /> },
     {
       path: "*",
       element: (

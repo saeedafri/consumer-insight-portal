@@ -31,7 +31,7 @@ Who calls it:
              api/v1/admin/forsta.json.gz     the Forsta admin screens (frontend/src/screens/Forsta.tsx): company
              api/v1/admin/forsta/<key>.json.gz   records, and per survey its reports, banners, splits, warnings, files
              api/v1/waves/<id>/logic.json.gz each wave's question conditions and screen-out rules, from its
-                                             survey.xml (the Survey preview, frontend/src/screens/Survey.tsx)
+                                             survey.xml (GET /api/v1/waves/<id>/logic; the portal's Survey preview tab went on 29 Nov 2026)
 A hibernated survey is not woken (that changes Forsta and is a paid action): it is marked hibernated and skipped.
 """
 from __future__ import annotations
@@ -504,7 +504,7 @@ def publish(out: Path, write) -> int:
     company = kept.pop("", {})
     waves = {w.get("source_ref"): w for w in json.loads(gzip.decompress((out / "api/v1/waves.json.gz").read_bytes()))}
     size = 0
-    for path, record in kept.items():   # the Survey preview's conditions, for every wave whose survey.xml is kept
+    for path, record in kept.items():   # each wave's question conditions (the /logic API), for every wave whose survey.xml is kept
         wave = waves.get(path)
         if wave and record.get("survey_xml"):
             try:

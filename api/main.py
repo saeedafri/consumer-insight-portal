@@ -4,7 +4,7 @@
                                cached per worker until the serving data changes (polled once a minute)
   /api/v1/waves                the survey picker: every built wave, newest first
   /api/v1/waves/{id}/book      the whole wave in the dashboard's shape (Overview, Question explorer,
-                               Cross-tab matrix, Survey preview): every question × the 7 banner columns
+                               Cross-tab matrix): every question × the 7 banner columns
   /api/v1/search               questions across every survey and wave, from an in-memory catalogue
   /api/v1/waves/{id}/crosstab  one question by two cuts combined (e.g. generation × gender), optionally
                                pooled over the last 2–4 weekly waves: one GROUP BY on srv_answer, same cache
@@ -523,8 +523,9 @@ async def weekly_report(survey_id: int, request: Request, who: dict = Depends(us
 @app.get("/api/v1/waves/{survey_id}/logic")
 async def wave_logic(survey_id: int, request: Request, who: dict = Depends(user)) -> Response:
     """When each question of the wave was shown and its screen-out rules, from its survey.xml in Forsta (etl/fieldwork.py
-    logic), for the Survey preview. Forsta waves whose questionnaire is kept only; nothing is computed here."""
-    require_feature(who, "survey")   # the Survey preview's own rule
+    logic), for API and MCP users (the portal's Survey preview tab that showed it went on 29 Nov 2026). Forsta waves whose
+    questionnaire is kept only; nothing is computed here."""
+    require_feature(who, "survey")   # its own Access switch, "Question logic (API)"
     await visible(who, survey_id)
     found = published_file("waves", str(survey_id), "logic")
     if found is None:
@@ -569,8 +570,9 @@ async def weekly_topic(topic: str, request: Request, who: dict = Depends(user)) 
 
 @app.get("/api/v1/retailers")
 async def retailers(request: Request, who: dict = Depends(user)) -> Response:
-    """Retailer databank (etl/retailers.py): every retailer and sector, counts per week, for the weeks the screen adds up."""
-    require_feature(who, "retailers")
+    """Retailer databank (etl/retailers.py): every retailer and sector, counts per week, for the weeks the screen adds up.
+    The Sector databank's Sector and Compare sectors views read it too (moved there from the Retailer databank, 29 Nov 2026)."""
+    require_feature(who, "retailers", "sectors")
     return await tracker_view(request, who, "retailers")
 
 

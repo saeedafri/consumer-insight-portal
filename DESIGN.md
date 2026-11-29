@@ -131,7 +131,7 @@ Coresight 2026 Brand Palette is applied with strict intentionality:
 ## Layout
 
 - **Frame Architecture**:
-  - **Left Sticky Rail (248px)**: Dark brand rail displaying the Coresight logo, portal navigation links (Overview, Changes, Questions, Cross-tabs, Trends, Survey, Library), and dataset wave statistics.
+  - **Left Sticky Rail (248px)**: Dark brand rail displaying the Coresight logo, portal navigation links (Overview, Changes, Questions, Cross-tabs, Trends, Library; Survey preview was removed on 29 Nov 2026), and dataset wave statistics.
   - **Top Sticky Bar**: Compact header containing survey wave selector, wave date, respondent count context, global question search shortcut (`Cmd+K`), and Light/Dark mode switcher.
   - **Main Canvas**: Centered container with max-width `1440px` and responsive gutters (`28px` on desktop, `16px` on tablet/mobile).
 - **Responsive Grid**:

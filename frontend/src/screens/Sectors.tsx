@@ -8,11 +8,14 @@
 // workbook.
 // Opened from the left menu ("Sector databank"); the sector and tab are kept in the address so a view can be shared.
 // The Market filter offers China but cannot choose it: China's weekly survey asks no sector questions.
+// Its Sector and Compare sectors views (one sector's retailers and shoppers, two sectors side by side, from the weekly
+// retailer counts) moved here from the Retailer databank on 29 Nov 2026 and are drawn by screens/Retailers.tsx RetailViews.
 import { useSearchParams } from "react-router";
+import { RetailViews, ViewSwitch } from "./Retailers";
 import { useSectors } from "../api";
 import type { Sector } from "../api";
 import EChart, { axisText, tooltip, valueText } from "../components/EChart";
-import { Card, Empty, ExportButtons, Failure, marketOptions, SkeletonScreen } from "../components/bits";
+import { Card, Empty, ExportButtons, Failure, marketOptions, Skeleton } from "../components/bits";
 import { FigureCard } from "../components/Glance";
 import { downloadBook, downloadTable } from "../csv";
 import type { Format, Sheet } from "../csv";
@@ -23,33 +26,47 @@ import { C, useTheme } from "../theme";
 const pct = (v: number | null) => v == null ? "–" : `${v.toFixed(1)}%`;
 const SOURCE = "Source: Coresight Research US Consumer Survey";
 
+const VIEWS: [string, string][] = [["", "Sector tables"], ["sector", "Sector"], ["sectors", "Compare sectors"]];
+
+/** The page: its head and view buttons, then the chosen view. */
 export default function Sectors() {
-  const { data, isLoading, error } = useSectors();
-  const [params, setParams] = useSearchParams();
-  if (isLoading) return <SkeletonScreen kind="page" />;
-  if ((error as { status?: number } | null)?.status === 404) return <Empty>The sector tables have not been published yet.</Empty>;
-  if (error || !data) return <Failure error={error} />;
-  const sector = data.sectors.find(s => s.name === params.get("sector")) ?? data.sectors[0];
-  if (!sector) return <Empty>No sector has been asked yet.</Empty>;
-  const pick = (key: string, value: string) => setParams(p => { p.set(key, value); if (key === "sector") p.delete("tab"); return p; }, { replace: true });
+  const [params] = useSearchParams();
+  const view = params.get("view") === "sector" || params.get("view") === "sectors" ? params.get("view")! : "";
   return <div className="stack">
     <div className="page-head"><div>
       <h1>Sector databank</h1>
       <p className="lede">Who bought in each retail sector, and where, in every weekly survey that asked about it. The purchase rate is
         the % of all respondents; retailers, brands and categories are the % of the sector's buyers.</p>
-    </div></div>
-    <div className="toolbar one-row">
-      <label className="sr-only" htmlFor="market">Market</label>
-      <select id="market" defaultValue="US">{marketOptions(["US"], "no sector questions")}</select>
-      <label className="sr-only" htmlFor="sector">Sector</label>
-      <select id="sector" value={sector.name} onChange={e => pick("sector", e.target.value)}>
-        {data.sectors.map(s => <option key={s.name}>{s.name}</option>)}
-      </select>
     </div>
+      <ViewSwitch views={VIEWS} mode={view} />
+    </div>
+    {view ? <RetailViews mode={view as "sector" | "sectors"} /> : <SectorTables />}
+  </div>;
+}
+
+/** Sector tables: the Databank's tables of one sector, survey by survey, with its cards and every sector's spend. */
+function SectorTables() {
+  const { data, isLoading, error } = useSectors();
+  const [params, setParams] = useSearchParams();
+  if (isLoading) return <Skeleton height={420} className="card" label="the sector tables" />;
+  if ((error as { status?: number } | null)?.status === 404) return <Empty>The sector tables have not been published yet.</Empty>;
+  if (error || !data) return <Failure error={error} />;
+  const sector = data.sectors.find(s => s.name === params.get("sector")) ?? data.sectors[0];
+  if (!sector) return <Empty>No sector has been asked yet.</Empty>;
+  const pick = (key: string, value: string) => setParams(p => { p.set(key, value); if (key === "sector") p.delete("tab"); return p; }, { replace: true });
+  // labelled as the Retailer databank's bar is (the business team: the two boxes had no label, 29 Nov 2026)
+  return <>
+    <section className="card retail-bar" aria-label="Choose a sector">
+      <div className="retail-side">
+        <label className="market"><span>Market</span><select defaultValue="US">{marketOptions(["US"], "no sector questions")}</select></label>
+        <label><span>Sector</span><select value={sector.name} onChange={e => pick("sector", e.target.value)}>
+          {data.sectors.map(s => <option key={s.name}>{s.name}</option>)}</select></label>
+      </div>
+    </section>
     <SectorCards sector={sector} onTab={t => pick("tab", t)} />
     <SectorTable sector={sector} tab={params.get("tab")} onTab={t => pick("tab", t)} />
     <SpendBySector sectors={data.sectors} sector={sector} onPick={name => pick("sector", name)} />
-  </div>;
+  </>;
 }
 
 /** The sector's newest survey in three cards, as etl/sectors.py newest_cards wrote them: its leading retailer and top

@@ -1,12 +1,18 @@
 // How the figures are made and tested: the API's methodology text (api /methodology) when it is served, else the
 // rules this portal applies (stats.ts, moves.ts), so every source line's "Methodology" link always lands somewhere true.
-// Its first card opens How every figure is calculated (screens/Calculations.tsx) in a new tab.
+// Its first card opens How every figure is calculated (screens/Calculations.tsx) in a new tab. Then "How each menu is
+// calculated" (the business team, 29 Nov 2026): a card per menu and submenu with its calculation, cross-tab, trend and
+// compare-waves method, and the key calculations (audience, change, weekly report, sentiment four-week average, consumer
+// shopping), each downloadable on its own (Excel or CSV); the text is methods.json, each card shown only to people whose
+// menu has its screen.
 import { useEffect } from "react";
 import { Link, useLocation } from "react-router";
 import { ExternalLink } from "lucide-react";
-import { useMethodology } from "../api";
+import { allowed, useMe, useMethodology } from "../api";
 import type { Methodology as Text } from "../api";
-import { Card, Loading } from "../components/bits";
+import { Card, ExportButtons, Loading } from "../components/bits";
+import { downloadTable } from "../csv";
+import methods from "../methods.json";
 import { SMALL_BASE, TEST_BASE } from "../stats";
 
 const BUILT_IN: Text = { sections: [
@@ -60,6 +66,28 @@ function fromApi(data: unknown): Text | null {
   return sections.length ? { sections } : null;
 }
 
+/** How each menu is calculated: a contents line, then each menu's card (its sub-headings and paragraphs) with its own download. */
+function MenuMethods() {
+  const me = useMe().data;
+  const groups = methods.groups.map(g => ({ ...g, sections: g.sections.filter(s => !("feature" in s) || allowed(me, s.feature as string)) }))
+    .filter(g => g.sections.length);
+  return <section className="stack" aria-labelledby="menu-methods-title">
+    <div><h2 id="menu-methods-title" className="report-section">How each menu is calculated</h2>
+      <p className="muted section-note">For every menu: how its figures are calculated, its cross-tabs, its trends and its wave comparisons, then the key
+        calculations behind them. Each section downloads on its own.</p>
+      <nav className="calc-toc" aria-label="Sections">{groups.flatMap(g => g.sections).map(s =>
+        <a key={s.id} className="btn-chip" href={`#method-${s.id}`}>{s.title}</a>)}</nav></div>
+    {groups.map(g => <div key={g.name} className="stack">
+      <h3 className="calc-group">{g.name}</h3>
+      {g.sections.map(s => <Card key={s.id} id={`method-${s.id}`} title={s.title} sub={s.menu}
+        aside={<ExportButtons pin={false} deck={false} onExport={format => downloadTable(format, `CIP methodology - ${s.title}`, ["Heading", "How it is calculated"],
+          s.parts, [`${s.title} (${s.menu})`, "Coresight Research, Consumer Intelligence Platform: methodology"])} />}>
+        {s.parts.map(([heading, text]) => <div key={heading} className="method-part"><h4>{heading}</h4><p>{text}</p></div>)}
+      </Card>)}
+    </div>)}
+  </section>;
+}
+
 export default function Methodology() {
   const { data, isLoading } = useMethodology();
   const { hash } = useLocation();
@@ -77,6 +105,7 @@ export default function Methodology() {
     {text.sections.map(s => <Card key={s.title} title={s.title}>
       {(Array.isArray(s.body) ? s.body : s.body.split(/\n{2,}/)).map((p, i) => <p key={i} style={{ margin: "0 0 10px", lineHeight: 1.6, maxWidth: 820 }}>{p}</p>)}
     </Card>)}
+    <MenuMethods />
     <section className="card" id="fieldwork-terms" aria-labelledby="fieldwork-terms-title">
       <div className="card-head"><div><h2 id="fieldwork-terms-title">Fieldwork and launch terms</h2>
         <p className="sub">What each number on Fieldwork, a survey's fieldwork page and the Launch schedule counts. All come from Forsta, read without changing anything.</p></div></div>

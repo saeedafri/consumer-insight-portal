@@ -8,7 +8,7 @@ import { Fragment, useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { allowed, bookOf, queries, send, useAlerts, useMe, useTeamViews, useWaves } from "../api";
 import type { Alert, TeamView } from "../api";
-import { Card, deleteLater, Empty, Failure, MARKETS, marketOptions, population, SkeletonScreen } from "../components/bits";
+import { Card, deleteLater, Empty, Failure, hasComparison, MARKETS, marketOptions, population, SkeletonScreen } from "../components/bits";
 import { removeView, savedViews } from "../saved";
 import { fmtDate } from "../stats";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -71,7 +71,7 @@ export default function Library() {
           <Link className={buttonVariants({ variant: "default" })} to={`/w/${latest.survey_id}`}>
             Open this wave
           </Link>
-          {allowed(me, "changes") && <Link className={buttonVariants({ variant: "outline" })} to={`/w/${latest.survey_id}/changes`}>
+          {allowed(me, "changes") && hasComparison(latest) && <Link className={buttonVariants({ variant: "outline" })} to={`/w/${latest.survey_id}/changes`}>
             {latest.study_type === "tracker" ? "What changed this week" : "What changed"}
           </Link>}
         </div>
@@ -162,7 +162,7 @@ export default function Library() {
             <span className="n">n={w.qualified_n.toLocaleString("en-US")}</span>
             <span className="wave-actions">
               <Link to={`/w/${w.survey_id}`} className="btn-chip" title="Summary of this survey">Summary</Link>
-              {allowed(me, "changes") && <Link to={`/w/${w.survey_id}/changes`} className="btn-chip" title="What changed in this survey">What changed</Link>}
+              {allowed(me, "changes") && hasComparison(w) && <Link to={`/w/${w.survey_id}/changes`} className="btn-chip" title="What changed in this survey">What changed</Link>}
               {allowed(me, "explorer") && <Link to={`/w/${w.survey_id}/questions`} className="btn-chip" title="Every question in this survey">All questions</Link>}
               <button type="button" className="btn-chip" aria-expanded={facts === w.survey_id} aria-controls={facts === w.survey_id ? `facts-${w.survey_id}` : undefined}
                       onClick={() => setFacts(facts === w.survey_id ? null : w.survey_id)}>How it's calculated</button>

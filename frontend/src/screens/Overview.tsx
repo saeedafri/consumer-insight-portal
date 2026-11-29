@@ -7,7 +7,7 @@ import { useQueries } from "@tanstack/react-query";
 import { Link, useNavigate, useParams } from "react-router";
 import { allowed, dashboardQuery, useBook, useMe, useWaves } from "../api";
 import type { Book, Question, Wave } from "../api";
-import { BaseNote, Card, Change, compared, ExportButtons, Failure, SkeletonScreen, SourceLine, SIG_RULE, sourceText, QuestionCode } from "../components/bits";
+import { BaseNote, Card, Change, compared, ExportButtons, Failure, hasComparison, SkeletonScreen, SourceLine, SIG_RULE, sourceText, QuestionCode } from "../components/bits";
 import { downloadBook } from "../csv";
 import type { Sheet } from "../csv";
 import Glance from "../components/Glance";
@@ -52,7 +52,7 @@ export default function Overview() {
     </div>
       <div className="toolbar">
         {can("explorer") && <Link className={buttonVariants({ variant: "default" })} to={`/w/${id}/questions`}>{book.questions.length === 1 ? "Explore the question" : `Explore all ${book.questions.length} questions`}</Link>}
-        {can("changes") && <Link className={buttonVariants({ variant: "outline" })} to={`/w/${id}/changes`}>What changed</Link>}
+        {can("changes") && hasComparison(w) && <Link className={buttonVariants({ variant: "outline" })} to={`/w/${id}/changes`}>What changed</Link>}
         <Button variant="outline" onClick={() => window.print()} title="Print briefing or save as PDF">
           <PrinterIcon size={14} />
           Print report
@@ -78,7 +78,7 @@ export default function Overview() {
 
     <div className="grid g3" style={{ marginBottom: 16 }}>
       <Card className="span2" title={`Biggest significant moves against ${vs.prior}`} sub={prior ? `Against the wave of ${fmtDate(prior.wave_date)} · ${SIG_RULE.replace(/^Significant: /, "")} · ${tested} answers tested · routing changes excluded` : `No ${vs.Prior.toLowerCase()} to compare against`}
-            aside={can("changes") && <Link to={`/w/${id}/changes`} className={buttonVariants({ variant: "outline", size: "sm" })}>What changed</Link>}>
+            aside={can("changes") && hasComparison(w) && <Link to={`/w/${id}/changes`} className={buttonVariants({ variant: "outline", size: "sm" })}>What changed</Link>}>
         {up.length ? <div className="table-wrap"><table className="data">
           <thead><tr><th>Answer</th><th className="num">Now</th><th className="num">{vs.Prior}</th><th className="num">Change</th></tr></thead>
           <tbody>{up.slice(0, 8).map(m => <tr key={m.q.id + m.label}>

@@ -1,10 +1,11 @@
 // One question across the waves an analyst picks, by one cut: every cell with its base, a change only where it is
-// significant, and the waves where this question code meant something else listed, never mixed in.
+// significant, and the waves that asked the same question in other words listed, never mixed in. Waves where the code
+// asked a completely different question are left off altogether (question.ts sameTopic; the business team, 29 Nov 2026).
 import { useMemo } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { CUT_NAMES, useBook, useQuestion, useWaves } from "../api";
 import type { QuestionFile } from "../api";
-import { answerLabel, cellsOf, withJoined } from "../question";
+import { answerLabel, cellsOf, sameTopic, withJoined } from "../question";
 import type { Cell, Cells } from "../question";
 
 type Shown = Cell & { pct: number };
@@ -82,7 +83,8 @@ function Table({ f, cell, dim, current, events, titles, from }: { f: QuestionFil
   const version = f.waves[me]?.[2];
   const eligible = f.waves.map(([survey_id, wave_date, v], i) => ({ survey_id, wave_date, v, i })).filter(w => w.v === version && w.i <= me);
   const joined = new Set(f.joined?.waves.map(w => w.join("|")));   // the wording's weeks under other codes: not this code's
-  const others = f.waves.filter(w => w[2] !== version && !joined.has(w.join("|"))).map(([survey_id, wave_date, v]) => ({ survey_id, wave_date, text: f.versions[v - 1] }));
+  const others = f.waves.filter(w => w[2] !== version && !joined.has(w.join("|")) && sameTopic(f.versions[version - 1] ?? "", f.versions[w[2] - 1] ?? ""))
+    .map(([survey_id, wave_date, v]) => ({ survey_id, wave_date, text: f.versions[v - 1] }));
   const d = { qcode: f.qcode, dim, not_comparable: others };
   const pick = PICKS.includes(params.get("pick") ?? "") ? params.get("pick")! : "4";
   const listed = (params.get("waves") ?? "").split(",").map(Number).filter(Boolean);
@@ -113,7 +115,7 @@ function Table({ f, cell, dim, current, events, titles, from }: { f: QuestionFil
     [`${f.qcode}: ${f.versions[version - 1]}`, ...(byCut ? [`Answer: ${label(answer)}`] : []), `Waves: ${chosen.map(w => w.wave_date).join(", ")}`,
      `Cells under n=${HIDDEN} hidden`, "▲▼: single comparison with the wave to the left, 95 %, not corrected for multiple tests",
      sourceText(from, fmtDate(chosen.at(-1)?.wave_date ?? f.waves[me][1]), "n per cell")]);
-  if (eligible.length < 2) return <Card><Empty>Only this wave asked this question in this wording, so there is nothing to compare it with.{d.not_comparable.length ? " The waves below used the same code for a different question." : ""}</Empty><Other d={d} /></Card>;
+  if (eligible.length < 2) return <Card><Empty>Only this wave asked this question in this wording, so there is nothing to compare it with.{d.not_comparable.length ? " The waves below asked it in other words." : ""}</Empty><Other d={d} /></Card>;
   return <>
     {pick === "own" && <Card title="Pick waves" sub={`${eligible.length} waves asked this question in this wording, up to this one`}>
       <div className="pick-waves">{[...eligible].reverse().map(w => <label key={w.survey_id} className="check">
@@ -158,15 +160,15 @@ function Table({ f, cell, dim, current, events, titles, from }: { f: QuestionFil
   </>;
 }
 
-/** The other questions this code was used for: one line per question with its waves and dates (one line per wave
- *  repeated the same wording eight times, 15 Nov 2026). Newest question first. */
+/** The same question asked in other words under this code: one line per wording with its waves and dates (one line per
+ *  wave repeated the same wording eight times, 15 Nov 2026). Newest wording first. */
 function Other({ d }: { d: { qcode: string; not_comparable: { survey_id: number; wave_date: string; text: string }[] } }) {
   if (!d.not_comparable.length) return null;
   const asked = new Map<string, { wave_date: string }[]>();
   for (const w of d.not_comparable) asked.set(w.text, [...(asked.get(w.text) ?? []), w]);   // oldest first, as the file lists them
   const questions = [...asked].sort((x, y) => y[1].at(-1)!.wave_date.localeCompare(x[1].at(-1)!.wave_date));
-  return <Card title="Not compared: a different question under the same code"
-               sub={`${d.not_comparable.length} waves used ${d.qcode} to ask ${questions.length === 1 ? "another question" : `${questions.length} other questions`}. They are left out.`}>
+  return <Card title="Not compared: the same question in other words"
+               sub={`${d.not_comparable.length} waves asked it under ${d.qcode} in ${questions.length === 1 ? "other words" : `${questions.length} other wordings`}. They are left out: a change of wording can change the answers.`}>
     <ul style={{ margin: 0, paddingLeft: 18 }}>
       {questions.map(([text, ws]) => <li key={text}><b>{ws.length} wave{ws.length === 1 ? "" : "s"}, {fmtDate(ws[0].wave_date)}{ws.length > 1 ? ` – ${fmtDate(ws.at(-1)!.wave_date)}` : ""}</b>: <span className="muted">“{text.length > 140 ? text.slice(0, 139) + "…" : text}”</span></li>)}
     </ul>

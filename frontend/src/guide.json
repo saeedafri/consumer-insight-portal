@@ -15,7 +15,7 @@
       "Click a card to open the screen behind it (Sector databank tab, tracker page, weekly report, In store vs online, or the question).",
       "Open 'Explore key research' and filter by how often research runs (All / Weekly / Monthly / Quarterly / Seasonal), then click an area card.",
       "Open 'This week's grocery shopping' for the share who bought food in a store and online, with the change vs last week.",
-      "Open 'Need to dig deeper?' for the cross-tabs, or click the 'Latest wave' pill for the newest US weekly survey."
+      "Open 'Need to dig deeper?' for the cross-tabs of the newest US weekly survey."
      ],
      "controls": [
       {
@@ -57,10 +57,6 @@
       {
        "name": "Need to dig deeper? (fold)",
        "does": "Button 'Open cross-tabs' for the newest US weekly wave (needs 'crosstab')."
-      },
-      {
-       "name": "Latest wave pill",
-       "does": "Newest US weekly wave date and its qualified respondents; opens that wave's overview."
       }
      ],
      "figures": [
@@ -128,11 +124,6 @@
        "figure": "Groceries in store / Groceries online",
        "means": "Share of US adults who bought food or beverages in a store / online in the past two weeks, with the change vs last week.",
        "worked_out": "Book % for q2 / q3 row starting 'Food or beverages'; change = Total − prior from the book."
-      },
-      {
-       "figure": "Latest wave: <date> · N adults",
-       "means": "The newest US weekly survey and how many qualified adults answered it.",
-       "worked_out": "Wave date and qualified respondent count of the newest CSI-US tracker wave with rows built."
       }
      ]
     },
@@ -901,7 +892,7 @@
       "Pick a question; choose Last 4 / 8 / 13, 'Same event' (waves whose title names the same event) or 'Pick waves'.",
       "Choose 'Total only' or 'By …' a cut; with a cut, pick the answer.",
       "Read ▲▼ (vs wave to the left) and the 'First → last' column (● when significant).",
-      "Check 'Not compared' for waves where the code meant another question.",
+      "Check 'Not compared' for waves that asked the same question in other words (a completely different question under the same code is left off).",
       "Export or Copy link."
      ],
      "controls": [
@@ -1154,52 +1145,6 @@
        "figure": "Four-week change (China)",
        "means": "China's tables: four weeks of four-week averages and the four-week change, plus single weeks.",
        "worked_out": "As US with table_weeks = 4, change_weeks = 4; appendix lists every answer then Net optimism."
-      }
-     ]
-    },
-    {
-     "name": "Survey preview",
-     "feature": "us_tracker",
-     "purpose": "The questionnaire as a respondent saw it, one question at a time, with Forsta's screen-out and display conditions for Forsta waves; answer for yourself to see where you sit against everyone.",
-     "steps": [
-      "Step with Previous / Next question (or ← →) or click a section in Questionnaire flow.",
-      "Click options to answer; your chosen option shows the Total % beside it.",
-      "Read 'Shown only when …' (Forsta display logic) and 'Screened out' terms.",
-      "Open in Question Explorer for the full chart."
-     ],
-     "controls": [
-      {
-       "name": "Previous / Next question",
-       "does": "Moves through the questionnaire."
-      },
-      {
-       "name": "Questionnaire flow",
-       "does": "Jump to a section."
-      },
-      {
-       "name": "Answer options",
-       "does": "Shows the chosen option's Total %."
-      },
-      {
-       "name": "Open in Question Explorer",
-       "does": "Questions tab for this question."
-      }
-     ],
-     "figures": [
-      {
-       "figure": "N questions in M sections",
-       "means": "Size of the questionnaire.",
-       "worked_out": "Count of questions with percentages; count of distinct sections."
-      },
-      {
-       "figure": "Your answer's %",
-       "means": "The share of all respondents who gave the answer you clicked.",
-       "worked_out": "Total % of that option."
-      },
-      {
-       "figure": "Questions per section",
-       "means": "How long each section is.",
-       "worked_out": "Count of questions per section."
       }
      ]
     },
@@ -1640,7 +1585,7 @@
      "feature": "retailers",
      "purpose": "Compare retailers and sectors side by side: how many people shop there, who they are (gender, generation, income, region, area) and how positive they feel, over any weeks since July 2025.",
      "steps": [
-      "Choose a view: Retailer, Compare retailers (default), Sector, Compare sectors.",
+      "Choose a view: Retailer or Compare retailers (default). Sector and Compare sectors are on the Sector databank.",
       "Choose the Sector (Weekly retailers = the weekly food/nonfood retailer questions asked of everyone, or a sector module asked of its buyers) and the retailer(s) to tick.",
       "Choose One week or Several weeks; in Several, tick weeks or use Last 4 / Last 13 / Last 26 / All. Only weeks in which every chosen retailer was asked can be chosen. Default: the newest 4 weeks added together.",
       "Read the cards (rank, generation and income that shop the most, shoppers who feel positive); click a card to scroll to its chart.",
@@ -1650,7 +1595,7 @@
      "controls": [
       {
        "name": "View",
-       "does": "Retailer / Compare retailers / Sector / Compare sectors; resets choices."
+       "does": "Retailer / Compare retailers; resets choices (Sector and Compare sectors moved to the Sector databank, 29 Nov 2026)."
       },
       {
        "name": "Market",
@@ -1751,7 +1696,8 @@
      "feature": "sectors",
      "purpose": "For each retail sector (asked about every ~12 weeks since 2022): what share bought in it, which retailers, brands and categories its buyers chose, survey by survey, and what they spent.",
      "steps": [
-      "Pick the Sector (Market is United States only).",
+      "Choose a view: Sector tables (default), Sector (one sector's retailers and shoppers) or Compare sectors (two sectors side by side, one grey line: all adults asked in either sector's weeks).",
+      "In Sector tables, pick the Market (United States only) and the Sector: both are labelled above their boxes.",
       "Read the three cards from the sector's newest survey (leading retailer, top product or category, median spend); click a card to open its tab.",
       "Switch tabs (Retailers, Products, Categories, Brands… per sector) in the table: one column per survey, newest on the right (scroll left for history). The top row is the purchase rate; the bottom row the respondents asked.",
       "Export: Excel/CSV of every tab (plus median spend), or this tab only; PowerPoint/Pin of the tab on screen.",
@@ -2170,7 +2116,7 @@
        "does": ""
       },
       {
-       "name": "Survey page: funnel KPI cards, reasons table, quota cells table, hour-by-hour stacked bar chart (hover for counts), page-by-page table with drop-out bars, timeline, screen-out rules, details, 'open the wave' link, 'see them on the Survey preview' link",
+       "name": "Survey page: funnel KPI cards, reasons table, quota cells table, hour-by-hour stacked bar chart (hover for counts), page-by-page table with drop-out bars, timeline, screen-out rules, details, 'open the wave' link",
        "does": ""
       }
      ],
@@ -2601,7 +2547,7 @@
       },
       {
        "name": "Wave tabs",
-       "does": "Overview, Questions, Cross-tabs, Trends, Compare waves, Audiences, What changed, Weekly report (weekly tracker waves that have one), Survey preview; each shown only if the person's role has its feature."
+       "does": "Overview, Questions, Cross-tabs, Trends, Compare waves, Audiences, What changed (only a wave with an earlier wave or one a year earlier), Weekly report (weekly tracker waves that have one); each shown only if the person's role has its feature."
       },
       {
        "name": "Save view (bookmark)",

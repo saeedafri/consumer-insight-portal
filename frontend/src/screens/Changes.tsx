@@ -1,9 +1,12 @@
-// Every answer of the wave against last week or the same week last year, most significant first.
+// Every answer of the wave against last week or the same week last year, most significant first. Opened from a wave's
+// What changed tab (components/Shell.tsx TopBar), its Overview and the Survey library; a survey with neither an earlier
+// wave nor one a year earlier has no tab and says so here. A comparison where nothing passed the significance test
+// lists every change, largest first, instead of an empty table (the business team read "0 0 0 0" as broken, 29 Nov 2026).
 import CountUp from "../components/CountUp";
 import { useMemo } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
 import { useBook, useWaves } from "../api";
-import { Card, compared, Failure, Loading, ExportButtons, sourceText } from "../components/bits";
+import { Card, compared, Empty, Failure, hasComparison, Loading, ExportButtons, sourceText } from "../components/bits";
 import { downloadTable } from "../csv";
 import { isProfile, moves } from "../moves";
 import { direction, fmtDate, pct, pts } from "../stats";
@@ -18,8 +21,8 @@ export default function Changes() {
   const all = useMemo(() => (book ? moves(book) : []), [book]);
   if (isLoading) return <Loading what="changes" />;
   if (error || !book) return <Failure error={error} />;
-  const against = params.get("vs") === "ly" ? "ly" : "prior";
-  const onlySig = params.get("all") !== "1";
+  if (!hasComparison(book.wave)) return <Empty>This survey has no earlier wave and no wave a year earlier, so there is nothing to compare it with.</Empty>;
+  const against = params.get("vs") === "ly" || !book.wave.prior_survey_id ? "ly" : "prior";   // no earlier wave: last year
   const dir = ["up", "down"].includes(params.get("dir") ?? "") ? params.get("dir")! : "all";   // a hand-edited link falls back
   const section = book.questions.some(q => q.section === params.get("section")) ? params.get("section")! : "all";
   const vs = compared(book.wave, waves);
@@ -28,6 +31,8 @@ export default function Changes() {
   const key = against === "ly" ? "dLy" : "d";
   const comparableMoves = all.filter(m => m[key] != null && (profile || !isProfile(m)));
   const sigMoves = comparableMoves.filter(m => against === "ly" ? m.sigLy : m.sig);
+  // "all": 1 every change, 0 significant only; unset: significant only, unless none is (then every change, largest first)
+  const onlySig = params.get("all") === "0" || (params.get("all") !== "1" && sigMoves.length > 0);
   const rows = comparableMoves
     .filter(m => (!onlySig || (against === "ly" ? m.sigLy : m.sig)) && (section === "all" || m.q.section === section)
       && (dir === "all" || (dir === "up" ? m[key]! > 0 : m[key]! < 0)))
@@ -84,7 +89,7 @@ export default function Changes() {
       <div className="toolbar" style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
         <Tabs value={against} onValueChange={v => set("vs", v === "ly" ? "ly" : "")}>
           <TabsList>
-            <TabsTrigger value="prior">vs {vs.prior}</TabsTrigger>
+            <TabsTrigger value="prior" disabled={!book.wave.prior_survey_id}>vs {vs.prior}</TabsTrigger>
             <TabsTrigger value="ly" disabled={noLy} aria-label={noLy ? "vs last year: last year's wave is not loaded" : undefined}>
               vs last year{noLy ? " (not loaded)" : ""}
             </TabsTrigger>
@@ -97,7 +102,7 @@ export default function Changes() {
             <TabsTrigger value="down"><span className="down">▼</span> Decliners</TabsTrigger>
           </TabsList>
         </Tabs>
-        <label className="check"><input type="checkbox" checked={onlySig} onChange={e => set("all", e.target.checked ? "" : "1")} /> Significant only</label>
+        <label className="check"><input type="checkbox" checked={onlySig} onChange={e => set("all", e.target.checked ? "0" : "1")} /> Significant only</label>
         <label className="check">
           <input type="checkbox" checked={profile} onChange={e => set("profile", e.target.checked ? "1" : "")} /> Include respondent demographics
           <small className="muted">(they shift with each week's sample: context, not news)</small></label>
@@ -110,6 +115,9 @@ export default function Changes() {
           [`${book.wave.title}, wave of ${fmtDate(book.wave.wave_date)}`, `Compared against ${against === "ly" ? vs.ly : vs.prior}`,
            `Significant = survives Benjamini–Hochberg (5 %) over the ${tested} answers tested`, sourceText(book.wave, fmtDate(book.wave.wave_date), `n=${book.wave.qualified_n}`)])} />
       </div>
+      {!sigMoves.length && !onlySig && comparableMoves.length > 0 && <p className="muted" role="note" style={{ margin: "0 0 10px" }}>
+        None of the {comparableMoves.length} changes against {then} passed the significance test (above), so every change is listed, largest
+        first: read them as within the margin of error.</p>}
       {rows.length === 0 ? (
         <div style={{ textAlign: "center", padding: "36px 16px" }}>
           <p className="muted" style={{ margin: "0 0 12px" }}>No changes match these filters{onlySig ? ". Uncheck “Significant only” or select all shifts to view movements." : "."}</p>

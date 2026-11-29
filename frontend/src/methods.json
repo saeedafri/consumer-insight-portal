@@ -1,0 +1,201 @@
+{
+  "about": "How each menu's figures are calculated, for the Methodology page (screens/Methodology.tsx, 'How each menu is calculated'). Text only, no survey figures: this file ships in the app's public code. Each section is shown only to people whose menu has its screen (feature, config/access.yml) and downloads on its own. Keep it true to the code: the rules live in frontend/src/stats.ts and moves.ts, etl/serving.py, etl/weekly_report.py, etl/retailers.py, etl/sectors.py and config/*.yml.",
+  "groups": [
+    {
+      "name": "Each menu",
+      "sections": [
+        {
+          "id": "home", "title": "Home", "menu": "Explore → Home",
+          "parts": [
+            ["Calculation method", "Every figure on Home is worked out once, when a survey's data is published; Home only draws it. This week at a glance shows six cards for each weekly survey (US and China) from its newest week. Leading retailer: among the people who bought in that week's sector in the past three months, the retailer most of them bought from; its % is its buyers ÷ the sector's buyers asked × 100. Top product (or category): the same, on the sector's products or categories. New this week: a one-off module's biggest answer (not a \"No\"), else a monthly or seasonal topic tracker's headline, else the sector's median spend. Biggest change: the weekly report's biggest significant three-month move in four-week averages (food retailers, nonfood retailers, bought in store, bought online); when none passed the test, the biggest significant change since the survey before among categories bought in store or online. Widest gap: for each category, the % who bought it in a store minus the % who bought it online in the past two weeks; the widest. Personal finances outlook: the % expecting their finances to get better over the next 12 months minus the % expecting worse, a net score with no % sign. This week's grocery shopping: the share who bought food or beverages in a store (US q2) and online (US q3) in the past two weeks, out of everyone asked."],
+            ["Cross-tab calculation", "Home shows no cross-tabs: every figure is for all adults. Need to dig deeper? opens the newest US weekly survey's cross-tabs (see US weekly tracker)."],
+            ["Trend calculation", "Home draws no trend lines. A card opens the screen that shows its figure over time."],
+            ["Compare waves calculation", "Each card's chips compare its figure with the survey before (\"vs last week\", or that survey's date when the week in between had no survey) and, where the card has one, with a year earlier (\"vs LY\": for a sector card, the sector's survey closest to 364 days earlier, within 28 days; for a topic card, its tracker's own rule, see Trackers): this figure minus that one, in percentage points, worked out from the people on each side. Home's chips are not tested for significance; a card that picks a significant change says so in its note."]
+          ]
+        },
+        {
+          "id": "ask", "title": "Ask CIP", "menu": "Explore → Ask CIP", "feature": "ask",
+          "parts": [
+            ["Calculation method", "Every answer is counted from the published survey figures; no AI writes a number. A share is the people who gave the answer ÷ the people asked the question × 100, rounded once to one decimal. Over a period (a month, a quarter, the last N weeks) the surveys are pooled: the people who gave the answer in every survey of the period ÷ the people asked in every survey of the period. Top N lists rank answers by share and leave out None of these, Other, Prefer not to say and Don't know. Spending asked in dollar bands: the median band is the band where the running total of people reaches half; the average adds each band's people × its mid-point (the open top band at its floor) ÷ everyone who gave an amount. A Market (US, China or Both) chooses which weekly survey answers."],
+            ["Cross-tab calculation", "\"By generation\", \"by income\", \"by gender\" or \"by region\" shows the same answer in each group: people in the group who gave it ÷ people in the group asked. The gap between the highest and lowest group is tested with a two-proportion z-test at 95% on the unweighted counts; groups of fewer than 50 people are marked and not compared. \"Among X\" counts only the people in group X: those in X who gave the answer ÷ those in X who were asked."],
+            ["Trend calculation", "\"Over time\", \"every 4 weeks\", \"by quarter\" or \"since 2022\" draws one point per survey, or per period pooled as above, on a date axis. Readings more than 120 days apart are joined by a dashed line."],
+            ["Compare waves calculation", "\"Compare the first and latest wave\" or \"since the previous survey\": the later share minus the earlier one, from the unrounded shares, in points. It is called significant when a pooled two-proportion z-test gives p < 0.05 with at least 30 people on each side."]
+          ]
+        },
+        {
+          "id": "library", "title": "Survey library", "menu": "Explore → Survey library", "feature": "library",
+          "parts": [
+            ["Calculation method", "Counts of the surveys loaded for the chosen market. Weekly surveys: the weekly tracker waves, since the oldest. Annual and ad hoc studies: every other wave. Total respondents: the qualified respondents of every wave added together (a person who answered two waves counts twice), in thousands. Each row's n is that wave's qualified respondents: the people who finished the survey and passed its screening, the only people in any figure."],
+            ["Cross-tab calculation", "A row's All questions opens the wave; its Cross-tabs tab works as described under US weekly tracker."],
+            ["Trend calculation", "A wave's Trends tab works as described under US weekly tracker."],
+            ["Compare waves calculation", "A row's What changed lists every answer against the survey before and a year earlier (see How change is calculated). It shows only for a survey that has an earlier wave or a wave a year earlier: a study run once has nothing to compare with."]
+          ]
+        },
+        {
+          "id": "search", "title": "Search questions", "menu": "Explore → Search questions", "feature": "search",
+          "parts": [
+            ["Calculation method", "Each result is one wording of a question. Waves: how many waves asked that exact wording. Asked: its first and last wave dates. Order: a typed question code first, then matches in the question's own words before matches only in survey titles, then relevance weighted by how often it was asked, then the newest."],
+            ["Cross-tab calculation", "A result opens as a chart in its newest wave, where Cross-tabs works as described under US weekly tracker."],
+            ["Trend calculation", "A result opens as a trend across every wave that asked the wording (see US weekly tracker)."],
+            ["Compare waves calculation", "From the opened question, Compare waves works as described under US weekly tracker."]
+          ]
+        },
+        {
+          "id": "schedule", "title": "Launch schedule", "menu": "Explore → Launch schedule", "feature": "schedule",
+          "parts": [
+            ["Calculation method", "The data team's 12-week sector plan for the US weekly tracker, checked each week against what Forsta fielded. This week: the plan's week that started in the last 7 days, with its status from Forsta. Quota progress: qualified completes ÷ the quota (400) × 100, never above 100%. Quota left: for each quota cell, its limit minus its completes (never below 0), added up; cells that apply only to some respondents are left out. Planned waves delivered: the weeks so far that reached the portal ÷ the weeks so far."],
+            ["Cross-tab calculation", "Not used: the schedule counts interviews, not answers."],
+            ["Trend calculation", "Last fielded and waves since July 2025: the latest launch, and the number of weekly surveys, whose title carries the topic; Next planned: the first planned week from today that carries it."],
+            ["Compare waves calculation", "Not used: each week is set against the plan, not against another week."]
+          ]
+        },
+        {
+          "id": "boards", "title": "Boards", "menu": "Explore → Boards", "feature": "boards",
+          "parts": [
+            ["Calculation method", "A pinned table keeps the figures it had when it was pinned; nothing is recalculated. \"Data republished since\" appears when the portal's data has been published again after the pin, so the live screen may now differ. The deck download puts each pinned table on a branded slide."],
+            ["Cross-tab calculation", "A pinned cross-tab keeps its own method (see US weekly tracker)."],
+            ["Trend calculation", "A pinned trend keeps its own method (see US weekly tracker)."],
+            ["Compare waves calculation", "A pinned comparison keeps its own method (see US weekly tracker)."]
+          ]
+        },
+        {
+          "id": "us-tracker", "title": "US weekly tracker", "menu": "Core research → US weekly tracker (Overview, Questions, Cross-tabs, Trends, Compare waves, Audiences, What changed, Weekly report)", "feature": "us_tracker",
+          "parts": [
+            ["Calculation method", "About 400 qualified US adults every week since December 2020. Every figure is unweighted unless the Weighted switch is on: the people who gave the answer ÷ the people asked (the base) × 100, rounded once to one decimal. A multi-choice question's base is everyone who answered it, so its answers add up to more than 100%. Under 50 people a figure is flagged as a small base and drawn faded. Overview names the week's biggest significant change and its largest significant moves; Questions shows one question by Total, gender, generation or all columns, each figure with its 95% margin of error, 1.96 × √(p × (1 − p) ÷ n). Weighted: each person counts by a Census weight (raking on gender, age band and region to the American Community Survey's adult shares, trimmed to 0.2 to 5 times the average) and the share is the weights of those who gave the answer ÷ the weights of those asked. Audiences, What changed and the Weekly report have their own sections below."],
+            ["Cross-tab calculation", "Answers down the side, groups across (Total, Male, Female, Gen Z, Millennial, Gen X, Boomer), with each column's base. A cell is the people in the column who gave the answer ÷ the people in the column who answered. Letters: each cell is tested against every other column of the same cut (men with women, one generation with another) with a two-proportion z-test at 95%, each column needing 50 people or more; a significantly higher cell carries the lower column's letter (B Male, C Female, D Gen Z, E Millennial, F Gen X, G Boomer; the Total column is not tested, as it contains every group). Arrows set a column against everyone else in the sample, never against the Total that contains it: everyone else's % = (Total % × Total base − column % × column base) ÷ (Total base − column base). Two cuts combined count the people in both groups; pooling 2 or 4 weeks adds their people and bases together. The shade is the cell ÷ the table's largest cell, in six steps. These are single 95% comparisons, not corrected for the many cells, and are labelled so."],
+            ["Trend calculation", "One question across every week that asked it in the same wording, on a real date axis: a week without the question is a gap. Each point is that week's people who gave the answer ÷ that week's base. The 4-week average is the mean of the week and up to three weeks before it in the same wording, stopping at a gap of more than 10 days. The margin band is ± 1.96 × √(p × (1 − p) ÷ n) on that week's own base. A white ring marks a week that differs from the week before in a single 95% z-test, not corrected. Weeks that asked the same wording under another code are joined in; a code reused for another question never is."],
+            ["Compare waves calculation", "The waves you choose (the last 4, 8 or 13, the same retail event, or picked by hand) that asked the question in the same wording; each cell is its % and base. ▲▼: the cell differs from the nearest shown wave to its left in a single 95% z-test. First → last: the last shown % minus the first shown %, with ● when that change is significant. Waves that asked the question in other words are listed under the table as not compared; waves where the code asked a completely different question are left off."]
+          ]
+        },
+        {
+          "id": "china-tracker", "title": "China weekly tracker", "menu": "Core research → China weekly tracker", "feature": "china_tracker",
+          "parts": [
+            ["Calculation method", "The same rules as the US weekly tracker, for the weekly China consumer survey (about 550 adults a week since February 2023). China's figures are always unweighted: the Census weights are US adult shares. Net optimism is the % with a positive, better or increase answer minus the % with a negative, worse or decrease answer."],
+            ["Cross-tab calculation", "As the US weekly tracker, with the groups the China survey records."],
+            ["Trend calculation", "As the US weekly tracker. China's weekly report shows four-week averages with four-week changes (the US report's long change is over three months)."],
+            ["Compare waves calculation", "As the US weekly tracker. A China week whose survey before was more than a week earlier names that survey's date instead of \"last week\"."]
+          ]
+        },
+        {
+          "id": "channels", "title": "In store vs online", "menu": "Core research → In store vs online", "feature": "channels",
+          "parts": [
+            ["Calculation method", "Two questions asked of the same people each week: the categories bought in a store in the past two weeks (US q2) and online (US q3; China's Q5 and Q6 since February 2023). Bought in a store: the people who ticked the category in the in-store question ÷ the people asked × 100; Bought online: the same with the online question. Store lead: the in-store % minus the online %, unrounded. Online share of the category: the online % ÷ (the in-store % + the online %). The same person can count in both, so the two figures do not add up to 100%."],
+            ["Cross-tab calculation", "Respondent group (a gender, generation, income or region) does the same division inside the group: the people in the group who ticked the category ÷ the people in the group asked. The grey tick on a bar is everyone's share, so a bar past it is above everyone."],
+            ["Trend calculation", "The lines are the chosen category for the chosen group, one point a week (that week's people ÷ that week's base); the bracket at the end is the latest week's in-store minus online gap."],
+            ["Compare waves calculation", "The change chips are this week's unrounded % minus the % in the previous survey that asked it, in points."]
+          ]
+        },
+        {
+          "id": "activities", "title": "Activities & retailers", "menu": "Core research → Activities & retailers", "feature": "activities",
+          "parts": [
+            ["Calculation method", "What people did in the past two weeks (US q1), and where they bought food (q4) and nonfood products (q5), every week since December 2020. Each figure is the people giving the answer ÷ the people asked, for the chosen week and group."],
+            ["Cross-tab calculation", "Choosing a kind of group (gender, generation, income, region) shows the answer for each of its groups side by side, the same division within each group, with everyone's share as a grey tick."],
+            ["Trend calculation", "One point a week: that week's people giving the answer ÷ that week's people asked, over the year up to the chosen week or the From / To dates."],
+            ["Compare waves calculation", "vs last week: this week's figure minus the previous survey's that asked it, unrounded. A year earlier: the survey closest to 364 days before the chosen week (within 28 days); vs LY is now minus then."]
+          ]
+        },
+        {
+          "id": "spending", "title": "Spending pressure", "menu": "Core research → Spending pressure", "feature": "spending",
+          "parts": [
+            ["Calculation method", "How household expenses changed in the last twelve months, by category (US q6: utilities, insurance, rent or mortgage and more), and, among people who cut spending because of higher gas prices, where they cut back (D15). A row's share: the people giving that answer on the row ÷ the people asked. Net: (the people with any increase − the people with any decrease) ÷ the people asked, in points. Where people cut back: the people choosing the category ÷ the people asked D15, who are only those cutting back."],
+            ["Cross-tab calculation", "As Activities & retailers: each group of the chosen kind side by side, with everyone's share as a grey tick."],
+            ["Trend calculation", "One point a week, as Activities & retailers."],
+            ["Compare waves calculation", "vs last week and vs LY as Activities & retailers."]
+          ]
+        },
+        {
+          "id": "sentiment", "title": "Sentiment & outlook", "menu": "Core research → Sentiment & outlook", "feature": "sentiment",
+          "parts": [
+            ["Calculation method", "Whether people expect their personal finances and the US economy to get better or worse over the next 12 months, every week since October 2023. Better, About the same, Worse and Don't know: the people giving each ÷ the people asked. Net better: (better − worse) ÷ the people asked, in points; it can be below zero."],
+            ["Cross-tab calculation", "Each group of the chosen kind (gender, generation, income, region) side by side, the same division within each group."],
+            ["Trend calculation", "One point a week. The four-week average is in the Weekly report: see How the consumer sentiment four-week average is calculated."],
+            ["Compare waves calculation", "vs last week and vs LY as Activities & retailers."]
+          ]
+        },
+        {
+          "id": "retailers", "title": "Retailer databank", "menu": "Core research → Retailer databank (Retailer, Compare retailers)", "feature": "retailers",
+          "parts": [
+            ["Calculation method", "From the US weekly tracker since July 2025. A retailer's %: its shoppers (food or nonfood, past two weeks) added over the chosen weeks ÷ the people asked over the same weeks. Market rank: its place when every retailer asked in those weeks is sorted by its share over only the weeks it was asked. Generation (or income group) that shops the most: the group whose share of the retailer's shoppers is largest against its share of all adults (Weekly retailers) or of the chosen sector's buyers, shown only when above it. Shoppers who feel positive: very + somewhat positive ÷ those asked, from the newest sector module grid up to the last chosen week. Food only, Nonfood only and Both: both = food + nonfood − any, each ÷ any. Shopper profiles need at least 30 shoppers."],
+            ["Cross-tab calculation", "Who shops there: the retailer's shoppers in each group (gender, generation, income, region, area) ÷ all its shoppers; the grey line is that group's share of all adults (Weekly retailers) or of the chosen sector's buyers, so a bar past it is over-represented."],
+            ["Trend calculation", "Week by week: the retailer's shoppers that week ÷ the people asked that week, not added over weeks."],
+            ["Compare waves calculation", "Compare retailers sets retailers side by side over the same weeks: only weeks in which every chosen retailer was asked can be chosen, so the comparison is like for like."]
+          ]
+        },
+        {
+          "id": "sectors", "title": "Sector databank", "menu": "Core research → Sector databank (Sector tables, Sector, Compare sectors)", "feature": "sectors",
+          "parts": [
+            ["Calculation method", "Each retail sector is asked about every 12 weeks or so. Purchase rate: the respondents who bought in the sector in the past three months ÷ everyone asked. Retailers, brands and categories: the share of the sector's buyers asked who chose each, survey by survey. Median spend: the band where the running total of buyers reaches half. Average (estimated): each band's buyers × its mid-point, added, ÷ the buyers who gave an amount (the open top band at its floor). Margin of error up to ± 1.96 × √(0.25 ÷ the smallest survey's respondents) × 100. Sector view: a sector's retailers over its chosen surveys added together, each ÷ the sector's buyers asked."],
+            ["Cross-tab calculation", "Sector view, Who shops there: the chosen retailers' shoppers in each group ÷ all their shoppers, against all the sector's buyers (grey line). Compare sectors: both sectors' retailers against one grey line, all adults asked in either sector's weeks."],
+            ["Trend calculation", "Sector tables: one column per survey the sector ran. Average spend: the chosen sector's estimated average, survey by survey. Sector view, Week by week: each retailer's share of the sector's buyers in each survey."],
+            ["Compare waves calculation", "Spend changes: the average now minus the average in the survey about a year earlier (within 28 days) and in the sector's survey before. Compare sectors: two sectors side by side, each over its own surveys (sectors run in different weeks)."]
+          ]
+        },
+        {
+          "id": "expectations", "title": "Expected vs actual", "menu": "Core research → Expected vs actual", "feature": "expectations",
+          "parts": [
+            ["Calculation method", "For a retail event, what people said before it they would do (Expected) against what different people said after it they did (Actual). Each % is the answer count ÷ the people asked, on each side; answers are paired by meaning, never by position. Difference: expected minus actual, in points. Median spend: the middle dollar amount given. Market size: about the spenders' share × 270 million US adults × the median spend."],
+            ["Cross-tab calculation", "Not used: every figure is for all respondents."],
+            ["Trend calculation", "The holiday outlook questions (spending and finances against last year) survey by survey; Net is the more (or better) answers minus the less (or worse) answers."],
+            ["Compare waves calculation", "A coloured difference is significant: a pooled two-proportion z-test for each answer, with the Benjamini–Hochberg correction at 5% across the question's answers."]
+          ]
+        },
+        {
+          "id": "trackers", "title": "Trackers", "menu": "Trackers (Tariffs & inflation, Financial health, GenAI & AI shopping, GLP-1 impact, Gas prices & geopolitics, Holiday shopping, Holiday outlook, Social commerce)",
+          "parts": [
+            ["Calculation method", "Each topic tracker's headline tile: the respondents giving any of the tile's answers ÷ the respondents asked. A #1 tile: the top answer of a ranked list (None, Other and similar removed) ÷ the list question's base. Wave N: the Nth week of the season that asked the tracker's questions. The key takeaways are written from the same numbers."],
+            ["Cross-tab calculation", "The takeaways test the widest gap between generations with a pooled two-proportion z-test."],
+            ["Trend calculation", "A line per tile: the tile's % in every week the tracker ran."],
+            ["Compare waves calculation", "vs previous wave: this % minus the latest earlier wave that asked it. vs LY by the tracker's rule: the wave closest to 364 days earlier (within 31 days), the same wave number last season (the holiday tracker) or the same calendar week (within 3 days). A takeaway names a change only when it is significant: a pooled z-test with the Benjamini–Hochberg correction over the tracker's tests, never with fewer than 30 people on a side."]
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Key calculations",
+      "sections": [
+        {
+          "id": "audience", "title": "How audience is calculated", "menu": "A wave's Audiences tab", "feature": "audiences",
+          "parts": [
+            ["What it is for", "An audience is a group of people in one survey that you describe, such as Gen Z women who used GenAI to shop: you pick groups (gender, generation, income, region) and answers to other questions, and a person is in the audience only if they match each kind of condition you pick; several groups of one kind (two generations, say) count as either. It shows how the audience answers any question against everyone else, and what sets it apart across the whole survey. A saved audience can be opened again on any wave."],
+            ["How it is worked out", "Audience %: the audience members who gave the answer ÷ the audience members who answered. Everyone else %: (everyone who gave it − the audience who gave it) ÷ (everyone who answered − the audience who answered). Difference: audience % minus everyone else %, in points. Index: 100 × the audience's % ÷ everyone's % (everyone includes the audience), so 120 means 20% more likely and 80 means 20% less likely."],
+            ["Significance", "▲▼ on a difference: a two-proportion z-test at 95% with at least 30 people on each side, a single test not corrected for the many answers shown. What sets it apart: every answer of every question not used to define the audience, kept when it differs significantly from everyone and at least 5% of everyone gave it; the 15 highest and 15 lowest indexes."]
+          ]
+        },
+        {
+          "id": "change", "title": "How change is calculated", "menu": "Every chip, Overview, What changed",
+          "parts": [
+            ["What it means", "A change is this survey's % minus the comparison survey's %, written in percentage points (pts). Points are not percent: 20.0% to 22.0% is 2.0 points, a rise of a tenth in the share. It is worked out from the people on each side and rounded once, so it can differ by 0.1 from subtracting the two rounded figures shown."],
+            ["Which survey it is compared with", "A weekly tracker week: the survey 1 to 14 days earlier (\"last week\", or its date when it is more than 8 days earlier) and the survey 361 to 367 days earlier (\"last year\"). Annual and ad hoc studies have no \"last week\": they are compared with the same study's latest wave 300 to 430 days earlier (\"last year\"). A study run once has nothing to compare with, so it has no What changed."],
+            ["When it is not compared", "When the question was asked of a different group than before (its base as a share of everyone moved by more than 10 points: \"base changed\"), or in different words; and a question code reused for another question is never compared."],
+            ["When it is called significant", "Each answer gets a two-proportion z-test. Because every answer of every question is tested at once, a change is called significant only if it survives the Benjamini–Hochberg correction at a 5% false-discovery rate across all the answers of the wave that could be tested; never with fewer than 30 people on either side. With about 400 people a week, most week-to-week moves of a few points do not pass, so a week can show no significant change: What changed then lists every change, largest first, as within the margin of error."]
+          ]
+        },
+        {
+          "id": "weekly-report", "title": "How the weekly report is calculated", "menu": "A weekly tracker wave's Weekly report tab", "feature": "report",
+          "parts": [
+            ["Four-week rolling average", "Each week's figure is the mean of the four weekly %s ending that week (a simple average of the four weeks, not their people added together); there is none when one of the four weeks had no survey."],
+            ["Changes", "1-wk chg: this week's four-week average minus last week's. 3-mo chg (US): the latest four-week average minus the one 12 weeks earlier; China's tables use a 4-week change. Changes are worked out from the unrounded averages."],
+            ["Significance and the three data points", "A long change is coloured when it is significant: the four weeks of each window are pooled (their people and their bases), tested with a two-proportion z-test, then the Benjamini–Hochberg correction at 5% over all the rows of the table. The three data points to watch are each table's largest significant long change first, then the next largest from any table."],
+            ["Shopper profiles and margins", "Average age and household income of each retailer's shoppers over the 13 weeks, from the mid-points of the age and income bands. Maximum margin of error: 1.96 × √(0.25 ÷ n) × 100, where n is the smallest of the last four weeks for a weekly figure and four times that for a four-week average."]
+          ]
+        },
+        {
+          "id": "sentiment-average", "title": "How the consumer sentiment four-week average is calculated", "menu": "Weekly report → Consumer sentiment", "feature": "report",
+          "parts": [
+            ["Net better each week", "For personal finances and for the economy over the next 12 months: the % with a better (or more) answer minus the % with a worse (or less) answer, that week. China's net optimism uses positive, better or increase against negative, worse or decrease."],
+            ["The four-week average", "The mean of the four weekly net scores ending that week, a simple average of the weeks. Example: weekly net scores of +4, +2, −1 and +3 make a four-week average of (4 + 2 − 1 + 3) ÷ 4 = +2.0. There is no average for a week when one of the four had no survey."],
+            ["By income and over a year", "The same four-week average for each income group (under $50K, $50K to under $100K, $100K and more, each the portal's finer bands added together). Change over a year: the latest four-week average minus the four-week average 52 weeks earlier."]
+          ]
+        },
+        {
+          "id": "shopping", "title": "How consumer shopping is calculated", "menu": "Weekly report → Where consumers are shopping, What consumers are buying; In store vs online; Activities & retailers",
+          "parts": [
+            ["Where consumers are shopping", "The share of respondents who bought from each retailer in the past two weeks: food (US q4) and nonfood products (US q5). Each week: the people who ticked the retailer ÷ everyone asked × 100."],
+            ["What consumers are buying", "The share who bought each category in a store (US q2) and online (US q3) in the past two weeks, the same division. The same person can buy a category both ways, so the two do not add up to 100%."],
+            ["In the weekly report", "Shown as four-week rolling averages over 13 weeks, ranked by the latest average, with the 1-week and 3-month changes and their significance as described under How the weekly report is calculated; the chart shows the six biggest."]
+          ]
+        }
+      ]
+    }
+  ]
+}

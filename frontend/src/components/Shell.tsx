@@ -11,7 +11,7 @@ import { SECTIONS } from "../forstaSections";
 import { LATEST_RELEASE, useNews } from "../news";
 import { dashboardFeature, TRACKERS } from "../trackers";
 import PinDialog from "./PinDialog";
-import { Menu, UndoBar } from "./bits";
+import { hasComparison, Menu, UndoBar } from "./bits";
 import type { Me, Wave } from "../api";
 import { fmtDate } from "../stats";
 import { isSaved, removeView, saveView } from "../saved";
@@ -21,7 +21,7 @@ import type { LucideIcon } from "lucide-react";
 
 // [path, label, icon]; FEATURE names the /me feature a screen needs (config/access.yml): unlisted screens always show
 const FEATURE: Record<string, string> = { questions: "explorer", crosstab: "crosstab", trends: "trends", compare: "compare", audience: "audiences",
-                                          changes: "changes", report: "report", survey: "survey" };
+                                          changes: "changes", report: "report" };
 const TOP_FEATURE: Record<string, string> = { library: "library", search: "search", schedule: "schedule", ask: "ask", boards: "boards",
                                               channels: "channels", activities: "activities", spending: "spending", sentiment: "sentiment", retailers: "retailers", sectors: "sectors", expectations: "expectations",
                                               methodology: "methodology", "whats-new": "whats_new", "api-guide": "api", fieldwork: "fieldwork",
@@ -50,8 +50,8 @@ const FORSTA_ICONS: Record<string, LucideIcon> = {   // the Forsta group's icons
 };
 const SCREENS = [   // a wave's screens: the tabs in its card (TopBar)
   ["", "Overview"], ["questions", "Questions"], ["crosstab", "Cross-tabs"], ["trends", "Trends"], ["compare", "Compare waves"],
-  ["audience", "Audiences"], ["changes", "What changed"], ["report", "Weekly report"],   // weekly tracker waves only
-  ["survey", "Survey preview"],
+  ["audience", "Audiences"], ["changes", "What changed"],   // What changed: only a wave with something to compare with
+  ["report", "Weekly report"],   // weekly tracker waves only; Survey preview was taken off on 29 Nov 2026 (the business team)
 ] as const;
 
 // coresight.com links, as on its own header and footer (checked live 23 Oct 2026); same tab, like any site link
@@ -545,7 +545,8 @@ function TopBar({ waves, wave, hasReport }: { waves: Wave[]; wave: Wave; hasRepo
     </div>
     {allowed(me, "saved_views") && <SaveButton wave={wave} />}</div>
     <nav className="wave-tabs" aria-label="This wave">
-      {SCREENS.filter(([path]) => (!FEATURE[path] || allowed(me, FEATURE[path])) && (path !== "report" || hasReport)).map(([path, label]) =>
+      {SCREENS.filter(([path]) => (!FEATURE[path] || allowed(me, FEATURE[path])) && (path !== "report" || hasReport)
+                                  && (path !== "changes" || hasComparison(wave))).map(([path, label]) =>
         <NavLink key={path} to={`/w/${wave.survey_id}${path ? "/" + path : ""}`} end={!path}>{label}</NavLink>)}
     </nav>
   </div>;

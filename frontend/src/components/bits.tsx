@@ -192,11 +192,16 @@ const survey = (w: Wave) => (w.study_type !== "tracker" ? `Coresight Research ·
 const weighting = (w: Wave) => (w.weighting && !/^(none|unweighted)$/i.test(w.weighting) ? `weighted (${w.weighting})` : "unweighted");
 const partial = (w: Wave) => (w.in_field ? " · still in field: partial results" : "");
 
+/** "Oct 26": a day without its year (a chip's "vs Oct 26", a databank picker's week range). */
+export const shortDay = (d: string) => new Date(d + "T00:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric" });
+/** Whether What changed has anything to show: an earlier wave or a loaded wave a year earlier. An ad hoc study run once
+ *  has neither, and its What changed read "0 of 0 answers tested" (Back-to-school 2026, the business team, 29 Nov 2026). */
+export const hasComparison = (w: Wave) => !!w.prior_survey_id || w.ly_status === "loaded";
+
 /** How this wave compares: a weekly tracker's previous wave is last week, or its day ("Oct 26") when that was more than a
  *  week earlier (China 9 Nov 2026 against 26 Oct: no survey on 2 Nov); other studies have a previous wave. The day is
  *  short, as Home's cards write it (etl/glance.py compare_label): "vs the survey of Oct 26, 2026" ran out of the
  *  Overview cards (29 Nov 2026). `waves`: the survey list (useWaves), to find the previous wave's date. */
-const shortDay = (d: string) => new Date(d + "T00:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric" });
 export const compared = (w: Wave, waves: Wave[] = []) => {
   if (w.study_type !== "tracker") return { prior: "the previous wave", Prior: "Previous wave", ly: "last year" };
   const before = waves.find(x => x.survey_id === w.prior_survey_id);

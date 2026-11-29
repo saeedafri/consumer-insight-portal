@@ -95,7 +95,11 @@ export default function Audience() {
   return <div className="split">
     <QuestionNav questions={book.questions} current={question.id} onPick={q => { setResult(null); navigate(`/w/${id}/audience/${encodeURIComponent(q.id)}?${params}`); }} />
     <div className="stack">
-      <Card as="h1" title="Build an audience" sub="Pick any groups and answers; everyone in the audience must match all of them. It is then shown against everyone else on the question on the right of the list.">
+      <Card as="h1" title="Build an audience" sub={<>
+        <b>What it is for:</b> describing a group of people in this survey, such as Gen Z women who used GenAI to shop, and seeing how
+        they answer any question against everyone else, and what sets them apart across the whole survey. Pick groups and answers below:
+        a person is in the audience only if they match each kind you pick (two generations count as either). Save it for the team
+        to open it again on any wave.</>}>
         {(saved.data?.length ?? 0) > 0 && <div className="toolbar">
           <label htmlFor="saved-aud" className="muted">Saved audiences</label>
           <select id="saved-aud" value="" onChange={e => { const a = saved.data!.find(x => String(x.audience_id) === e.target.value); if (a) { setDef(a.definition); setName(a.name); setResult(null); } }}>

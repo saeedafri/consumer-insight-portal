@@ -1,5 +1,7 @@
-// The retailer databank (/app/retailers): one retailer, retailers side by side, one sector, or two sectors with any of
-// their retailers, from the weekly tracker since Jul 2025. Every count is built by the ETL when data is published
+// The retailer databank (/app/retailers): one retailer or retailers side by side, from the weekly tracker since Jul 2025.
+// Its two sector views, one sector or two sectors with any of their retailers, are drawn by RetailViews here but shown
+// on the Sector databank (screens/Sectors.tsx), so retailer items sit under Retailer and sector items under Sector (the
+// business team, 29 Nov 2026); an old /retailers?view=sector link opens them there. Every count is built by the ETL when data is published
 // (etl/retailers.py → api/v1/retailers.json.gz: counts per week; rules in config/retailers.yml and config/sectors.yml);
 // this screen only adds up the weeks chosen (one, or several) and draws: first a row of cards (rank or leader, the
 // generation and income most shoppers are in, how positive people feel; the research team's call of 23 Nov 2026 and
@@ -10,19 +12,19 @@
 // choose it: China's weekly survey asks no retailer questions.
 import { Fragment } from "react";
 import type { ReactNode } from "react";
-import { Link, useSearchParams } from "react-router";
+import { Link, Navigate, useSearchParams } from "react-router";
 import { isFiller, useRetailers } from "../api";
 import type { RetailMarket, Retailers as Data } from "../api";
 import EChart from "../components/EChart";
 import { FigureCard } from "../components/Glance";
-import { Card, Empty, ExportButtons, Failure, marketOptions, SkeletonScreen } from "../components/bits";
+import { Card, Empty, ExportButtons, Failure, marketOptions, shortDay, Skeleton } from "../components/bits";
 import { downloadTable } from "../csv";
 import { fmtDate } from "../stats";
 import { C } from "../theme";
 import { baseText } from "../weekly";
 
 type Mode = "retailer" | "retailers" | "sector" | "sectors";
-const MODES: [Mode, string][] = [["retailer", "Retailer"], ["retailers", "Compare retailers"], ["sector", "Sector"], ["sectors", "Compare sectors"]];
+const RETAILER_VIEWS: [Mode, string][] = [["retailer", "Retailer"], ["retailers", "Compare retailers"]];
 /** Why a kind of group is not known for the chosen weeks (etl/retailers.py profile: null). */
 const unknown = (dim: string) => dim === "generation"
   ? "not known for these weeks: until 27 Oct 2025 age was asked in bands, and 18-29 spans Gen Z and Millennials" : "not known for these weeks";
@@ -54,10 +56,43 @@ function chosenWeeks(param: string | null, valid: number[], data: Data, several:
   return several ? valid.slice(-data.pool) : valid.slice(-1);
 }
 
+/** The Retailer databank page: its two views. A sector view's link (before 29 Nov 2026) opens on the Sector databank. */
 export default function Retailers() {
+  const [params] = useSearchParams();
+  const view = params.get("view");
+  if (view === "sector" || view === "sectors") return <Navigate to={`/sectors?${params}`} replace />;
+  const mode = RETAILER_VIEWS.find(([m]) => m === view)?.[0] ?? "retailers";
+  return <div className="stack">
+    <div className="page-head"><div>
+      <h1>Retailer databank</h1>
+      <p className="lede">Compare retailers side by side to explore shopping activity, shopper demographics and consumer sentiment. Sectors and their
+        retailers are in the Sector databank.</p>
+    </div>
+      <ViewSwitch views={RETAILER_VIEWS} mode={mode} />
+    </div>
+    <RetailViews mode={mode} />
+  </div>;
+}
+
+/** A databank page's view buttons (here and screens/Sectors.tsx): a view opens on its own defaults, its sectors,
+ *  retailers and weeks cleared; One week / Several weeks is kept. An empty view name is the page's first view. */
+export function ViewSwitch({ views, mode }: { views: [string, string][]; mode: string }) {
+  const [, setParams] = useSearchParams();
+  const open = (view: string) => setParams(p => {
+    const next = new URLSearchParams();
+    if (view) next.set("view", view);
+    if (p.get("one")) next.set("one", p.get("one")!);
+    return next;
+  }, { replace: true });
+  return <div className="seg" role="group" aria-label="View">{views.map(([m, label]) =>
+    <button key={m} aria-pressed={m === mode} onClick={() => open(m)}>{label}</button>)}</div>;
+}
+
+/** One view's filters and figures (Retailer, Compare retailers, Sector or Compare sectors), under its page's head. */
+export function RetailViews({ mode }: { mode: Mode }) {
   const { data, isLoading, error } = useRetailers();
   const [params, setParams] = useSearchParams();
-  if (isLoading) return <SkeletonScreen kind="page" />;
+  if (isLoading) return <Skeleton height={420} className="card" label="the databank" />;
   if ((error as { status?: number } | null)?.status === 404) return <Empty>The retailer databank has not been published yet.</Empty>;
   if (error || !data) return <Failure error={error} />;
   if (!data.markets.length || !data.weeks.length) return <Empty>No retailer questions published yet.</Empty>;
@@ -65,7 +100,6 @@ export default function Retailers() {
     for (const [k, v] of Object.entries(changes)) v == null ? p.delete(k) : p.set(k, v);
     return p;
   }, { replace: true });
-  const mode = (MODES.find(([m]) => m === params.get("view"))?.[0] ?? "retailers") as Mode;
   const several = params.get("one") !== "1";
   const sectors = data.markets.filter(m => m.sector);
   const weekly = data.markets.find(m => !m.sector) ?? data.markets[0];
@@ -96,15 +130,7 @@ export default function Retailers() {
     <button aria-pressed={!several} onClick={() => set({ one: "1", w: null, w2: null })}>One week</button>
     <button aria-pressed={several} onClick={() => set({ one: null, w: null, w2: null })}>Several weeks</button>
   </div>;
-  return <div className="stack">
-    <div className="page-head"><div>
-      <h1>Retailer databank</h1>
-      <p className="lede">Compare retailers and sectors side by side to explore shopping activity, shopper demographics and consumer sentiment.</p>
-    </div>
-      <div className="seg" role="group" aria-label="View">{MODES.map(([m, label]) =>
-        <button key={m} aria-pressed={m === mode} onClick={() => set({ view: m, m: null, r: null, w: null, m2: null, r2: null, w2: null })}>{label}</button>)}</div>
-    </div>
-
+  return <>
     {/* Compare sectors: the market and the weeks switch apply to both sides, so they sit above two named panels (Sector A,
         Sector B) with the same rows; one bar of seven fields wrapped the two sides into each other (29 Nov 2026) */}
     <section className={`card retail-bar${two ? " two" : ""}`} aria-label="Choose what to show">
@@ -131,10 +157,15 @@ export default function Retailers() {
         `${s.market.name}: ${weekSpan(data, s.weeks)}, base ${s.market.base}`).join("; ")}. Unweighted. Shopper profiles shown from
         {" "}{data.min_buyers} shoppers; groups do not add to 100% where people preferred not to say.</p>
     </>}
-  </div>;
+  </>;
 }
 
 const list = (picked: Side["picked"]) => new Intl.ListFormat("en-GB").format(picked.map(r => r.name));
+/** The weeks in a picker's box, short enough for one line beside the other fields: "4 weeks: Nov 2 – Nov 23, 2026". */
+const weekRange = (data: Data, weeks: number[]) => {
+  const [first, last] = [data.weeks[weeks[0]].date, data.weeks[weeks[weeks.length - 1]].date];
+  return weeks.length === 1 ? fmtDate(last) : `${weeks.length} weeks: ${first.slice(0, 4) === last.slice(0, 4) ? shortDay(first) : fmtDate(first)} – ${fmtDate(last)}`;
+};
 const weekSpan = (data: Data, weeks: number[]) => weeks.length === 1 ? `week of ${fmtDate(data.weeks[weeks[0]].date)}`
   : `${weeks.length} weeks, ${fmtDate(data.weeks[weeks[0]].date)} to ${fmtDate(data.weeks[weeks[weeks.length - 1]].date)}`;
 
@@ -257,19 +288,19 @@ function Chooser({ data, side, mode, markets, several, set, title, colour, child
     {mode === "retailer"
       ? <label><span>Retailer</span><select value={names[0]} onChange={e => set({ [`r${p}`]: e.target.value, [`w${p}`]: null })}>
           {side.market.retailers.map(r => <option key={r.name}>{r.name}</option>)}</select></label>
-      : <details className="picker"><summary><span>Retailers</span>{names.join(", ") || "None"}</summary>
+      : <div className="pick-field"><span>Retailers</span><details className="picker"><summary aria-label={`Retailers: ${names.join(", ") || "none"}`} title={names.join(", ")}><span>{names.join(", ") || "None"}</span></summary>
           <div className="picker-list">{side.market.retailers.map(r =>
             <label key={r.name}><input type="checkbox" checked={names.includes(r.name)} onChange={() => toggle(r.name)} />{r.name}</label>)}</div>
-        </details>}
+        </details></div>}
     {several
-      ? <details className="picker"><summary><span>Weeks</span>{weekSpan(data, side.weeks)}</summary>
+      ? <div className="pick-field weeks"><span>Weeks</span><details className="picker"><summary aria-label={`Weeks: ${weekSpan(data, side.weeks)}`} title={weekSpan(data, side.weeks)}><span>{weekRange(data, side.weeks)}</span></summary>
           <div className="picker-quick">
             {[4, 13, 26].filter(n => n < side.valid.length).map(n => <button key={n} type="button" className="btn-chip" onClick={() => set({ [`w${p}`]: ids(side.valid.slice(-n)) })}>Last {n}</button>)}
             <button type="button" className="btn-chip" onClick={() => set({ [`w${p}`]: ids(side.valid) })}>All {side.valid.length}</button>
           </div>
           <div className="picker-list">{[...side.valid].reverse().map(w =>
             <label key={w}><input type="checkbox" checked={side.weeks.includes(w)} onChange={() => tickWeek(w)} />{fmtDate(data.weeks[w].date)}</label>)}</div>
-        </details>
+        </details></div>
       : <label><span>Week</span><select value={side.weeks[0]} onChange={e => set({ [`w${p}`]: String(data.weeks[Number(e.target.value)].survey_id) })}>
           {[...side.valid].reverse().map(w => <option key={w} value={w}>{fmtDate(data.weeks[w].date)}</option>)}</select></label>}
   </div>;
@@ -370,7 +401,10 @@ function ShopperProfile({ data, sides, series }: { data: Data; sides: Side[]; se
   const offset = sides[0].market.sector ? 1 : 3;   // counts start after [shoppers] or [shoppers, food, nonfood]
   const dims = Object.entries(data.groups);
   const start = (d: number) => dims.slice(0, d).reduce((t, [, g]) => t + g.length, 0);
-  const references = sides.map(side => reference(data, side));
+  // one grey line per group: Compare sectors drew each sector's own buyers, two lines a group (the business team asked for
+  // one, 29 Nov 2026), so two sectors are set against all adults asked in either sector's weeks
+  const references = sides.length > 1 ? [adults(data, [...new Set(sides.flatMap(side => side.weeks))].sort((a, b) => a - b))]
+    : [reference(data, sides[0])];
   const shown = series.filter(s => (s.counts[0] ?? 0) >= data.min_buyers);
   const hidden = series.filter(s => (s.counts[0] ?? 0) < data.min_buyers);
   const rows = [...shown.map(s => ({ label: s.label, n: s.counts[0] ?? 0, at: (i: number) => s.counts[offset + i] })),
@@ -378,7 +412,7 @@ function ShopperProfile({ data, sides, series }: { data: Data; sides: Side[]; se
   const exportTable = (format: Parameters<typeof downloadTable>[0]) => downloadTable(format, "Shopper profile", ["Group", ...rows.map(r => r.label)],
     dims.flatMap(([d, groups], k) => groups.map((g, i) => [`${TITLES[d] ?? d}: ${g}`, ...rows.map(r => share(r.at(start(k) + i), r.n))])),
     ["Shopper profile: % of each retailer's shoppers in each group", "Source: Coresight Research US Consumer Survey"], { unit: "%" });
-  return <Card id="who-shops" title="Who shops there" sub={`% of each retailer's shoppers${hidden.length ? ` · not shown (under ${data.min_buyers} shoppers): ${hidden.map(s => s.label).join(", ")}` : ""}`}
+  return <Card id="who-shops" title="Who shops there" sub={`% of each retailer's shoppers · grey line: ${references[0].label.toLowerCase()}${hidden.length ? ` · not shown (under ${data.min_buyers} shoppers): ${hidden.map(s => s.label).join(", ")}` : ""}`}
                aside={<ExportButtons onExport={exportTable} />}>
     {shown.length ? <>
       <div className="center-row">{shown.map(s => <figure key={s.label} className="chart-cell">
@@ -462,6 +496,6 @@ function Everywhere({ data, name }: { data: Data; name: string }) {
       yAxis: { type: "category", data: rows.map(r => `${r.sector} (${fmtDate(r.date)})`).reverse(), axisLabel: { width: 260, overflow: "truncate" } },
       series: [{ type: "bar", barMaxWidth: 16, label: { show: true, position: "right", formatter: "{c}%" }, data: rows.map(r => r.v).reverse() }],
     }} />
-    <p className="small muted"><Link to={`/retailers?view=sector&m=${encodeURIComponent(rows[0].sector)}&r=${encodeURIComponent(name)}`}>Open {rows[0].sector} →</Link></p>
+    <p className="small muted"><Link to={`/sectors?view=sector&m=${encodeURIComponent(rows[0].sector)}&r=${encodeURIComponent(name)}`}>Open {rows[0].sector} →</Link></p>
   </Card>;
 }

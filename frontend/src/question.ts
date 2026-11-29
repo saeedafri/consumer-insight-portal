@@ -39,3 +39,19 @@ export function toTrend(f: QuestionFile, cell: Cells, dim: string, value: string
     })).filter(s => s.pct.some(v => v != null)),
   };
 }
+
+// words that name no subject: the question's frame and its time span ("Which, if any, of these … in the past two weeks?")
+const FRAME = new Set(("all and any are apply currently did does for from have how into its last month months now past please select "
+  + "than that the these this three twelve two was were what when which who will with would you your days week weeks year years following").split(" "));
+// a word's plural counts as the word ("tariff" and "tariffs")
+const subjectWords = (text: string) => new Set(text.toLowerCase().replace(/&[a-z]+;/g, " ").match(/[a-z]+/g)
+  ?.filter(w => w.length > 2 && !FRAME.has(w)).map(w => w.length > 3 ? w.replace(/s$/, "") : w));
+
+/** Whether two wordings under one code ask about the same thing in other words (a reworded question), not a code reused
+ *  for a new topic: at least half of their subject words shared. Compare waves lists only rewordings as not compared;
+ *  a completely different question under the same code is left off (the business team, 29 Nov 2026). */
+export function sameTopic(a: string, b: string): boolean {
+  const x = subjectWords(a), y = subjectWords(b);
+  const shared = [...x].filter(w => y.has(w)).length;
+  return shared > 0 && 2 * shared >= x.size + y.size - shared;   // shared ÷ all distinct words ≥ 0.5
+}
