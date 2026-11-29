@@ -2,7 +2,7 @@
 import CountUp from "../components/CountUp";
 import { useMemo } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
-import { useBook } from "../api";
+import { useBook, useWaves } from "../api";
 import { Card, compared, Failure, Loading, ExportButtons, sourceText } from "../components/bits";
 import { downloadTable } from "../csv";
 import { isProfile, moves } from "../moves";
@@ -14,6 +14,7 @@ export default function Changes() {
   const id = Number(useParams().id);
   const [params, setParams] = useSearchParams();
   const { data: book, isLoading, error } = useBook(id);
+  const waves = useWaves().data ?? [];
   const all = useMemo(() => (book ? moves(book) : []), [book]);
   if (isLoading) return <Loading what="changes" />;
   if (error || !book) return <Failure error={error} />;
@@ -21,7 +22,7 @@ export default function Changes() {
   const onlySig = params.get("all") !== "1";
   const dir = ["up", "down"].includes(params.get("dir") ?? "") ? params.get("dir")! : "all";   // a hand-edited link falls back
   const section = book.questions.some(q => q.section === params.get("section")) ? params.get("section")! : "all";
-  const vs = compared(book.wave);
+  const vs = compared(book.wave, waves);
   const profile = params.get("profile") === "1";
   const set = (k: string, v: string) => { const p = new URLSearchParams(params); v ? p.set(k, v) : p.delete(k); setParams(p, { replace: true }); };
   const key = against === "ly" ? "dLy" : "d";

@@ -4,6 +4,14 @@ import { Link } from "react-router";
 
 type Entry = { title: string; body: string; shot?: string; alt?: string; link?: [string, string] };
 const RELEASES: { date: string; entries: Entry[] }[] = [{
+  date: "29 November 2026",
+  entries: [
+    { title: "Ask CIP, China weighting and wave screens: fixes from the release check",
+      body: "Ask CIP counts the answer you name, not every answer that starts with it: CVS among drugstore shoppers on 23 Nov 2026 is 115 of 301 (38.2%), not 133 (44.2%, which added CVS Pharmacy inside Target stores). The Weighted switch no longer applies to China's weekly survey: its Census weights were US adult shares (China's men, 53.6% of the sample, read as 49.0%), so China figures are always unweighted. A tracker week whose previous survey was more than a week earlier names that survey's date instead of “last week” (China 9 Nov 2026 against the survey of 26 Oct). Each section's chart on a wave's Overview, and each section button in Survey preview, opens the section's first question, not its last. A Weekly report week with no four-week average says which week had no survey instead of showing empty tables, and the single-week view no longer says its changes are coloured when significant. Export on Ask CIP and Download deck on Boards appear only for people allowed to download." },
+    { title: "Wave screens, Boards and Home: clearer bases and wording, exact changes",
+      body: "On weeks that asked age in bands (the weekly survey until 27 Oct 2025), a question's source line and downloads now say how many people are in no generation and why: 25 Mar 2024 lists Millennial n=115, Gen X n=109 and Boomer n=102 against Total n=427, and now adds “101 in no generation (age not given, or asked as a band such as 18-29 that spans two)”. The Cross-tab legend says a column of fewer than 50 people is never tested for significance, so a missing letter there does not mean no difference. Boards now tell you to press Pin next to a table's Export menu, the button's real name, instead of Board. On Audiences, two groups ticked in quick succession are now both kept (the second used to replace the first). On Home, the widest-gap card's change and the grocery cards' change vs last week are now worked out from the people, not by subtracting rounded figures, so they agree with In store vs online (China, 9 Nov 2026: +3.8 pts, not +3.9). A sentence that still quoted an old hidden-group threshold (“groups under 1 show no figure”) now says what is true: only a group with nobody in it has no figure." },
+  ],
+}, {
   date: "28 November 2026",
   entries: [
     { title: "Trackers: every sector week, and no comparison with a week nobody answered",

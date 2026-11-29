@@ -6,7 +6,7 @@ import { useMemo } from "react";
 import { useQueries } from "@tanstack/react-query";
 import { Link, useNavigate, useParams } from "react-router";
 import { allowed, dashboardQuery, useBook, useMe, useWaves } from "../api";
-import type { Book, Question } from "../api";
+import type { Book, Question, Wave } from "../api";
 import { BaseNote, Card, Change, compared, ExportButtons, Failure, SkeletonScreen, SourceLine, SIG_RULE, sourceText, QuestionCode } from "../components/bits";
 import { downloadBook } from "../csv";
 import type { Sheet } from "../csv";
@@ -35,9 +35,11 @@ export default function Overview() {
   const prior = waves.find(x => x.survey_id === w.prior_survey_id);
   const up = biggest(all);
   const lead = up[0];
-  const sections = [...new Map(book.questions.map(q => [q.section, q])).values()].sort((a, b) => a.section.localeCompare(b.section));   // sections in alphabetical order
+  // each section's first question (a Map of every question kept the last: q6's grid for Shopping and Spending; 29 Nov 2026)
+  const sections = [...book.questions.reduce((m, q) => m.has(q.section) ? m : m.set(q.section, q), new Map<string, Question>()).values()]
+    .sort((a, b) => a.section.localeCompare(b.section));   // sections in alphabetical order
   const firstOf = (q: Question) => q.groups.length > 1 ? "stacked" as const : "bars" as const;
-  const vs = compared(w);
+  const vs = compared(w, waves);
   const tested = all.filter(m => m.testable).length;
   return <>
     <div className="page-head"><div>
@@ -53,7 +55,7 @@ export default function Overview() {
           <PrinterIcon size={14} />
           Print report
         </Button>
-        <ExportButtons pin={false} deck={false} onExport={format => downloadBook(format, `${w.title} ${w.wave_date}`, surveyBook(book))} />
+        <ExportButtons pin={false} deck={false} onExport={format => downloadBook(format, `${w.title} ${w.wave_date}`, surveyBook(book, waves))} />
       </div>
     </div>
 
@@ -109,8 +111,8 @@ export default function Overview() {
 /** The whole survey as a workbook (the business team, 27 Nov 2026): a tab per section in the survey's order, a row
  *  per answer with each column's % (Total, gender, generation) and last time's, then the people asked in each column.
  *  Weighted when the Weighted switch is on, as the book on screen. */
-function surveyBook(book: Book): Sheet[] {
-  const wave = fmtDate(book.wave.wave_date), vs = compared(book.wave);
+function surveyBook(book: Book, waves: Wave[]): Sheet[] {
+  const wave = fmtDate(book.wave.wave_date), vs = compared(book.wave, waves);
   return [...new Set(book.questions.map(q => q.section))].map(section => {
     const rows: Sheet["rows"] = [], plain: number[] = [];
     for (const q of book.questions.filter(x => x.section === section)) for (const g of q.groups) {

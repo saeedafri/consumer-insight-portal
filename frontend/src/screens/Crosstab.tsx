@@ -120,7 +120,7 @@ function Banner({ question, wave, cols, from }: { question: Question; wave: stri
     {question.groups.map(g => <Matrix key={g.label} g={g} q={question} cols={cols} refCol={ref} marks={marks} hover={on} onRef={c => set("ref", c)} />)}
     <div className="legend-line">
       <span className="heat-legend" aria-label="Shade: share of the table's largest figure, in six steps">low{C.heat.map(c => <i key={c} style={{ background: c }} />)}high share</span>
-      <span style={{ color: "var(--warn)" }}>Amber base = fewer than {SMALL_BASE} respondents: read with caution</span>
+      <span style={{ color: "var(--warn)" }}>Amber base = fewer than {SMALL_BASE} respondents: read with caution, never tested for significance</span>
     </div>
     <SourceLine wave={wave} base={`Total n=${question.groups[0].base}`} asked={question.base_desc} extra="letters: z-tests between groups of the same cut; vs Total = vs the rest of the sample" from={from} />
     {view}
@@ -191,7 +191,7 @@ function TwoCuts({ id, question }: { id: number; question: Question }) {
   const rows = (data?.rows ?? []).filter(r => `${r[2]}|${r[3]}` === pick);
   const v1s = natural([...new Set(rows.map(r => r[0] as string))]), v2s = natural([...new Set(rows.map(r => r[1] as string))]);
   const cell = (x: string, y: string) => rows.find(r => r[0] === x && r[1] === y);
-  return <Card title="Two cuts combined" sub={`One answer at a time. Cells under ${HIDDEN_BASE} respondents are hidden; under ${SMALL_BASE} are flagged. No significance tests in this view. Pool four weeks to grow small cells.`}>
+  return <Card title="Two cuts combined" sub={`One answer at a time. Cells under ${SMALL_BASE} respondents are flagged; only an empty cell has no figure. No significance tests in this view. Pool four weeks to grow small cells.`}>
     <div className="toolbar">
       {(["a", "b"] as const).map(k => <select key={k} aria-label={k === "a" ? "Rows" : "Columns"} value={k === "a" ? a : b} onChange={e => set(k, e.target.value)}>
         {SORTED_CUTS.map(([v, l]) => <option key={v} value={v}>{k === "a" ? "Rows: " : "Columns: "}{l}</option>)}</select>)}

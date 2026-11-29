@@ -168,7 +168,8 @@ function ThisWeek() {
   </section>;
 }
 
-/** This week's grocery buying in store and online: two figures from the newest weekly survey, each with its change vs last week. */
+/** This week's grocery buying in store and online: two figures from the newest weekly survey, each with its change vs last week
+ *  (the book's change, rounded once from the counts, so it agrees with In store vs online: 29 Nov 2026). */
 function WeeklyThemes({ id }: { id: number }) {
   const { data: book } = useBook(id);
   if (!book) return null;
@@ -188,7 +189,7 @@ function WeeklyThemes({ id }: { id: number }) {
         return <Link key={title} className={`card kpi ${i === 0 ? "lead" : ""}`} to={`/w/${id}/questions/${q.id}`}>
           <div className="k-label">{title}</div>
           <div className="k-value">{row.Total == null ? "–" : `${row.Total.toFixed(1)}%`}</div>
-          <div className="k-note"><Delta d={row.Total != null && row.prior != null && !row.flags.includes("wording_changed_prior") ? row.Total - row.prior : null}
+          <div className="k-note"><Delta d={row.Total != null && row.prior != null && !row.flags.includes("wording_changed_prior") ? row.change ?? row.Total - row.prior : null}
                                          label="vs last week" flags={row.flags.split(/[\s,;|]+/)} /></div>
         </Link>;
       })}

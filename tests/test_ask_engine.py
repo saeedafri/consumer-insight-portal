@@ -60,3 +60,19 @@ def test_a_wave_published_before_weights_is_sized_from_its_answers(tmp_path):
     ask_engine.people_of.cache_clear()
     assert ask_engine.size_of(people) == 5
     assert [(r["n"], r["base"]) for r in ask_engine.run({"waves": ["d"], "ask": {"q": "D28", "any": True}}, tmp_path, {"d": 1})] == [(3, 5)]
+
+
+def test_an_answer_named_exactly_never_takes_a_longer_answer_that_starts_with_it(tmp_path):
+    """DS2 on 23 Nov 2026: "CVS" was 133 of 301 drugstore shoppers, adding "CVS Pharmacy inside Target stores"; CVS is 115."""
+    people = {"weights": [1.0] * 4, "cuts": {}, "questions": {
+        "DS2": {"rows": [[1, 0, "CVS", None, None], [2, 0, "CVS Pharmacy inside Target stores", None, None], [3, 0, "Walgreens", None, None]],
+                "bits": {"0,0": bits(0, 1, 2, 3), "1,0": bits(0), "2,0": bits(1), "3,0": bits(2)}},
+        "Q5": {"rows": [[0, 1, "", 1, "Food or beverages (i.e., groceries)"], [0, 2, "", 2, "None"]], "bits": {"0,1": bits(0, 1), "0,2": bits(2, 3)}}}}
+    path = tmp_path / "waves" / "1"
+    path.mkdir(parents=True)
+    (path / "people.json.gz").write_bytes(gzip.compress(json.dumps(people).encode()))
+    ask_engine.people_of.cache_clear()
+    figures = lambda ask: [(r["n"], r["base"]) for r in ask_engine.run({"waves": ["d"], "ask": ask}, tmp_path, {"d": 1})]   # noqa: E731
+    assert figures({"q": "DS2", "is": ["CVS"]}) == [(1, 4)]                         # CVS alone, not CVS inside Target too
+    assert figures({"q": "DS2", "is": ["CVS Pharmacy"]}) == [(1, 4)]                # no exact answer: the first words still work
+    assert figures({"q": "Q5", "is": ["Food or beverages"]}) == [(2, 4)]

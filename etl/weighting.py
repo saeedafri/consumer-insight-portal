@@ -60,12 +60,17 @@ def rake(people: dict[int, dict], margins: dict, trim: tuple[float, float] = (0.
 
 
 def wave_weights(conn, survey_id: int) -> dict[int, float]:
-    """The wave's qualified respondents and their Census weights."""
+    """The wave's qualified respondents and their Census weights. The targets are US adults, so a wave fielded in
+    another country keeps every weight 1 (no weighted view): China's weeks were raked to US shares, men 53.6% read as
+    the US 49.0% (E2E check, 29 Nov 2026)."""
     config = targets()
     margins = config["margins"]
+    us = (conn.execute(text("SELECT country FROM cip_survey WHERE survey_id = :s"), {"s": survey_id}).scalar() or "US") == "US"
     rows = conn.execute(text(
         f"SELECT r.respondent_id, {', '.join(f'p.{m}' for m in margins)} FROM cip_respondent r"
         " LEFT JOIN cip_profile p ON p.respondent_id = r.respondent_id WHERE r.survey_id = :s AND r.is_qualified = 1"),
         {"s": survey_id}).all()
     people = {r[0]: dict(zip(margins, r[1:])) for r in rows}
+    if not us:
+        return dict.fromkeys(people, 1.0)
     return rake(people, margins, (config["trim_low"], config["trim_high"]))

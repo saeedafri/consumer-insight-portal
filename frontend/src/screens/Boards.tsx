@@ -2,7 +2,7 @@
 // each, and the whole board as one branded PowerPoint deck. Pinned numbers never change; "Open live" shows today's.
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
-import { queries, send, useBoard, useBoards } from "../api";
+import { allowed, queries, send, useBoard, useBoards, useMe } from "../api";
 import type { Board, BoardItem, BoardSummary } from "../api";
 import { Card, deleteLater, Empty, Failure, IconDownload, Loading } from "../components/bits";
 import { fmtDate } from "../stats";
@@ -35,13 +35,13 @@ function AllBoards() {
   if (error) return <Failure error={error} />;
   return <div className="stack">
     <div className="page-head"><div><h1>Boards</h1>
-      <p className="lede">Pin any table with <b>Board</b> next to its downloads. Each board keeps the numbers as pinned, takes comments, and downloads as one deck.</p></div></div>
+      <p className="lede">Press <b>Pin</b> next to any table's Export menu to keep it here. Each board keeps the numbers as pinned, takes comments, and downloads as one deck.</p></div></div>
     <div className="ask-grid">
       <section className="card ask-panel">
         {!data?.length && <div className="empty-hero">
           <span className="empty-icon" aria-hidden="true"><Pin size={26} strokeWidth={1.8} /></span>
           <h2>Your next board starts here</h2>
-          <p>No boards yet. Name one below, or press <b>Board</b> next to any table's downloads to start one.</p>
+          <p>No boards yet. Name one below, or press <b>Pin</b> next to any table's Export menu to start one.</p>
         </div>}
         <form className="row-form" onSubmit={e => { e.preventDefault(); void create(); }}>
           <input aria-label="Board name" placeholder="New board, e.g. Holiday read-out" value={name} maxLength={200} onChange={e => setName(e.target.value)} />
@@ -52,7 +52,7 @@ function AllBoards() {
       <section className="card">
         <div className="card-head"><div><h2>How boards work</h2><p className="sub">For a read-out the team builds together</p></div></div>
         <ol className="steps">
-          <li><b>Pin a table</b><span>Press Board next to any table's downloads; the numbers are kept as they were.</span></li>
+          <li><b>Pin a table</b><span>Press Pin next to any table's Export menu; the numbers are kept as they were.</span></li>
           <li><b>Comment</b><span>Each pinned table takes the team's comments.</span></li>
           <li><b>Download the deck</b><span>The whole board as one branded PowerPoint.</span></li>
         </ol>
@@ -72,6 +72,7 @@ function AllBoards() {
 
 function OneBoard({ id }: { id: number }) {
   const { data, error, isLoading } = useBoard(id);
+  const canExport = allowed(useMe().data, "export");   // the deck is an export (api/team.py deck): no button without it
   const navigate = useNavigate();
   const [note, setNote] = useState("");
   const act = async (method: "POST" | "DELETE", url: string, body?: unknown) => {
@@ -100,12 +101,12 @@ function OneBoard({ id }: { id: number }) {
     <div className="page-head"><div><h1>{data.name}</h1>
       <p className="lede"><Link to="/boards">All boards</Link> · by {data.created_by} · {day(data.created_at)} · {tables(data.items.length)}</p></div>
       <div className="head-actions">
-        {data.items.length > 0 && <a className="btn primary" href={`/api/v1/boards/${id}/deck`}><IconDownload /> Download deck</a>}
+        {canExport && data.items.length > 0 && <a className="btn primary" href={`/api/v1/boards/${id}/deck`}><IconDownload /> Download deck</a>}
         <button className="btn" onClick={deleteBoard}>Delete board</button>
       </div>
       {note && <p className="muted" role="status" style={{ flexBasis: "100%" }}>{note}</p>}
     </div>
-    {!data.items.length ? <Empty>Nothing pinned yet: open any question and press <b>Board</b> next to its downloads.</Empty>
+    {!data.items.length ? <Empty>Nothing pinned yet: open any question and press <b>Pin</b> next to its Export menu.</Empty>
       : data.items.map(item => <Pinned key={item.item_id} item={item} current={data.current_version} act={act} removeLater={removeLater} />)}
   </div>;
 }

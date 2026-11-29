@@ -124,7 +124,7 @@ header `Authorization: Bearer cip_…`.
 
 A tool your menus do not include answers with an error the assistant can read ("Not included in your subscription").
 Figures are unweighted percentages of qualified respondents unless a tool says otherwise; cite the survey, wave date
-and base (n).
+and base (n). Census weights are US adult shares, so weighted figures exist for US surveys only; a China wave is always unweighted.
 
 ## 5. Upload survey (admins only)
 

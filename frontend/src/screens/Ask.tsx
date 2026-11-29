@@ -8,7 +8,7 @@
 // as a chat bubble, the direct answer large and bold, an earlier answer folded to one line, one Export (Excel, with the chart).
 import { Fragment, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
-import { send, suggestAsk, useAskHistory, useMe } from "../api";
+import { allowed, send, suggestAsk, useAskHistory, useMe } from "../api";
 import type { Answer, AskChart, AskLayout, AskOffer } from "../api";
 import EChart from "../components/EChart";
 import { downloadBook, downloadTable } from "../csv";
@@ -154,7 +154,9 @@ function Reply({ question, answer, checking, folded, onAsk, onMarket }: { questi
   const layout = answer.layout ?? null;
   const chart = answer.chart;
   const source = answer.sources[0];
-  const isAdmin = !!useMe().data?.permissions?.includes("admin_pages");
+  const me = useMe().data;
+  const isAdmin = !!me?.permissions?.includes("admin_pages");
+  const canExport = allowed(me, "export");   // analysts have Ask without Export: the button gave them a silent 403 (29 Nov 2026)
   const [verified, setVerified] = useState("");
   const [others, showOthers] = useState(false);
   const saveVerified = async () => {
@@ -195,7 +197,7 @@ function Reply({ question, answer, checking, folded, onAsk, onMarket }: { questi
         <b>Ask CIP</b>{layout && <span className="muted">{layout.survey}</span>}</p>
       {!answer.no_source && !checking && <div className="ask-tools">
         <button type="button" className="btn" onClick={e => void copyText(e.currentTarget, answerText(question, answer))}><Copy size={14} aria-hidden="true" />Copy</button>
-        {(layout || table) && <button type="button" className="btn" onClick={() => void exportFigures()}><Download size={14} aria-hidden="true" />Export</button>}
+        {canExport && (layout || table) && <button type="button" className="btn" onClick={() => void exportFigures()}><Download size={14} aria-hidden="true" />Export</button>}
       </div>}
     </div>
     <div className="ask-body">

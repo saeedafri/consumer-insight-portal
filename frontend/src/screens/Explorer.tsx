@@ -1,7 +1,7 @@
 // One question at a time: wording, base, top answer, any chart type that suits it, by Total or a cut.
 import { useMemo, useRef } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
-import { allowed as hasFeature, COLUMNS, isFiller, present, useBook, useMe } from "../api";
+import { allowed as hasFeature, COLUMNS, isFiller, present, useBook, useMe, useWaves } from "../api";
 import type { Column } from "../api";
 import { BaseNote, Card, Change, compared, copyLink, Empty, Failure, IconLink, Menu, SkeletonScreen, SourceLine, sourceText, ExportButtons , QuestionCode } from "../components/bits";
 import { moveOf } from "../moves";
@@ -31,6 +31,7 @@ export default function Explorer() {
   const navigate = useNavigate();
   const { data: book, isLoading, error } = useBook(id);
   const me = useMe().data;
+  const waves = useWaves().data ?? [];
   const chart = useRef<Chart | null>(null);
   // a link's code exactly, else ignoring case ("Q2" for q2); an unknown code says so: it opened the first question (20 Nov 2026)
   const question = useMemo(() => !code ? book?.questions[0]
@@ -54,8 +55,12 @@ export default function Explorer() {
   const top = [...g.rows].filter(r => !isFiller(r.label) && r.Total != null).sort((a, b) => (b.Total ?? 0) - (a.Total ?? 0))[0];
   const small = cut.cols.filter(c => (g.bases[c] ?? 0) < SMALL_BASE);
   const wave = fmtDate(book.wave.wave_date);
-  const vs = compared(book.wave);   // annual and ad hoc studies compare with their previous wave, not last week
-  const bases = cut.cols.map(c => `${c} n=${g.bases[c] ?? 0}`).join(", ");
+  const vs = compared(book.wave, waves);   // annual and ad hoc studies compare with their previous wave, not last week
+  // waves that asked age only in bands (US weekly until 2024): 18-29 spans Gen Z and Millennials, so it is in no generation
+  // (etl/survey_map.py classify_age) and the generation bases add up to less than Total; say so (E2E check, 29 Nov 2026)
+  const unplaced = cut.cols.includes("Gen X") ? (g.bases.Total ?? 0) - (["Gen Z", "Millennial", "Gen X", "Boomer"] as const).reduce((sum, c) => sum + (g.bases[c] ?? 0), 0) : 0;
+  const bases = cut.cols.map(c => `${c} n=${g.bases[c] ?? 0}`).join(", ")
+    + (unplaced > 0 ? `; ${unplaced} in no generation (age not given, or asked as a band such as 18-29 that spans two)` : "");
   const exportAs = (format: Format) => downloadTable(format, `${question.number}-${book.wave.wave_date}`, ["Answer", ...cut.cols.map(c => `${c} %`), `${vs.Prior} %`],
     g.rows.map(r => [r.label, ...cut.cols.map(c => r[c]), r.prior]),
     [`${question.number}: ${question.text}`, `${book.wave.title}, wave of ${wave}`, `Base: ${bases}`, sourceText(book.wave, wave, bases)]);
@@ -110,7 +115,7 @@ export default function Explorer() {
           <span>Hover or tap any bar for n, base, margin of error and the change vs {vs.prior}; the Table view lists the same figures.</span>
           {(view === "donut" || view === "stacked") && sharesOfMentions(question) &&
             <span>People could pick more than one answer, so the answers add up to more than 100%: each slice is that answer's share of all mentions.</span>}
-          {small.length > 0 && <span style={{ color: "var(--warn)" }}>Small base (n&lt;{SMALL_BASE}): {small.join(", ")}, shown faded; under {HIDDEN_BASE} no figure is shown</span>}
+          {small.length > 0 && <span style={{ color: "var(--warn)" }}>Small base (n&lt;{SMALL_BASE}): {small.join(", ")}, shown faded</span>}
         </div>
         <SourceLine wave={wave} base={bases} asked={question.base_desc} from={book.wave} />
       </Card>

@@ -19,11 +19,11 @@ MASS["cards"] = sectors.newest_cards(MASS)   # as etl/sectors.py writes them
 
 
 def rows(*pairs):
-    return [{"label": label, "Total": value, "prior": None, "flags": ""} for label, value in pairs]
+    return [{"label": label, "Total": value, "prior": None, "prior_base": 404, "flags": ""} for label, value in pairs]
 
 
 def question(code, section, text, *pairs):
-    return {"id": code, "section": section, "text": text, "groups": [{"rows": rows(*pairs)}]}
+    return {"id": code, "section": section, "text": text, "groups": [{"base": 404, "rows": rows(*pairs)}]}
 
 
 BOOK = {"questions": [
@@ -70,7 +70,7 @@ def test_the_six_cards_of_the_week_in_the_order_asked_each_with_its_badge():
     assert leader["changes"] == [{"d": 2.8, "label": "vs LY"}, {"d": 0.4, "label": "vs Aug 17"}]       # like the glance tiles
     assert product["changes"] == [{"d": -0.6, "label": "vs Aug 17"}]                       # not asked a year ago
     assert leader["link"] == "/sectors?sector=Mass%20merchants%20and%20warehouse%20clubs&tab=Retailers"
-    assert gap["changes"] == [{"d": 5.3, "label": "vs last week"}]                         # 45.3 pts now, 40.0 last week
+    assert gap["changes"] == [{"d": 5.2, "label": "vs last week"}]   # 290 - 107 of 404 now, 273 - 111 last week: 45.3 - 40.1 pts
     assert gap["link"].startswith("/channels?market=US&w=")
     assert outlook["changes"] == [{"d": 1.8, "label": "vs last week"}]
     assert outlook["note"] == ("net better this week (the weekly report leads with the four-week average): % expecting better minus "
@@ -127,10 +127,10 @@ CN_BOOK = {"questions": [   # the China week of 9 Nov 2026 against 26 Oct (no su
     {"id": "Q4", "section": "Shopping and Spending", "text": "Activities in the past two weeks?", "groups": [{"rows": cn_rows(
         ("Spent time in nature", 31.5, 33.6, ""), ("Watched TV/short videos/livestreams", 39.3, 41.5, ""),
         ("Took part in sports (e.g., marathons, soccer, frisbee)", 10.9, 18.9, "sig_prior,sig_ly"), ("Other (please specify)", 0.2, 0.4, ""))}]},
-    {"id": "Q5", "section": "Shopping and Spending", "text": "Bought in physical stores?", "groups": [{"rows": cn_rows(
+    {"id": "Q5", "section": "Shopping and Spending", "text": "Bought in physical stores?", "groups": [{"base": 550, "rows": cn_rows(
         ("Household essentials", 44.9, 44.5, ""), ("Apparel, footwear and other fashion products", 30.7, 37.1, ""),
         ("Books, music, movies and video games", 4.7, 9.8, "sig_prior"), ("None of the above", 0.7, 1.1, ""))}]},
-    {"id": "Q6", "section": "Shopping and Spending", "text": "Bought online?", "groups": [{"rows": cn_rows(
+    {"id": "Q6", "section": "Shopping and Spending", "text": "Bought online?", "groups": [{"base": 550, "rows": cn_rows(
         ("Personal care products", 39.5, 38.5, ""), ("Household essentials", 20.7, 24.2, ""),
         ("Apparel, footwear and other fashion products", 32.9, 33.3, ""), ("Books, music, movies and video games", 7.6, 12.2, ""),
         ("None of the above", 1.3, 1.5, ""))}]},
@@ -152,7 +152,8 @@ def test_the_china_survey_has_its_own_six_cards_against_the_survey_before_it():
     assert activity["note"] == "39.3% of adults in China, past two weeks" and activity["changes"][0]["label"] == "vs Oct 26"
     assert plans["changes"] == [{"d": 4.4, "label": "vs Oct 26"}]   # from counts of 550: -129 then -105 people; summed rounded %s gave 4.3
     assert change["note"] == "Books, music, movies and video games: from 9.8% on Oct 26 to 4.7% on Nov 9, a significant change"
-    assert gap["changes"] == [{"d": 3.9, "label": "vs Oct 26"}]
+    # from each side's people of 550 (247 - 114 now, 245 - 133 then): +3.8; the two rounded gaps (24.2 - 20.3) gave +3.9
+    assert gap["changes"] == [{"d": 3.8, "label": "vs Oct 26"}]
     assert gap["link"] == "/channels?market=CN&w=724&c=Household%20essentials" and gap["feature"] == "channels"   # on China
     assert outlook["changes"] == [{"d": 6.9, "label": "vs Oct 26"}]               # the week before had no survey
     assert outlook["note"] == "net optimism: % positive minus % negative, next 12 months"

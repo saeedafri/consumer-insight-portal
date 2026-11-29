@@ -115,7 +115,7 @@ curl -H "Authorization: Bearer cip_…" "${portal}/api/v1/waves/532/results?q=q4
       <pre className="guide-code">{`claude mcp add --transport http cip ${portal}/mcp --header "Authorization: Bearer cip_…"`}</pre>
       <p className="small">Claude Desktop or claude.ai: Settings → Connectors → Add custom connector, address {portal}/mcp, header Authorization: Bearer cip_….</p>
       <Table head={["Tool", "What it does", "Needs on your menu"]} rows={TOOLS} code />
-      <p className="muted small">A tool your menus do not include answers with an error the assistant can read. Figures are unweighted percentages of qualified respondents unless a tool says otherwise; cite the survey, wave date and base (n).</p>
+      <p className="muted small">A tool your menus do not include answers with an error the assistant can read. Figures are unweighted percentages of qualified respondents unless a tool says otherwise; cite the survey, wave date and base (n). Census weights are US adult shares, so weighted figures exist for US surveys only; a China wave is always unweighted.</p>
     </Card>
   </div>;
 }

@@ -16,7 +16,7 @@ A plan (the format of scripts/ask_hard.yml):
     base: all                       a share of everyone, not of those asked the question
     test: true                      two figures: the change in points and its two-sided z-test
     weighted: true                  Census-weighted counts (each wave's people.json weights)
-A condition: {q: CODE, is: [answer starts]}, {q: CODE, any: true} (any but "none of these"), {q: CODE, item: ROW,
+A condition: {q: CODE, is: [answer names, or their first words]}, {q: CODE, any: true} (any but "none of these"), {q: CODE, item: ROW,
 is: [...]} (a grid row), {q: D2, between: [18, 34]} (a number), {either: [...]}, {both: [...]}, {not: {...}}.
 """
 from __future__ import annotations
@@ -64,8 +64,15 @@ def size_of(people: dict) -> int:
                                                    *(h for q in people["questions"].values() for h in q["bits"].values())]), default=0)
 
 
-def starts(label: str, wanted: list[str]) -> bool:
-    return any(clean(label).lower().startswith(clean(w).lower()) for w in wanted)
+def picked(labels: list[str], wanted: list[str]) -> set[str]:
+    """The answers a plan names: one spelt exactly, else those that start with the words ("Food or beverages" is "Food or
+    beverages (i.e., groceries)"). "CVS" is CVS only: it also took "CVS Pharmacy inside Target stores", 133 of 301 drugstore
+    shoppers for 115 (E2E check, 29 Nov 2026)."""
+    out: set[str] = set()
+    for w in wanted:
+        key = clean(w).lower()
+        out |= {x for x in labels if clean(x).lower() == key} or {x for x in labels if clean(x).lower().startswith(key)}
+    return out
 
 
 def age_of(label: str) -> float:
@@ -96,19 +103,22 @@ def mask(people: dict, size: int, cond: dict, sid: int | None = None) -> tuple[n
     question = next((q for code in code_in(cond["q"], sid) if (q := question_in(people, code))), None)
     if question is None:   # not asked in this wave
         return np.zeros(size, bool), np.zeros(size, bool)
-    rows = [r for r in question["rows"] if "item" not in cond or starts(r[2], [cond["item"]])]
+    items = picked([r[2] for r in question["rows"]], [cond["item"]]) if "item" in cond else None
+    rows = [r for r in question["rows"] if items is None or r[2] in items]
     bits = lambda r: bit_mask(question["bits"].get(f"{r[0]},{r[1]}"), size)   # noqa: E731
     multi = all(r[1] == 0 for r in rows)
     if multi:   # a select-all: an item's bit is a respondent who chose it; "0,0" is everyone asked
         asked = bit_mask(question["bits"]["0,0"], size) if "0,0" in question["bits"] else np.logical_or.reduce([bits(r) for r in rows])
-        chosen = [r for r in rows if (not NONE_LIKE.match(clean(r[2])) if cond.get("any") else starts(r[2], cond.get("is", [])))]
+        named = picked([r[2] for r in rows], cond.get("is", []))
+        chosen = [r for r in rows if (not NONE_LIKE.match(clean(r[2])) if cond.get("any") else r[2] in named)]
     else:
         asked = np.logical_or.reduce([bits(r) for r in rows]) if rows else np.zeros(size, bool)
         if "between" in cond:
             low, high = cond["between"]
             chosen = [r for r in rows if low <= age_of(clean(r[4])) <= high]
         else:
-            chosen = rows if cond.get("any") else [r for r in rows if starts(r[4], cond.get("is", []))]
+            named = picked([r[4] for r in rows], cond.get("is", []))
+            chosen = rows if cond.get("any") else [r for r in rows if r[4] in named]
     true = np.logical_or.reduce([bits(r) for r in chosen]) if chosen else np.zeros(size, bool)
     return true & asked, asked
 

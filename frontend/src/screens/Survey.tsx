@@ -45,7 +45,7 @@ export default function Survey() {
     const now = p[key] ?? [];
     return { ...p, [key]: multi ? (now.includes(label) ? now.filter(x => x !== label) : [...now, label]) : [label] };
   });
-  const sections = [...new Map(book.questions.map((x, i) => [x.section, i])).entries()];
+  const sections = [...book.questions.reduce((m, x, i) => m.has(x.section) ? m : m.set(x.section, i), new Map<string, number>()).entries()];   // each section's first question
   return <>
     <div className="page-head"><div>
       <h1>What respondents were asked</h1>

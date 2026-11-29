@@ -192,10 +192,16 @@ const survey = (w: Wave) => (w.study_type !== "tracker" ? `Coresight Research ·
 const weighting = (w: Wave) => (w.weighting && !/^(none|unweighted)$/i.test(w.weighting) ? `weighted (${w.weighting})` : "unweighted");
 const partial = (w: Wave) => (w.in_field ? " · still in field: partial results" : "");
 
-/** How this wave compares: a weekly tracker's previous wave is last week; other studies have a previous wave. */
-export const compared = (w: Wave) => w.study_type === "tracker"
-  ? { prior: "last week", Prior: "Last week", ly: "the same week last year" }
-  : { prior: "the previous wave", Prior: "Previous wave", ly: "last year" };
+/** How this wave compares: a weekly tracker's previous wave is last week, or the survey of its date when that was more
+ *  than a week earlier (China 9 Nov 2026 against 26 Oct: no survey on 2 Nov; 29 Nov 2026); other studies have a previous
+ *  wave. `waves`: the survey list (useWaves), to find the previous wave's date. */
+export const compared = (w: Wave, waves: Wave[] = []) => {
+  if (w.study_type !== "tracker") return { prior: "the previous wave", Prior: "Previous wave", ly: "last year" };
+  const before = waves.find(x => x.survey_id === w.prior_survey_id);
+  const days = before ? (Date.parse(w.wave_date) - Date.parse(before.wave_date)) / 86_400_000 : 7;
+  return days <= 8 ? { prior: "last week", Prior: "Last week", ly: "the same week last year" }
+    : { prior: `the survey of ${fmtDate(before!.wave_date)}`, Prior: `Survey of ${fmtDate(before!.wave_date)}`, ly: "the same week last year" };
+};
 
 export function SourceLine({ wave, base, asked, extra, from }: { wave: string; base: string; asked?: string | null; extra?: string; from: Wave }) {
   const origin = provenance(from);

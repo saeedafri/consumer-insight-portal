@@ -204,7 +204,12 @@ def gap_card(survey: dict, wave: dict, book: dict) -> dict | None:
     row, twin = max(pairs, key=lambda p: abs(p[0]["Total"] - p[1]["Total"]))
     asked_before = row.get("prior") is not None and twin.get("prior") is not None and "wording_changed_prior" not in row["flags"] + twin["flags"]
     gap = row["Total"] - twin["Total"]
-    changes = [{"d": round(gap - (row["prior"] - twin["prior"]), 1), "label": wave["vs"]}] if asked_before else []
+    # the change from each side's people, not from two rounded gaps (China 9 Nov 2026: +3.8, not +3.9; E2E check 29 Nov)
+    exact = lambda field, store_base, web_base: 100 * (round(row[field] * store_base / 100) / store_base   # noqa: E731
+                                                     - round(twin[field] * web_base / 100) / web_base)
+    then = exact("prior", row["prior_base"], twin["prior_base"]) if asked_before else None
+    changes = [{"d": round(exact("Total", store["groups"][0]["base"], online["groups"][0]["base"]) - then, 1),
+                "label": wave["vs"]}] if asked_before else []
     link, feature = ((f"/channels?market={survey['market']}&w={wave['survey_id']}&c={quote(row['label'])}", "channels") if survey.get("channels")
                      else (f"/w/{wave['survey_id']}/questions/{store['id']}", "explorer"))
     return dict(badge="In store vs online", title="Widest gap: in store vs online", value=row["label"],

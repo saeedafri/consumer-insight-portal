@@ -1,6 +1,6 @@
 // Audiences: a group of respondents from any cuts and answers combined (e.g. Gen Z women who used GenAI to shop), shown
 // against everyone else on any question with an index (120 = 20 % more likely), and what sets it apart across the wave.
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router";
 import { CUT_NAMES, myName, queries, send, useAudiences, useBook, useQuestion } from "../api";
 import type { AudienceDef, AudienceProfile, AudienceResult, Book, Question } from "../api";
@@ -37,8 +37,12 @@ export default function Audience() {
   const file = useQuestion(book?.wave, question?.id ?? "");
   const saved = useAudiences();
   const def = useMemo(() => readAudience(params.get("aud"), book), [params, book]);
+  // the audience as last set, not as last drawn: two ticks before a redraw kept only the second (E2E check, 29 Nov 2026)
+  const latest = useRef(def);
+  latest.current = def;
   const setDef = (next: AudienceDef | ((d: AudienceDef) => AudienceDef)) => {
-    const d = typeof next === "function" ? next(def) : next, p = new URLSearchParams(params);
+    const d = typeof next === "function" ? next(latest.current) : next, p = new URLSearchParams(params);
+    latest.current = d;
     !Object.keys(d.cuts).length && !d.answers.length ? p.delete("aud") : p.set("aud", writeAudience(d));
     setParams(p, { replace: true });
   };
@@ -129,7 +133,7 @@ export default function Audience() {
         </div>
         {note && <p className="muted" style={{ margin: "8px 0 0" }}>{note}</p>}
       </Card>
-      {result && <Card title={`${question.number}: ${question.text}`} sub={`The audience against everyone else who answered. ▲▼ = different in a single 95 % comparison (not corrected for the many answers shown). Groups under ${HIDDEN_BASE} show no figure.${result.skipped.length ? ` Not applied in this wave (not asked, or the code means another question here): ${result.skipped.join(", ")}.` : ""}`}>
+      {result && <Card title={`${question.number}: ${question.text}`} sub={`The audience against everyone else who answered. ▲▼ = different in a single 95 % comparison (not corrected for the many answers shown). Only a group with nobody in it shows no figure.${result.skipped.length ? ` Not applied in this wave (not asked, or the code means another question here): ${result.skipped.join(", ")}.` : ""}`}>
         <div className="table-wrap"><table className="data">
           <thead><tr><th>Answer</th><th className="num">Audience</th><th className="num">Everyone else</th><th className="num">Difference</th><th className="num" title="100 × the audience's share ÷ everyone's: 120 = 20 % more likely than all respondents">Index</th></tr></thead>
           <tbody>{result.rows.map(([label, , base, share, rest, restBase, sig, index]) => <tr key={label}>

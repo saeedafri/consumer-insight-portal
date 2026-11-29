@@ -41,9 +41,14 @@ export default function Report() {
   const { data, isLoading, error } = useReport(id);
   if (isLoading) return <SkeletonScreen kind="page" />;
   if ((error as { status?: number } | null)?.status === 404)
-    return <Empty>This wave has no weekly report. Reports are built for every weekly tracker survey since July 2025, when the tracker's questions took their current form.</Empty>;
+    return <Empty>This wave has no weekly report. Weekly reports are built for the weekly tracker surveys only.</Empty>;
   if (error || !data) return <Failure error={error} />;
   const parts = [...new Set(data.tables.map(t => t.part))];   // the report's parts, in the order the settings give
+  // a four-week average needs a survey in each of the four weeks: China had none on 2 Nov 2026, so 9 Nov's tables were
+  // empty with no word why (E2E check, 29 Nov 2026). The missing week is the one after the date before it.
+  const dates = data.tables[0]?.dates ?? [];
+  const missing = dates.flatMap((d, k) => d == null && dates[k - 1] ? [fmtDate(new Date(Date.parse(dates[k - 1]!) + 7 * 86_400_000).toISOString().slice(0, 10))] : []);
+  const empty = data.tables.length > 0 && data.tables.every(t => !t.rows.length);
   return <div className="stack">
     <div className="page-head"><div>
       <h1>{data.title} · week of {fmtDate(data.wave_date)}</h1>
@@ -51,6 +56,7 @@ export default function Report() {
         Figures are % of respondents, as four-week rolling averages unless marked weekly. Changes are in percentage points (PPTs);
         coloured only when statistically significant.</p>
     </div></div>
+    {empty && <Empty>No tables this week: a four-week average needs a survey in each of the four weeks{missing.length ? `, and there was none in the week of ${missing.join(" or ")}` : ""}. The tables return once four weeks in a row have been surveyed; each week's own figures are under Questions.</Empty>}
     <ThreePoints report={data} />
     <Sentiment report={data} />
     {parts.map(part => <section key={part} className="stack">
@@ -161,7 +167,7 @@ function WeekTable({ title, table, report }: { title: string; table: ReportTable
     ["Answer", ...table.dates.map(d => d ?? ""), "1-wk chg", short, "1-wk significant", `${short} significant`],
     rows.map(r => [r.label, ...r.values, r.week, r.long, r.weekSig ? "yes" : "", r.longSig ? "yes" : ""]),
     [title, `% of respondents, ${kind}. Changes in percentage points.`, `Source: Coresight Research ${report.title}`]);
-  return <Card title={title} sub={`% of respondents, ${kind}. Coloured changes are statistically significant; biggest first. The chart shows the six biggest; click a name in its legend to add or remove a line.`}
+  return <Card title={title} sub={`% of respondents, ${kind}. ${weekly ? "Single weeks are not tested, so no change is coloured" : "Coloured changes are statistically significant"}; biggest first. The chart shows the six biggest; click a name in its legend to add or remove a line.`}
                aside={<>{table.rows[0]?.weekly && <div className="seg" role="group" aria-label="Averaging">
                  <button aria-pressed={!weekly} onClick={() => setWeekly(false)}>Four-week average</button>
                  <button aria-pressed={weekly} onClick={() => setWeekly(true)}>Weekly</button></div>}
