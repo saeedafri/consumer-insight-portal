@@ -35,6 +35,8 @@ import json
 import logging
 import os
 import re
+import sys
+import tempfile
 import threading
 import time
 import urllib.error
@@ -44,7 +46,12 @@ from pathlib import Path
 import numpy as np
 
 log = logging.getLogger("cip.ask")
-LOGS = Path(__file__).resolve().parents[1] / "logs"
+# Under pytest, never the repository's logs/ and never a real AI call: a run started without tests/conftest.py wrote test
+# data into the real logs/ask-learned.json and made two live OpenAI calls (30 Nov 2026). Every Ask file derives from LOGS
+# (api/ask_index.py LEARNED, SEMANTIC_ADDED; api/assistant.py ask-verified.json; api/ask_log.py ask-users/), so they follow.
+TESTING = "pytest" in sys.modules
+LOGS = Path(tempfile.mkdtemp(prefix="cip-ask-logs-")) if TESTING else Path(__file__).resolve().parents[1] / "logs"
+REAL_URLOPEN = urllib.request.urlopen   # call() refuses it under pytest; a test allows a call by faking urlopen
 SPEND = LOGS / "ask-spend.json"
 READINGS = LOGS / "ask-readings.json"   # every reading the model gave, by question and candidates: never paid for twice
 EMBED_DIR = Path(os.environ.get("CIP_ASK_EMBED_DIR", Path(__file__).resolve().parents[1] / "models" / "bge-small-en-v1.5"))
@@ -199,6 +206,8 @@ def ready() -> bool:
 
 def call(path: str, body: dict, seconds: float = CALL_SECONDS) -> dict:
     """One OpenAI request (plan here, etl/ask_semantic.py send); a refusal of the key pauses every caller (ready)."""
+    if TESTING and urllib.request.urlopen is REAL_URLOPEN:   # a test's request must never reach a real, paid AI (see LOGS)
+        raise RuntimeError("Ask model: no real AI call under pytest; fake urllib.request.urlopen or ask_model.call")
     if nvidia() and path == "chat/completions":   # its models think first: off, or a 160-token reply is cut before the answer
         body = {**body, "chat_template_kwargs": {"enable_thinking": False}}
     if gemini() and path == "chat/completions":   # Flash's thinking spent the 160 tokens and replied "Her" (23 Nov 2026);

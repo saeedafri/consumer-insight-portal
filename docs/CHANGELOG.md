@@ -34,6 +34,34 @@ When a figure's base is a follow-up put to only some of the people surveyed, a n
 
 Questions such as “more optimistic than last month?” or “Top 3 nonfood retailers” no longer send the AI a request to plan a combined question: they are about one survey question, which Ask answered anyway. The same answers come back sooner, at no AI cost. A question that leaves the page while waiting no longer keeps its place in Ask's queue.
 
+### Ask CIP answers questions about the portal
+
+Ask “what is the Sector databank?”, “how do I upload a survey?” or “what's new?” and Ask CIP explains the page and links to it, at once and with no AI. Pages you don't have are described but not opened, and admin pages say they are available to admins.
+
+### Ask CIP answers expected vs actual for retail events
+
+“Expected vs actual Halloween” or “did people spend what they expected on Prime Day?” shows what people planned against what they did, for all 11 events on the Expected vs actual screen, with the same figures.
+
+### Ask CIP explains trackers and reads the databanks
+
+“Tell me about the tariffs tracker”, “holiday outlook” or “geopolitics” gives the tracker's summary, and “clothing in the sector databank” or “Walmart in the retailer databank” gives the latest databank figures.
+
+### Suggested for you on Ask CIP
+
+When you open Ask CIP, a few questions picked from your own recent questions appear above the examples: the newest results for what you ask about most, and related survey questions you haven't asked yet. They come only from your own questions and the surveys you can see, with no AI and no cost.
+
+### Ask CIP keeps a log of your questions
+
+Every Ask CIP question and its answer, from the page or the MCP connector, is now logged per person, including when you picked a different survey question for an answer. This helps us see where Ask picks the wrong question and fix it.
+
+### Ask CIP combines survey questions for China and annual studies
+
+Ask CIP now works out questions that combine survey questions for China's weekly survey and for annual and one-off studies, not only the US weekly survey. Comparing one question across two periods (September vs October, 2025 vs 2026, the first and latest wave) is answered straight from that question, with no AI plan.
+
+### Ask CIP reads more combined questions right
+
+A day named in “Among Prime members (12 Oct), …” is now the whole question's, not dropped for the latest survey. A ranking or breakdown within a group (“among people who cut spending, the top 5 categories”) is worked out from the group's own answers, and an answer that itself says “not” (“Not yet started”) is no longer refused.
+
 ## 29 November 2026
 
 ### Ask CIP shows one answer after checking the survey match

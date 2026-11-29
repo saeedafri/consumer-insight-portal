@@ -210,11 +210,39 @@ FOLLOW_LEAD = re.compile(r"^(?:(?:and|also|now|ok(?:ay)?|so|then|but)\b,?\s*)?(?
 FOLLOW_FILLER = {"same", "only", "just", "also", "then", "now", "ok", "okay", "so", "but", "among", "instead", "please", "there"}
 
 
+# a follow-up pointing back at the last answer's subject: "that particular sector", "spending on this" (an analyst's own
+# chat, 30 Nov 2026); a time is never one ("this year", "that week")
+REFERENCE = re.compile(r"\b(?:this|that|these|those)\s+(?:particular\s+|same\s+)?([a-z]+)\b")
+POINTER = re.compile(r"\b(?:on|about|for|in|of|with)\s+(this|that|it|them|these|those)\b(?!\s+[a-z])")
+TOPIC_NOUN = re.compile(r"\b([a-z]+) (sector|industry|market|tracker|brand|category|retailer)s?\b")
+NOUN_ORDER = ["sector", "industry", "market", "tracker", "brand", "category", "retailer"]   # "on this": the sector, not its top category
+NOT_SUBJECT = {"the", "a", "an", "this", "that", "these", "those", "top", "leading", "main", "best", "biggest", "each", "every",
+               "which", "what", "particular", "same", "other"}
+TIME_NOUNS = {"year", "years", "week", "weeks", "month", "months", "season", "holiday", "holidays", "survey", "wave", "quarter", "time", "period"}
+
+
+def carry_subject(question: str, previous: str) -> str | None:
+    """The follow-up with its pointer replaced by the last question's subject ("that particular sector" after "the
+    clothing sector" is the clothing sector; "spending on this" is spending on clothing), or None. follow_on.
+    By the noun named, not by how rare a word is: "leading" is rarer in the surveys than "clothing"."""
+    said = question.lower()
+    topics = [m for m in TOPIC_NOUN.finditer(previous.lower()) if m[1] not in NOT_SUBJECT]
+    noun = next((m for m in REFERENCE.finditer(said) if m[1] not in TIME_NOUNS), None)
+    if noun and (topic := next((m for m in reversed(topics) if m[2] == noun[1].rstrip("s")), None)):
+        return question[:noun.start()] + f"the {topic[0]}" + question[noun.end():]
+    if (pointer := POINTER.search(said)) and topics:
+        topic = min(topics, key=lambda m: NOUN_ORDER.index(m[2]))   # its subject word alone: "spending on clothing"
+        return question[:pointer.start(1)] + topic[1] + question[pointer.end(1):]
+    return None
+
+
 def follow_on(question: str, previous: str, key: str | None, index: Index) -> tuple[str, str | None]:
     """A typed follow-up ("What about Gen Z?", "and by income?", "how about in 2025?", "what about Target?") read with the
     question before it, as a chat reads it: the earlier question with the new group, period or answer in place of its own,
     answered from the same survey question (key). A question with a subject of its own comes back as asked, no key.
     Called by ask() for the Ask page, which sends the question its latest answer was for (21 Nov 2026)."""
+    if carried := carry_subject(question, previous):   # its own question about the same subject: any survey question
+        return carried, None
     rest = FOLLOW_LEAD.sub("", question.strip().lower(), count=1).strip(" ?.!")
     new = ask_reader.read(rest)
     labels = index.docs[key].get("labels", []) if key in index.docs else []
@@ -1000,17 +1028,26 @@ ASKS_VERDICT = {"good", "well", "bad", "badly", "perform", "performs", "performi
                 "state", "overview", "summary", "summarize", "summarise", "outlook", "overall"}
 
 
-def topic_of(text: str) -> tuple[str, str] | None:
+EXPLAIN_WORDS = {"tracker", "dashboard", "explain", "describe", "show"}   # "tell me about the tariffs tracker"
+
+
+def topic_of(text: str, known=None) -> tuple[str, str] | None:
     """The dashboard topic a question is only about (config/dashboards.yml ask words) and the words naming it, when the
     rest of the question asks how it is doing: "How good is GLP1 performing?", "How are tariffs affecting people?" is
-    not (its own subject: "affecting"). None otherwise. The longest naming words win ("holiday outlook" over "holiday")."""
+    not (its own subject: "affecting"). None otherwise. The longest naming words win ("holiday outlook" over "holiday").
+    Also an explainer, answered with the same summary: "tell me about the tariffs tracker", "social commerce tracker", or
+    the name alone when it is two words or more ("holiday outlook", "gas prices") or a word no survey uses (known:
+    Index.known; "geopolitics"). "tariffs" alone stays a search: the surveys ask about it in many ways."""
     for code, words in sorted(((c, w) for c, b in DASHBOARDS.items() for w in b["ask"]), key=lambda cw: -len(cw[1])):
         if re.search(rf"(?<![a-z0-9]){re.escape(words)}(?![a-z0-9])", text):
             rest = text
             for name in sorted(DASHBOARDS[code]["ask"], key=len, reverse=True):   # "tariffs and inflation": one topic
                 rest = re.sub(rf"(?<![a-z0-9]){re.escape(name)}(?![a-z0-9])", " ", rest)
             said = set(re.findall(r"[a-z0-9]+", rest))
-            if not said - VERDICT_WORDS and said & ASKS_VERDICT:   # "tariffs" alone is a search, not "how is it doing?"
+            if said - VERDICT_WORDS - EXPLAIN_WORDS:
+                continue
+            if said & (ASKS_VERDICT | EXPLAIN_WORDS) or {"tell", "about"} <= said or "what" in said or \
+                    (not said and (" " in words or (known is not None and known(words) is None))):
                 return code, words
     return None
 
@@ -1030,13 +1067,21 @@ def topic_verdict(code: str, plan: dict, index: Index, visible: set[int]) -> dic
     if not payloads:
         return None
     latest = max(payloads.values(), key=lambda d: d["wave"]["week_of"] or "")
-    figure = lambda payload, tile: ((payload.get("tiles") or {}).get(tile) or {})   # noqa: E731  a wave may hold an empty tile
-    tiles = [(t, figure(latest, t["code"])) for t in board.get("tiles", []) if figure(latest, t["code"]).get("pct") is not None]
+
+    def figure(payload: dict, tile: dict) -> dict:   # a wave may hold an empty tile
+        if "item" in tile:   # a dashboard of lists only (mass_warehouse): its first list's #1 answer, followed across waves
+            return next((i for i in (payload.get("lists") or {}).get(tile["list"], []) if i.get("label") == tile["item"]), {})
+        return (payload.get("tiles") or {}).get(tile["code"]) or {}
+    specs = board.get("tiles") or [{"code": s["code"], "list": s["code"], "item": top["label"], "qcode": s["qcode"],
+                                    "label": f"{s['tile']}: {top['label']}", "say": f"{s['of']} chose {top['label']}"}
+                                   for s in board.get("lists", [])[:1] if s.get("tile")
+                                   for top in (latest.get("lists") or {}).get(s["code"], [])[:1]]
+    tiles = [(t, figure(latest, t)) for t in specs if figure(latest, t).get("pct") is not None]
     if not tiles:
         return None
     head_tile, head = tiles[0]
-    series = sorted(((d["wave"]["week_of"], figure(d, head_tile["code"])) for d in payloads.values()
-                     if figure(d, head_tile["code"]).get("pct") is not None), key=lambda x: x[0])
+    series = sorted(((d["wave"]["week_of"], figure(d, head_tile)) for d in payloads.values()
+                     if figure(d, head_tile).get("pct") is not None), key=lambda x: x[0])
     (first_day, first), (last_day, last) = series[0], series[-1]
     change = round(last["pct"] - first["pct"], 1)
     sure = len(series) > 1 and ask_figures.significant(last["pct"], last["base"], first["pct"], first["base"])
@@ -1495,7 +1540,7 @@ def answer(question: str, index: Index, visible: set[int], quick: bool = False, 
     # a question joining survey questions, groups, weeks or a test: its plan, run on each week's respondents
     # (api/ask_plan.py, api/ask_engine.py); its parts are answered here as before (combined=False), and a question the
     # plan cannot place goes on below. Held-out questions right 20 of 29 this way, 14 before (22 Nov 2026)
-    if combined and key is None and (planned := ask_plan.answer(question, index, visible, weighted, quick)):
+    if combined and key is None and (planned := ask_plan.answer(question, index, visible, weighted, quick, market)):
         return planned
     condition = among_condition(question, index, visible) if key is None else None
     # "how has spending on apparel changed" among GLP-1 users is GP9 with its group as context, not the general apparel
@@ -1563,7 +1608,7 @@ def answer(question: str, index: Index, visible: set[int], quick: bool = False, 
             return reported
     if re.search(r"\b(?:causal effect|causal impact|did .{1,80} cause|what caused|how much did .{1,80} cause)\b", plan["question"]):
         return no_figure("These survey results cannot establish what caused the change. Try asking what respondents reported or how their answers changed over time.", plan)
-    if key is None and not plan["cuts"] and not plan["when"] and (topic := topic_of(text)) and \
+    if key is None and not plan["cuts"] and not plan["when"] and (topic := topic_of(text, index.known)) and \
             (verdict := topic_verdict(topic[0], plan, index, visible)):
         return verdict
     if key is None and OVERVIEW.search(text) and (summed := overview(question, plan, index, visible, quick)):
@@ -2135,7 +2180,7 @@ def ask(question: str, index: Index, visible: set[int], scope: str, quick: bool 
     asked_as = None
     if previous and key is None:
         merged, follow_key = follow_on(question, " ".join(previous.split())[:500], previous_key, index)
-        if follow_key:
+        if follow_key or merged != question:
             question, key, asked_as = merged, follow_key, merged
     kept = (id(index), scope, quick, key, weighted, question.lower(), market)
     with ANSWERS_LOCK:

@@ -26,6 +26,7 @@ CN:
   # question either survey asks is asked back: "US results or China results?". Answer lists differ between the two;
   # personal finances (US CS1, China Q8) to be confirmed with the research team before it joins (01-template-spec.md T13)
   ask_twins: {Q4: q1, Q5: q2, Q6: q3, Q9: CS2}
+  demographics: {D1: S1, D2: S2}   # the plan engine's gender and age (api/ask_engine.py question_in): China asks them as S1, S2
   language: zh        # what respondents read; the portal stores and shows the codebook's English
   currency: CNY
   active: true

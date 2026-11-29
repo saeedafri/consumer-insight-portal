@@ -5,12 +5,15 @@
 # split by combinations a model has or has not seen. `source`: new (written 22 Nov 2026), chatgpt40 (ChatGPT's answer
 # key of 22 Nov 2026, its figures re-worked here: its online groceries were health products), bench20 (the
 # 20-question benchmark). A case with `refuse` must be declined with that reason, not answered.
+# H001-H006, H011, H012, H016-H022, H024, H040, H042, H047, H049, H053, H056, H059, H063, H064, H070, H072,
+# H076, H078, H080 and H119 name their weeks since 30 Nov 2026: they said "latest" or "the last four waves", written
+# when 16 Nov was the newest survey, so their keys aged with each publish (the published data reaches 23 Nov).
 - id: H001
   source: chatgpt40
   parts:
   - per-wave
   - net
-  question: What share had started holiday shopping in each of the four survey weeks?
+  question: What share had started holiday shopping in each survey from 26 Oct to 16 Nov?
   plan:
     waves:
     - 2026-10-26
@@ -47,7 +50,7 @@
   source: chatgpt40
   parts:
   - per-wave
-  question: What share made a holiday purchase in the last seven days in each of the last four waves?
+  question: What share made a holiday purchase in the last seven days in each survey from 26 Oct to 16 Nov?
   plan:
     waves:
     - 2026-10-26
@@ -83,7 +86,7 @@
   source: chatgpt40
   parts:
   - counts
-  question: What is the latest breakdown of holiday-shopping status?
+  question: What is the breakdown of holiday-shopping status in the 16 Nov survey?
   plan:
     waves:
     - 2026-11-16
@@ -116,7 +119,7 @@
   parts:
   - among
   - top
-  question: Which retailers were most used by holiday purchasers in the latest wave?
+  question: Which retailers were most used by holiday purchasers in the 16 Nov survey?
   plan:
     waves:
     - 2026-11-16
@@ -158,7 +161,7 @@
   source: chatgpt40
   parts:
   - per-wave
-  question: How did the share cutting spending elsewhere because of higher gasoline prices change over the last four weeks?
+  question: How did the share cutting spending elsewhere because of higher gasoline prices change over each survey from 26 Oct to 16 Nov?
   plan:
     waves:
     - 2026-10-26
@@ -195,7 +198,7 @@
   parts:
   - per-wave
   - net
-  question: How did the share expecting their household finances to get better compare across the four waves?
+  question: How did the share expecting their household finances to get better compare across each survey from 26 Oct to 16 Nov?
   plan:
     waves:
     - 2026-10-26
@@ -342,7 +345,7 @@
   parts:
   - among
   - per-wave
-  question: How do Walmart and Amazon compare among holiday purchasers across the last four waves? Walmart first.
+  question: How do Walmart and Amazon compare among holiday purchasers across each survey from 26 Oct to 16 Nov? Walmart first.
   plan:
     waves:
     - 2026-10-26
@@ -383,7 +386,7 @@
   parts:
   - among
   - per-wave
-  question: And Amazon's share among holiday purchasers in each of the last four waves?
+  question: And Amazon's share among holiday purchasers in each survey from 26 Oct to 16 Nov?
   plan:
     waves:
     - 2026-10-26
@@ -541,7 +544,7 @@
   parts:
   - either
   - per-wave
-  question: How many unique respondents bought clothing, footwear or fashion accessories in store or online, each of the last four weeks?
+  question: How many unique respondents bought clothing, footwear or fashion accessories in store or online, each survey from 26 Oct to 16 Nov?
   plan:
     waves:
     - 2026-10-26
@@ -582,7 +585,7 @@
   parts:
   - per-wave
   - two-part
-  question: In-store grocery purchasing in each of the last four weeks?
+  question: In-store grocery purchasing in each survey from 26 Oct to 16 Nov?
   plan:
     waves:
     - 2026-10-26
@@ -619,7 +622,7 @@
   parts:
   - per-wave
   - two-part
-  question: Online grocery purchasing in each of the last four weeks?
+  question: Online grocery purchasing in each survey from 26 Oct to 16 Nov?
   plan:
     waves:
     - 2026-10-26
@@ -656,7 +659,7 @@
   parts:
   - per-wave
   - any
-  question: How does recent AI-tool use compare across the last four waves?
+  question: How does recent AI-tool use compare across each survey from 26 Oct to 16 Nov?
   plan:
     waves:
     - 2026-10-26
@@ -692,7 +695,7 @@
   parts:
   - among
   - per-wave
-  question: Among recent AI users, what share have used GenAI to shop in each of the last four waves?
+  question: Among recent AI users, what share have used GenAI to shop in each survey from 26 Oct to 16 Nov?
   plan:
     waves:
     - 2026-10-26
@@ -732,8 +735,7 @@
   parts:
   - chain
   - per-wave
-  question: Among GenAI shoppers, what share bought inside an AI platform, and how satisfied were those buyers with the purchase, each of the
-    last four weeks?
+  question: Among GenAI shoppers, what share bought inside an AI platform, and how satisfied were those buyers with the purchase, each survey from 26 Oct to 16 Nov?
   plan:
     waves:
     - 2026-10-26
@@ -821,7 +823,7 @@
   parts:
   - among
   - pooled
-  question: Pooling the last four waves, what share of GenAI shoppers bought inside an AI platform?
+  question: Pooling every survey from 26 Oct to 16 Nov, what share of GenAI shoppers bought inside an AI platform?
   plan:
     waves:
     - 2026-10-26
@@ -887,8 +889,7 @@
   - cut
   - custom-groups
   - per-wave
-  question: How does holiday purchasing in the last seven days differ between people who did and did not cut spending because of gas prices, each
-    of the last four weeks?
+  question: How does holiday purchasing in the last seven days differ between people who did and did not cut spending because of gas prices, each survey from 26 Oct to 16 Nov?
   plan:
     waves:
     - 2026-10-26
@@ -1430,7 +1431,7 @@
   source: new
   parts:
   - lookup
-  question: What share of shoppers bought footwear in the past three months, in the latest survey?
+  question: What share of shoppers bought footwear in the past three months, in the 16 Nov survey?
   plan:
     waves:
     - 2026-11-16
@@ -1492,7 +1493,7 @@
   parts:
   - cut
   - demographic
-  question: Footwear purchasing in the past three months, men vs women, latest wave
+  question: Footwear purchasing in the past three months, men vs women, in the 16 Nov survey
   plan:
     waves:
     - 2026-11-16
@@ -1636,7 +1637,7 @@
   source: new
   parts:
   - per-wave
-  question: GLP-1 use in every week of the last 10 that asked it
+  question: GLP-1 use in every week from 14 Sep to 16 Nov that asked it
   plan:
     waves:
     - 2026-09-21
@@ -1691,7 +1692,7 @@
   parts:
   - among
   - top
-  question: Why are people taking GLP-1 drugs? Latest survey.
+  question: Why are people taking GLP-1 drugs? 16 Nov survey.
   plan:
     waves:
     - 2026-11-16
@@ -1811,7 +1812,7 @@
   source: new
   parts:
   - either
-  question: What share used ChatGPT or Gemini in the last two weeks (either one), latest survey?
+  question: What share used ChatGPT or Gemini in the last two weeks (either one), in the 16 Nov survey?
   plan:
     waves:
     - 2026-11-16
@@ -1881,7 +1882,7 @@
   parts:
   - per-wave
   - pooled
-  question: Over the last 4 surveys pooled, what share used Claude in the last two weeks?
+  question: Over every survey from 26 Oct to 16 Nov pooled, what share used Claude in the last two weeks?
   plan:
     waves:
     - 2026-10-26
@@ -2005,7 +2006,7 @@
   parts:
   - lookup
   - net
-  question: What share think the economy will get worse over the next 12 months, latest survey?
+  question: What share think the economy will get worse over the next 12 months, in the 16 Nov survey?
   plan:
     waves:
     - 2026-11-16
@@ -2162,7 +2163,7 @@
   parts:
   - both
   - net
-  question: What share are pessimistic about both the economy and their own finances, latest survey?
+  question: What share are pessimistic about both the economy and their own finances, in the 16 Nov survey?
   plan:
     waves:
     - 2026-11-16
@@ -2189,7 +2190,7 @@
   - cut
   - income-dollars
   - net
-  question: Over the last four weeks pooled, how does expecting personal finances to improve differ for incomes under $50k vs $100k and up?
+  question: Over every survey from 26 Oct to 16 Nov pooled, how does expecting personal finances to improve differ for incomes under $50k vs $100k and up?
   plan:
     waves:
     - 2026-10-26
@@ -2391,7 +2392,7 @@
   source: new
   parts:
   - lookup
-  question: How many people bought from Walmart for non-food in the last two weeks, latest wave?
+  question: How many people bought from Walmart for non-food in the last two weeks, in the 16 Nov survey?
   plan:
     waves:
     - 2026-11-16
@@ -2432,7 +2433,7 @@
   parts:
   - either
   - per-wave
-  question: 'Walmart or Target for food, either one: share each of the last four weeks'
+  question: 'Walmart or Target for food, either one: share each survey from 26 Oct to 16 Nov'
   plan:
     waves:
     - 2026-10-26
@@ -2558,7 +2559,7 @@
   - pooled
   - cut
   - demographic
-  question: 'Across the last four surveys combined, Amazon non-food shoppers: men vs women'
+  question: 'Across every survey from 26 Oct to 16 Nov combined, Amazon non-food shoppers: men vs women'
   plan:
     waves:
     - 2026-10-26
@@ -2641,7 +2642,7 @@
   parts:
   - both
   - per-wave
-  question: Share buying groceries both in store and online, each of the last 4 weeks
+  question: Share buying groceries both in store and online, each survey from 26 Oct to 16 Nov
   plan:
     waves:
     - 2026-10-26
@@ -2706,7 +2707,7 @@
   source: new
   parts:
   - top
-  question: Top 3 activities people did in the past two weeks, latest survey
+  question: Top 3 activities people did in the past two weeks, in the 16 Nov survey
   plan:
     waves:
     - 2026-11-16
@@ -3844,7 +3845,7 @@
   parts:
   - among
   - per-wave
-  question: Among holiday purchasers, Temu's share each of the last four weeks
+  question: Among holiday purchasers, Temu's share each survey from 26 Oct to 16 Nov
   plan:
     waves:
     - 2026-10-26

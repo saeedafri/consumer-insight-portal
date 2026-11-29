@@ -1,0 +1,191 @@
+# Ask CIP's guide to the portal itself (api/ask_portal.py answer, called first by api/main.py ask_answer): "what is the
+# sector databank", "how do I upload a survey", "where is methodology". One entry per left-menu item or topic. Change
+# the words or answers here: no code changes needed.
+#
+#   words    phrases that name it (lower case); the longest phrase found in a question wins. A question is read as a
+#            portal question only when it is framed as one ("what is…", "where…", "how do I…") or is the phrase alone
+#   feature  the config/access.yml feature that opens it; none: everyone. Without it, a person gets the answer (a plain
+#            description, never data) and "not on your plan", or for an admin-only page (chosen_only) "available to admins"
+#   link     the page's address in the portal (frontend/src/main.tsx routes); none for a topic with no page of its own
+#   answer   what it is, in one or two plain sentences; how-to steps only where they hold no data
+# A question no words matched is compared by meaning with each topic (its answer's first sentence and its words), the
+# methodology parts, the events, the trackers and the sectors (api/ask_portal.py catalog, nearest).
+#
+# methodology, whats_new, api_guide, crosstab, expectations, sector_databank and retailer_databank also add a live line
+# in code (api/ask_portal.py live_line): read from config/methodology.yml, docs/CHANGELOG.md, docs/API.md,
+# config/crosstab_banners.yml and the published files.
+
+topics:
+  us_tracker:
+    words: [us weekly tracker, weekly us tracker, us tracker, us weekly survey, shopping & spending survey, shopping and spending survey]
+    feature: us_tracker
+    link: /library
+    answer: The US weekly tracker is Coresight's weekly US Consumer Survey (about 400 US adults each week). The left menu's US weekly tracker opens its newest wave; every earlier wave is in the Survey library.
+  china_tracker:
+    words: [china weekly tracker, china tracker, china weekly survey, china consumer survey]
+    feature: china_tracker
+    link: /library
+    answer: The China weekly tracker is the weekly China Consumer Survey. The left menu's China weekly tracker opens its newest wave; earlier waves are in the Survey library.
+  channels:
+    words: [in store vs online, in-store vs online, in store versus online, in-store versus online, channels page]
+    feature: channels
+    link: /channels
+    answer: In store vs online shows which categories people bought in a store and which online, week by week.
+  activities:
+    words: [activities & retailers, activities and retailers, activities page]
+    feature: activities
+    link: /activities
+    answer: Activities & retailers shows what people did and where they bought food and nonfood products, week by week.
+  spending:
+    words: [spending pressure]
+    feature: spending
+    link: /spending
+    answer: Spending pressure shows how household expenses changed in the last twelve months, by category, and where people cut back.
+  sentiment:
+    words: [sentiment & outlook, sentiment and outlook, sentiment page]
+    feature: sentiment
+    link: /sentiment
+    answer: Sentiment & outlook shows whether people expect their finances and the economy to get better or worse, by group.
+  retailer_databank:
+    words: [retailer databank, retailers databank, retail databank]
+    feature: retailers
+    link: /retailers
+    answer: The Retailer databank shows each retailer week by week, who shops there, how many bought and how positive they feel; one retailer or several side by side. Ask "Walmart in the retailer databank" for its latest figure.
+  sector_databank:
+    words: [sector databank, sectors databank]
+    feature: sectors
+    link: /sectors
+    answer: The Sector databank shows each retail sector, who bought in it, and its retailers, brands, categories and spend, wave by wave. Ask "clothing in the sector databank" for its latest figures.
+  expectations:
+    words: [expected vs actual, expected versus actual, expectations page, expected and actual]
+    feature: expectations
+    link: /expectations
+    answer: Expected vs actual sets what people said they would do before a retail event against what people said they did afterwards, from two different weekly surveys. Ask "expected vs actual Halloween" for one event.
+  boards:
+    words: [boards, a board, pin to a board]
+    feature: boards
+    link: /boards
+    answer: Boards are shared pages where the team pins charts and tables from any screen and comments on them.
+  trackers:
+    words: [trackers, topic trackers, topic dashboards]
+    link: /trackers
+    answer: "The Trackers menu holds the topic trackers: Tariffs & inflation, Financial health, GenAI & AI shopping, GLP-1 impact, Gas prices & geopolitics, Holiday shopping, Holiday outlook and Social commerce. Ask about one, for example \"tell me about the GLP-1 tracker\"."
+  library:
+    words: [survey library, the library]
+    feature: library
+    link: /library
+    answer: The Survey library lists every survey wave you may open, newest first, with each survey's rules.
+  search:
+    words: [search questions, question search, search page]
+    feature: search
+    link: /search
+    answer: Search questions finds survey questions by words, code, answer or survey, ranked higher the more weeks a question was asked.
+  schedule:
+    words: [launch schedule, survey schedule]
+    feature: schedule
+    link: /schedule
+    answer: The Launch schedule shows the planned survey launches against what Forsta fielded, with each survey's quotas while it fields.
+  crosstab:
+    words: [cross-tab, cross tab, crosstab, cross-tabs, cross tabs, crosstabs, cross-tab matrix]
+    feature: crosstab
+    link: /library
+    answer: Cross-tabs is a tab of every survey wave (open a wave, then Cross-tabs) that shows one question by two groups, such as generation by gender, pooled over weeks if you choose.
+  methodology:
+    words: [methodology, how figures are calculated, how are figures calculated, how are the figures calculated, significance testing]
+    feature: methodology
+    link: /methodology
+    answer: Methodology explains how the portal's numbers are made.
+    # config/methodology.yml parts a question may mean on its own ("How does weighting work?"): each answers in full
+    # (api/ask_portal.py nearest, method_reply); the name is how the catalog says it
+    parts: {weighting_text: weighting, significance: significance testing, small_cells: small bases, panel: the panel and sample,
+            qualification: who counts in a base, fielding: when surveys field}
+  whats_new:
+    words: [what's new, whats new, what is new, release notes, changelog, new features, latest changes, recent changes, changed recently]
+    feature: whats_new
+    link: /whats-new
+    answer: What's new lists every portal feature and update, newest first.
+  datasets:
+    words: [esp dataset, esp data, respondent-level data, raw data download, consumer health dataset]
+    feature: datasets
+    link: /api/v1/datasets/consumer-health
+    answer: The ESP dataset is a download of respondent-level rows (the Consumer Health workbook), under Reference in the left menu.
+  api_guide:
+    words: [api guide, api key, api keys, mcp connector, mcp, the api]
+    feature: api
+    link: /api-guide
+    answer: The API guide explains how to make a key (Account, API keys and MCP) and read the portal's data from your own programs or Claude.
+  forsta_cip:
+    words: [forsta, decipher, forsta vs api, forsta or cip, difference between forsta and cip, forsta vs the api]
+    answer: Forsta (Decipher) is the survey platform where Coresight programs and fields the surveys. CIP is this portal, which loads every qualified answer from Forsta, checks the counts against Forsta and shows the figures. The API and MCP connector read CIP's figures from your own programs, as you, with the same menus.
+  fieldwork:
+    words: [fieldwork, survey funnel, dropouts, drop-outs]
+    feature: fieldwork
+    link: /fieldwork
+    answer: Fieldwork shows each survey's funnel and why respondents dropped out.
+  forsta_reports:
+    words: [team reports, forsta reports]
+    feature: forsta_reports
+    link: /forsta/reports
+    answer: Team reports are the research team's saved reports in Forsta, with the Excel, PDF and PowerPoint files Forsta exports.
+  forsta_check:
+    words: [forsta vs cip, cip vs forsta, forsta check]
+    feature: forsta_check
+    link: /forsta/check
+    answer: Forsta vs CIP compares Forsta's own cross-tab of every question with CIP's figures, cell by cell.
+  forsta_crosstab:
+    words: [cross-tab setup, crosstab setup, cross tab setup, cross-tab banners, banners]
+    feature: forsta_crosstab
+    link: /forsta/crosstab
+    answer: Cross-tab setup shows the banners the team built in Forsta (the columns of their cross-tabs) and the company's cross-tab defaults.
+  forsta_samples:
+    words: [sample & devices, sample and devices, sample sources, devices page]
+    feature: forsta_samples
+    link: /forsta/samples
+    answer: Sample & devices shows each survey's funnel by sample source, operating system, browser and device.
+  forsta_warnings:
+    words: [warnings & checks, warnings and checks, forsta warnings, launch checks]
+    feature: forsta_warnings
+    link: /forsta/warnings
+    answer: Warnings & checks shows what Forsta flagged for each survey and each survey's launch checks.
+  forsta_files:
+    words: [survey files, questionnaire file, data map]
+    feature: forsta_files
+    link: /forsta/files
+    answer: Survey files lists the files each survey keeps in Forsta, such as the questionnaire and data maps.
+  forsta_deletion:
+    words: [archive & deletion, archive and deletion, deletion schedule, retention rule, survey deletion]
+    feature: forsta_deletion
+    link: /forsta/deletion
+    answer: Archive & deletion shows when Forsta deletes each archived survey and the company's retention rule.
+  forsta_account:
+    words: [forsta account, forsta endpoints, forsta users]
+    feature: forsta_account
+    link: /forsta/account
+    answer: Forsta account shows Forsta's categories, the API endpoints Forsta offers and the surveys in Forsta that CIP has not loaded.
+  logs:
+    words: [logs, logs page, request logs]
+    feature: logs
+    link: /logs
+    answer: Logs shows the portal's requests, health, Ask checks and raw logs.
+  ingest:
+    words: [upload survey, upload a survey, upload the survey, ingest, load a survey, upload china survey]
+    feature: ingest
+    link: /ingest
+    answer: Upload survey loads a week of the China Consumer Survey.
+    how: Open Administration, Upload survey, add Baidu's raw export and its topline, check the preview's problems, then publish.
+
+# Expected vs actual (config/expectations.yml events): the words that name each event in a question. Read as that
+# event's comparison only when the question also asks expected against actual ("expected vs actual Halloween", "did
+# people spend what they expected on Prime Day?"); "How much do people expect to spend on Halloween?" stays a survey question
+events:
+  Valentine's Day: [valentine's day, valentines day, valentine's, valentines, valentine]
+  Mother's Day: [mother's day, mothers day]
+  Memorial Day: [memorial day]
+  Father's Day: [father's day, fathers day]
+  Prime Day: [prime day, amazon prime day]
+  July 4th: [july 4th, 4th of july, fourth of july, july 4, independence day]
+  Labor Day: [labor day, labour day]
+  Prime Big Deal Days: [prime big deal days, big deal days, october prime day]
+  Halloween: [halloween]
+  Singles' Day: [singles' day, singles day, single's day, "11.11"]
+  Black Friday: [black friday]

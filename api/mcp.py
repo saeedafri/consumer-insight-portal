@@ -10,6 +10,7 @@ typos and plain-English questions) to find what to read. Connect with, for examp
 from __future__ import annotations
 
 import json
+import time
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
@@ -104,9 +105,11 @@ def error(ask, code: int, text: str) -> dict:
 
 
 async def ask(who: dict, question: str) -> dict:
-    """The Ask CIP page's answer (api/main.py ask_answer): the same engine, limits and access."""
-    from api import main
-    found = await main.ask_answer(who, str(question)[:500])
+    """The Ask CIP page's answer (api/main.py ask_answer): the same engine, limits, access and log (api/ask_log.py)."""
+    from api import ask_log, main
+    started, question = time.monotonic(), str(question)[:500]
+    found = await main.ask_answer(who, question)
+    ask_log.record(None, who, question, found, started, via="mcp")
     return {k: found[k] for k in ("answer", "mode", "table", "chart", "sources", "suggestions")}
 
 

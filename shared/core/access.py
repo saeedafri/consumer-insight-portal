@@ -231,6 +231,11 @@ def spend(email: str, kind: str) -> bool:
     return True
 
 
+def display_name(email: str) -> str:
+    """A person's name from their address ("jane.doe@x.com" is Jane Doe): /api/v1/me and the Ask log (api/ask_log.py)."""
+    return email.split("@")[0].replace(".", " ").title()
+
+
 def spend_today(email: str, kind: str, spend: bool = True) -> bool:
     """One request from a per-person allowance of `daily_limits[kind]` a day (config/access.yml); False once it is used up.
     spend=False only says whether one is left (api/main.py ask_answer, before it answers).

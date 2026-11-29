@@ -2,6 +2,8 @@
 # (22 Nov 2026), never used to tune them. Same format and calculator (scripts/ask_hard_truth.py fills `expect`); scored
 # with scripts/ask_hard.py --cases scripts/ask_heldout.yml. A score here is the honest one: rules fit to the hard set
 # can look better there than they are.
+# X004, X009, X014, X015 and X020 name their weeks since 30 Nov 2026: they said "latest" or "the last four surveys",
+# written when 16 Nov was the newest survey, so their keys aged with each publish.
 - id: X001
   source: heldout
   parts:
@@ -89,7 +91,7 @@
   source: heldout
   parts:
   - per-wave
-  question: Share using Gemini in the last two weeks, each of the last four surveys
+  question: Share using Gemini in the last two weeks, each survey from 26 Oct to 16 Nov
   plan:
     waves:
     - 2026-10-26
@@ -236,7 +238,7 @@
   source: heldout
   parts:
   - top
-  question: Top 5 retailers people bought food from in the latest survey
+  question: Top 5 retailers people bought food from in the 16 Nov survey
   plan:
     waves:
     - 2026-11-16
@@ -377,7 +379,7 @@
   parts:
   - cut
   - demographic
-  question: 'Rural vs urban: share who bought from Dollar General for food, latest wave'
+  question: 'Rural vs urban: share who bought from Dollar General for food, in the 16 Nov survey'
   plan:
     waves:
     - 2026-11-16
@@ -413,7 +415,7 @@
   parts:
   - per-wave
   - net
-  question: Expecting personal finances to get worse, each week of the last four
+  question: Expecting personal finances to get worse, each survey from 26 Oct to 16 Nov
   plan:
     waves:
     - 2026-10-26
@@ -568,7 +570,7 @@
   source: heldout
   parts:
   - pooled
-  question: Across the last four surveys pooled, what share bought groceries online?
+  question: Across every survey from 26 Oct to 16 Nov pooled, what share bought groceries online?
   plan:
     waves:
     - 2026-10-26

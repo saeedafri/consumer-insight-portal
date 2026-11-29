@@ -301,7 +301,7 @@ export interface Answer { answer: string; no_source: boolean; mode: "figures" | 
                           sources: { id: string; key: string; survey_id: number; wave_date: string; qcode: string; question: string; name?: string; family: string; waves: number; link: string }[];
                           suggestions: { qcode: string; text: string; family: string; key: string; alt?: boolean; label?: string }[];   // label: name, survey, last asked
                           read_as?: { label: string; value: string }[];   // a combined question's plan in words (api/ask_plan.py answer)
-                          understood?: string; unsure?: boolean; check?: boolean; changed?: string; verify?: { question: string; key: string; code: string; family: string; focus: string[]; kind: string; cut: string; period: string };
+                          understood?: string; link?: { to: string; label: string } | null; unsure?: boolean; check?: boolean; changed?: string; verify?: { question: string; key: string; code: string; family: string; focus: string[]; kind: string; cut: string; period: string };
                           tiles?: AskTile[]; takeaway?: string; next?: { question: string; key?: string; label?: string; market?: "US" | "CN" }[];
                           layout?: AskLayout | null;   // next[].market: a "Same in China" chip
                           markets?: { market: "US" | "CN"; label: string }[];   // Both markets ask this: which results (api/assistant.py ask)
@@ -309,8 +309,8 @@ export interface Answer { answer: string; no_source: boolean; mode: "figures" | 
                           corrected?: string;   // the question as answered, its spelling put right (api/assistant.py ask)
                           asked_as?: string; weighting?: string;   // "weighted" when Census-weighted figures answered
                           overview?: { name: string; text: string; qcode: string; link: string }[] }   // "Summarize this week": a line per question (assistant.py overview)   // a typed follow-up read with the question before it (assistant.py follow_on)
-/** This person's own recent Ask questions, newest first (GET /api/v1/ask/history, read from the access log). */
-export const useAskHistory = () => useQuery({ queryKey: ["ask-history"], queryFn: () => get<{ questions: { question: string; asked_at: string }[] }>("/api/v1/ask/history"), retry: false });
+/** This person's own recent Ask questions, newest first, and questions suggested from them (GET /api/v1/ask/history, read from the access log). */
+export const useAskHistory = () => useQuery({ queryKey: ["ask-history"], queryFn: () => get<{ questions: { question: string; asked_at: string }[]; suggestions?: { question: string; key: string }[] }>("/api/v1/ask/history"), retry: false });
 /** What the Ask box offers while someone types (GET /api/v1/ask/suggest): the words put right, and questions by name. */
 export interface AskOffer { corrected: string | null;
   suggestions: { text: string; key: string; qcode: string; family: string; waves: number }[] }

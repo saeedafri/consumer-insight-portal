@@ -161,7 +161,8 @@ def condition(text: str, index: Index, within: set[int], avoid: str | None = Non
     from api import assistant   # the answer path reads this module's callers; imported here, never at load
     if group := demographic(text) if len(text.split()) <= 4 else None:
         return group
-    found = assistant.answer(text, index, within, True, combined=False)
+    # the study's own country, or a China plan's parts were searched in the US waves (none of them in within)
+    found = assistant.answer(text, index, within, True, combined=False, market=index.country.get(min(within)) if within else None)
     if found.get("mode") != "figures" or not found.get("sources"):
         return None
     key = found["sources"][0]["key"]
@@ -338,7 +339,7 @@ def fill(question: str, index: Index, visible: set[int], ids: dict[str, int]) ->
 # Who calls it: api/assistant.py answer, for a question that joins survey questions, groups, weeks or a test (COMBINED),
 # before its single-question path; None hands the question back to that path.
 COMBINED = re.compile(r"\bamong\b|\bof (?:the )?(?:people|those) who\b|\b(?:vs\.?|versus|compared with)\b|\bmore likely\b"
-                      r"|\bdid and did not\b|\bboth\b.+\band\b|\band also\b|\bAND\b|\beither\b|\bcounting each\b|\bfunnel\b|→|->|\bsignifican"
+                      r"|\bdid and did not\b|\bboth\b.+\band\b|\band also\b|(?-i:\bAND\b)|\beither\b|\bcounting each\b|\bfunnel\b|→|->|\bsignifican"
                       r"|\b\d{2}\s*[-–]\s*\d{2}\b|\b\d{2}\s*\+|\bunder[- ]\d{2}|\b(?:did|do|does) NOT\b", re.I)
 
 
@@ -375,6 +376,8 @@ def needs_plan(plan: dict) -> bool:
             or any(isinstance(g.get("q"), dict) or joins(g) for g in groups)
             or any(g.get("q") == "D2" and tuple(g["between"]) not in SURVEY_AGE_BANDS for g in groups)
             or (bool(plan.get("among")) and len(plan["waves"]) > 1)
+            or (bool(plan.get("among")) and plan.get("op") in ("top", "counts"))   # a ranking within a group: the single path
+            # cannot, and right pattern plans for 8 hard / held-out cases went there (H032, H087, H106, X016…; 30 Nov 2026)
             or (plan.get("per") == "pooled" and len(plan["waves"]) > 1)   # the single path never pools: it answered Y016 from 2019-2026
             or (bool(plan.get("test")) and not groups and len(plan["waves"]) == 2))
 
@@ -390,7 +393,9 @@ def plan_layout(plan: dict, rows: list[dict], shown: list[dict], subject: str, s
     one_week = latest[0]["when"] if latest[0]["when"] != "pooled" else None   # a split or a single figure is one week's
     start = ask_layout.opening(one_week or weeks[0], one_week or weeks[-1], index.newest)
     row = lambda r: (r.get("group") or r["label"], r["pct"], r["n"], r["base"])   # noqa: E731
-    who = f"{say['among']} in the US" if say.get("among") else "US adults"
+    wave = index.waves.get(max(ids[w] for w in weeks), {})   # the study's newest wave: its country and survey name
+    country = wave.get("country") or "US"
+    who = f"{say['among']} in {'China' if country == 'CN' else 'the US'}" if say.get("among") else ask_layout.PEOPLE[country]
     op = plan.get("op", "share")
     if not assistant.subject_of(say.get("ask", "")) and not plan.get("planned_by"):   # no plain phrase for it ("Recent retailers: any"):
         subject = f"gave the answer “{subject}”"   # said as the answer chosen; the AI's say_ask is already one ("did not buy food at Target")
@@ -405,7 +410,7 @@ def plan_layout(plan: dict, rows: list[dict], shown: list[dict], subject: str, s
     elif plan.get("among"):   # the group against everyone asked the same, worked out the same way
         everyone = [r for r in ask_engine.run({k: v for k, v in plan.items() if k not in ("among", "say")}, published, ids)
                     if r.get("pct") is not None and r["when"] == shown[0]["when"]]   # the same week as the group's figure
-        found = ask_layout.compared_rows([(say.get("among") or "the group", *row(shown[0])[1:])] + [("all US adults", *row(r)[1:]) for r in everyone[:1]],
+        found = ask_layout.compared_rows([(say.get("among") or "the group", *row(shown[0])[1:])] + [(f"all {ask_layout.PEOPLE[country]}", *row(r)[1:]) for r in everyone[:1]],
                                          subject, start, "T6") if everyone else None
     else:   # both / either / not: the result beside each part
         parts = (plan.get("ask") or {}).get("both") or (plan.get("ask") or {}).get("either") or []
@@ -415,7 +420,8 @@ def plan_layout(plan: dict, rows: list[dict], shown: list[dict], subject: str, s
     if not found:
         return None
     span = label_date(weeks[0]) if len(weeks) == 1 else f"{label_date(weeks[0])} to {label_date(weeks[-1])}"
-    return {**found, "survey": ask_layout.SURVEYS["CSI-US"], "source": f"{ask_layout.SURVEYS['CSI-US']}, {span}", "title": subject[0].upper() + subject[1:]}
+    survey = ask_layout.survey_name(wave.get("survey_family") or "CSI-US", country, wave.get("title", ""))
+    return {**found, "survey": survey, "source": f"{survey}, {span}", "title": subject[0].upper() + subject[1:]}
 
 
 # ---- the AI's plan (step P3 of docs/research/ask-cip-rebuild-2026-11-27/07-ai-roadmap-architecture.md, 29 Nov 2026) ----
@@ -425,9 +431,18 @@ def plan_layout(plan: dict, rows: list[dict], shown: list[dict], subject: str, s
 # patterns answer when the AI is off or fails twice.
 # "than last month" and an unfiltered "top 3" are one survey question: 7 of the real set's 24 joins paid for a plan the
 # single-question path then answered (Gemini's review, 30 Nov 2026)
-MAY_JOIN = re.compile(COMBINED.pattern + r"|\bthan\b(?!\s+(?:last\b|a year|prior|previous|before|earlier|usual|expected))"
+# Nor is a comparison of two periods ("September vs October 2026", "2025 vs 2026", "the first and latest wave", "this week vs
+# last week", "26 Oct versus 16 Nov"): one survey question over time, which that path answers (30 Nov 2026). A "vs", "and"
+# or "than" with a period after it is no join; a group on either side of "top 3" is ("among Gen Z, top 3", "top 3 among Gen Z")
+PERIOD = (rf"(?:(?:in|on|the|of|from)\s+)*(?:(?:\d{{1,2}}\s+)?(?:{'|'.join(sorted(ask_reader.MONTHS, key=len, reverse=True))})|20\d\d|q[1-4])\b"
+          r"|(?:(?:in|on|the)\s+)*(?:latest|last|previous|prior|first|second|this|same|past|newest)\s+(?:\w+\s+)?"
+          r"(?:week|wave|survey|month|quarter|year|season)s?\b|a year ago\b")
+NO_PERIOD = rf"(?!\.?\s+(?:{PERIOD}))"
+FILTER = r"(?:\b(?:among|of those|for people|by)\b|\b(?:people|those|shoppers|buyers|users|consumers) who\b)"   # "Who are the top 3…" is not a group
+MAY_JOIN = re.compile(COMBINED.pattern.replace(r"compared with)\b", r"compared with)\b" + NO_PERIOD).replace(r"(?-i:\bAND\b)", r"(?-i:\bAND\b)" + NO_PERIOD)
+                      + rf"|\bthan\b(?!\s+(?:last\b|a year|prior|previous|before|earlier|usual|expected|{PERIOD}))"
                       r"|\band (?:over|older)\b|-and-overs?\b|\b(?:republicans?|democrats?)\b"
-                      r"|\btop \d+\b(?=.*\b(?:among|of those|for people|who|by)\b)|\beach of the last\b|\b(?:not|never|without)\b"
+                      rf"|\btop \d+\b(?=.*{FILTER})|{FILTER}.*\btop \d+\b|\beach of the last\b|\b(?:not|never|without)\b"
                       r"|\bwho also\b|\bpooled\b|\bcombined\b", re.I)
 AI_CANDIDATES = 14   # candidates the AI reads, best rank first (the needed question was in a part's top 10 for 124 of 126;
 # 10 candidates with 15 answers each lost 3 of held-out-2's 18 right answers, slice test of 30 Nov 2026)
@@ -551,7 +566,9 @@ def from_ai(written: dict, found: list[dict], answers: dict[str, list[str]], dem
         plan["test"] = True
     plan["say"] = {"among": written["say_among"], "ask": written["say_ask"]}
     conditions = [written["ask"], written["among"], *(g["cond"] for g in written["groups"]), *(s["cond"] for s in written["steps"])]
-    if NOT_WORDS.search(question) and not any(c and c["not"] for c in conditions):
+    named = [a for c in conditions if c for p in c["parts"] for a in p["answers"]]
+    # an answer that says it ("Not yet started") is the question's not: the check refused H122's right plan (30 Nov 2026)
+    if NOT_WORDS.search(question) and not any(c and c["not"] for c in conditions) and not any(NOT_WORDS.search(a) and a.lower() in question.lower() for a in named):
         problems.append("The question says not, never or without, but no condition has not=true.")
     if not NOT_WORDS.search(question) and not OTHERS.search(question) and any(c and c["not"] for c in conditions):
         problems.append("The question never says not: no condition may have not=true.")   # "Perplexity use" read as did not use (Y004)
@@ -592,30 +609,48 @@ def result_problems(plan: dict, rows: list[dict]) -> list[str]:
     return []
 
 
-def answer(question: str, index: Index, visible: set[int], weighted: bool = False, quick: bool = True) -> dict | None:
+def studies(question: str, index: Index, visible: set[int], market: str | None = None):
+    """The weeks a plan may run over, one study at a time (a plan joins one study's respondents), fielded date → survey id:
+    the weekly tracker of the country the question names or the page's market sets (the US when neither); then, when that
+    gives no plan, the annual or ad hoc study of the question's best-matching survey question (30 Nov 2026). answer."""
+    from api import assistant
+    country = assistant.named_country(question) or market or "US"
+    home = lambda w: w.get("country", "US") == country   # noqa: E731
+    yield {w["wave_date"]: sid for sid, w in index.waves.items() if sid in visible and home(w) and w.get("study_type") == "tracker"}
+    mine = {sid for sid in visible if home(index.waves.get(sid, {}))}
+    best = index.retrieve(question, ask_reader.read(question), 1, mine)[:1]
+    if best and best[0]["study_type"] != "tracker":
+        yield {w["wave_date"]: sid for sid, w in index.waves.items() if sid in mine and w.get("survey_family") == best[0]["family"]}
+
+
+def answer(question: str, index: Index, visible: set[int], weighted: bool = False, quick: bool = True, market: str | None = None) -> dict | None:
     """Ask's answer to a combined question from its plan and the plan engine's figures, or None to answer it as before.
-    quick=False (the page's check) lets the AI write the plan when it is on (ai_plan), the patterns (fill) otherwise."""
+    quick=False (the page's check) lets the AI write the plan when it is on (ai_plan), the patterns (fill) otherwise.
+    market: the Ask page's selector (US or CN), unless the question names a country; the US when None."""
     from api import ask_engine, ask_figures as figures, ask_layout, ask_model, assistant
     by_ai = not quick and ask_model.ready() and bool(MAY_JOIN.search(question))
     if not COMBINED.search(question) and not by_ai:
         return None
     published = index.root.parent
-    ids = {w["wave_date"]: sid for sid, w in index.waves.items()   # the US weekly tracker's weeks this person may see
-           if sid in visible and w.get("country", "US") == "US" and w.get("study_type") == "tracker"}
-    if not ids:
-        return None
-    plan = ai_plan(question, index, visible, ids, published) if by_ai else None
-    if not (plan and needs_plan(plan)) and COMBINED.search(question):   # the patterns when the AI's plan is off or plain (Y019)
-        plan = fill(question, index, visible, ids)
-    if not plan or not needs_plan(plan):
-        return None
-    if weighted:
-        plan["weighted"] = True   # Census weights per respondent (each wave's people.json), as the single-question path
-    rows = ask_engine.run(plan, published, ids) if plan else []
-    shown = [r for r in rows if r.get("pct") is not None]
-    if not shown or any(r.get("group") and not r["base"] for r in rows if r.get("when") == shown[-1]["when"]):
-        return None   # a group with nobody in it: the plan misread a group, so the single-question path answers
-    if not plan.get("planned_by") and result_problems(plan, rows):   # the patterns' plan, checked as the AI's is (Y023's 100%)
+    # at most two AI plans a question: the second only when the tracker gave none and the question's best match is an
+    # annual or ad hoc study (studies), the case that study is for
+    for ids in studies(question, index, visible, market):
+        if not ids:
+            continue
+        plan = ai_plan(question, index, visible, ids, published) if by_ai else None
+        if not (plan and needs_plan(plan)) and COMBINED.search(question):   # the patterns when the AI's plan is off or plain (Y019)
+            plan = fill(question, index, visible, ids)
+        if not plan or not needs_plan(plan):
+            continue
+        if weighted:
+            plan["weighted"] = True   # Census weights per respondent (each wave's people.json), as the single-question path
+        rows = ask_engine.run(plan, published, ids)
+        shown = [r for r in rows if r.get("pct") is not None]
+        if not shown or any(r.get("group") and not r["base"] for r in rows if r.get("when") == shown[-1]["when"]):
+            continue   # a group with nobody in it: the plan misread a group, so the single-question path answers
+        if plan.get("planned_by") or not result_problems(plan, rows):   # the patterns' plan, checked as the AI's is (Y023's 100%)
+            break
+    else:
         return None
     when = lambda r: figures.label_date(r["when"]) if r["when"] != "pooled" else "pooled"   # noqa: E731
     say = plan.get("say", {})
@@ -698,5 +733,5 @@ def answer(question: str, index: Index, visible: set[int], weighted: bool = Fals
             "sources": sources, "suggestions": [], "notes": notes, "understood": "ai plan" if plan.get("planned_by") else "plan",
             "read_as": read_as, "plan": plan,
             "source_line": f"From {', '.join(s['qcode'] for s in sources)} ({'; '.join(s['question'][:80] for s in sources)}).",
-            "scope": {"country": "US", "period": ", ".join(figures.label_date(w) for w in plan["waves"][:3]) + ("…" if len(plan["waves"]) > 3 else ""),
+            "scope": {"country": index.waves.get(last, {}).get("country") or "US", "period": ", ".join(figures.label_date(w) for w in plan["waves"][:3]) + ("…" if len(plan["waves"]) > 3 else ""),
                       "waves": len(plan["waves"]), "base": max((r["base"] for r in shown), default=0)}}

@@ -52,7 +52,7 @@ from starlette.staticfiles import NotModifiedResponse
 from shared.core import access, api_keys, audit
 from shared.core.database import apply_sql, get_engine
 from shared.data import payloads
-from api import ask_model, assistant, dashboards, exports, ingest, logs, mcp, metrics, signin, team
+from api import ask_log, ask_model, ask_portal, assistant, dashboards, exports, ingest, logs, mcp, metrics, signin, team
 from api.ask_index import read_json
 from api.search import SearchIndex
 from api.signin import admin, user
@@ -777,6 +777,9 @@ async def ask_answer(who: dict, question: str, quick: bool = False, check: bool 
     # shared by everyone, in a few hours (security review, 15 Nov 2026)
     if not access.spend(who["email"], "ask_check" if check else "ask"):
         raise HTTPException(429, "Too many questions: wait a minute", headers={"Retry-After": "60"})
+    question = question[:500]   # as the MCP tool cuts it: the portal guide scans every topic's words (security review, 30 Nov 2026)
+    if (guide := ask_portal.answer(question, who)) is not None:   # the portal itself, events, databanks: config and published files, no AI
+        return guide
     # the day's AI calls used: Ask's own rules, and the quick answers' cache, so no answer made without the AI is kept for
     # everyone else who asks the same (review, 30 Nov 2026); api/ask_model.py reply_json spends the allowance
     if not quick and not access.spend_today(who["email"], "ask_ai", spend=False):
@@ -805,7 +808,7 @@ async def ask_answer(who: dict, question: str, quick: bool = False, check: bool 
             ask_model.TURN.allow = ask_model.TURN.wait = None
     try:
         index, shown = await ask_index(who)
-        return await run_in_threadpool(answer, index, shown)
+        return ask_portal.hide_tracker(await run_in_threadpool(answer, index, shown), who)
     finally:
         ASK_SLOTS.release()
         ASK_IN_FLIGHT.release()
@@ -829,21 +832,31 @@ HISTORY_KEPT = 30   # questions the Ask page lists under "Your recent questions"
 @app.get("/api/v1/ask/history")
 async def ask_history(who: dict = Depends(user)) -> dict:
     """This person's own recent Ask CIP questions, newest first, each once, as they were read (a follow-up as its full
-    question): {questions: [{question, asked_at}]}. Read from the access log every ask already writes (cip_access_log,
-    indexed on email and time), so no second store; never anyone else's. The Ask page lists them to ask again."""
+    question): {questions: [{question, asked_at}], suggestions: [{question, key}]}. Read from the access log every ask already
+    writes (cip_access_log, indexed on email and time), so no second store; never anyone else's. The Ask page lists them to
+    ask again; suggestions ("Suggested for you") are built from the newest 50 (api/ask_log.py suggest), no AI."""
     require_feature(who, "ask")
 
     def read() -> list:
         with get_engine("app").connect() as conn:
             return conn.execute(text("SELECT ts, target, detail FROM cip_access_log WHERE email = :e AND action = 'ask'"
                                      " ORDER BY ts DESC, log_id DESC LIMIT 300"), {"e": who["email"]}).all()
-    seen, questions = set(), []
+    seen, questions, details = set(), [], []
     for ts, target, detail in await run_in_threadpool(read):
-        question = (json.loads(detail).get("asked_as") if detail else None) or target or ""
+        try:   # a detail over audit's 20,000 characters is cut, so not JSON: that row keeps only its question
+            detail = json.loads(detail) if detail else {}
+        except ValueError:
+            detail = {}
+        details.append(detail)
+        question = detail.get("asked_as") or target or ""
         if question and question.lower() not in seen and len(questions) < HISTORY_KEPT:
             seen.add(question.lower())
             questions.append({"question": question, "asked_at": ts.isoformat() if hasattr(ts, "isoformat") else str(ts)})
-    return {"questions": questions}
+    try:
+        index, shown = await ask_index(who)
+    except HTTPException:   # the data being published: the history still answers, with no suggestions this once
+        return {"questions": questions, "suggestions": []}
+    return {"questions": questions, "suggestions": await run_in_threadpool(ask_log.suggest, details[:50], index, shown)}
 
 
 @app.post("/api/v1/admin/ask/verified")
@@ -867,15 +880,17 @@ async def ask(request: Request, who: dict = Depends(user)) -> dict:
     "Continue the analysis" question, answered from that survey question (if this person may see it); {"previous": …,
     "previous_key": …}: the question the latest answer was for and its source key, so "What about Gen Z?" is read with it;
     {"market": "US" | "CN" | "both"}: the page's market selector (a country the question names wins; Both asks back when
-    either survey asks the question)."""
+    either survey asks the question); {"correction": true}: the person picked another survey question for the answer
+    ("Also close", "Pick a different survey question"), kept in their Ask log (api/ask_log.py)."""
+    started = time.monotonic()
     body = await team.json_body(request)
     question = str(body.get("question") or "")
     text = lambda name: body.get(name) if isinstance(body.get(name), str) else None   # noqa: E731
+    market = body.get("market") if body.get("market") in ("US", "CN", "both") else None
     answer = await ask_answer(who, question, quick=body.get("quick") is True, check=body.get("check") is True, key=text("key"),
                               previous=text("previous"), previous_key=text("previous_key"), weighted=body.get("weighted") is True,
-                              market=body.get("market") if body.get("market") in ("US", "CN", "both") else None)
-    audit.record(request, "ask", target=question[:300], detail={"mode": answer["mode"], "sources": [s["link"] for s in answer["sources"]],
-                                                               **({"asked_as": answer["asked_as"][:300]} if answer.get("asked_as") else {})})
+                              market=market)
+    ask_log.record(request, who, question, answer, started, market=market, picked_key=text("key"), correction=body.get("correction") is True)
     return answer
 
 
@@ -1162,7 +1177,7 @@ async def me(who: dict = Depends(user)) -> dict:
     """{email, name, role, tier, client, features[], permissions[]}: role is super_admin, analyst or client; client is
     the organisation's id in config/access.yml (null for Coresight staff); features are what the tier includes;
     permissions what the role may do (shared/core/access.py can()), so the screens show the admin pages only to it."""
-    return {"email": who["email"], "name": who["email"].split("@")[0].replace(".", " ").title(), "role": who["role"],
+    return {"email": who["email"], "name": access.display_name(who["email"]), "role": who["role"],
             "tier": who["tier"], "client": who["client"], "features": who["features"],
             "permissions": sorted(access.permissions_of(who["role"]))}
 

@@ -1645,6 +1645,18 @@ def test_a_weekly_question_opens_by_month_and_others_by_survey():
     assert ask_figures.auto_grain(list(range(260)), years) == "month"
 
 
+def test_a_follow_up_pointing_back_takes_the_last_questions_subject():
+    """api/assistant.py carry_subject: an analyst's own chat (30 Nov 2026) asked "the top category of the things in that
+    particular sector" and "how much people are spending on this" after the clothing sector, and got groceries and luxury."""
+    carry = assistant.carry_subject
+    assert carry("What is the top category of the things in that particular sector?", "What is the leading retailer in the clothing sector?") \
+        == "What is the top category of the things in the clothing sector?"   # the sector named, not the rarer "leading"
+    assert carry("How much are people spending on this?", "What is the top category of the things in the clothing sector?") \
+        == "How much are people spending on clothing?"   # the sector's subject word, not its "top category"
+    assert carry("What about this year?", "Which brands lead the beauty sector?") is None   # a time, not a pointer
+    assert carry("What share of Gen Z?", "What is the leading retailer in the clothing sector?") is None
+
+
 def test_the_ais_plan_becomes_the_engines_and_wrong_plans_are_named():
     """api/ask_plan.py from_ai and result_problems: the AI's strict-JSON plan (api/ask_model.py PLAN_SCHEMA) in the engine's
     format; a "not" the question says but the plan lacks, an answer the question never offered, an age with no range and
@@ -1697,6 +1709,12 @@ def test_the_ais_plan_becomes_the_engines_and_wrong_plans_are_named():
     _, problems = ask_plan.from_ai({**written, "ask": {**one("1", ["Target"]), "not": True}, "among": None}, found, answers, demographics,
                                    "Target food shoppers on 16 Nov", Counts(), ids)
     assert any("never says not" in p for p in problems)   # Y004: "Perplexity use" read as did not use
+    status = {"1": ["Not yet started", "Still shopping", "Finished"]}   # H122: the answer itself says not
+    _, problems = ask_plan.from_ai({**written, "ask": one("1", ["Not yet started"]), "among": None}, found, status, demographics,
+                                   "What share had not yet started holiday shopping on 16 Nov?", Counts(), ids)
+    assert problems == []
+    ranked = {"op": "top", "ask": {"q": ["q5"], "key": "K"}, "among": {"q": ["q4"], "key": "K2", "is": ["Yes"]}, "waves": ["2026-11-16"]}
+    assert ask_plan.needs_plan(ranked) and not ask_plan.needs_plan({**ranked, "op": "share"})   # a ranking within a group (H087, H106)
     both = {"waves": ["2026-11-16"], "ask": {"both": [{"q": {107: "q5"}, "key": "K", "is": ["Walmart"]}, {"q": {107: "q5"}, "key": "K", "is": ["Target"]}]}}
     assert ask_plan.single_question(both, "Walmart vs Target nonfood shoppers")   # two answers compared: the single path
     assert not ask_plan.single_question(both, "Share who bought from both Walmart and Target")   # people who did both: a plan

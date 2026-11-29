@@ -30,8 +30,12 @@ import re
 from pathlib import Path
 
 import numpy as np
+import yaml
 
 NONE_LIKE = re.compile(r"^(none of|have not|i have not|haven't|did not|do not|i do not|not used)", re.I)
+# China's waves ask gender and age as S1 and S2 (config/china_codebook.yml), so a plan's D1/D2 groups work there too; its
+# RMB incomes and city tiers match no US answer, so income, area and politics groups find nobody and Ask answers as before
+CHINA_CODES = yaml.safe_load((Path(__file__).resolve().parents[1] / "config" / "countries.yml").read_text())["CN"].get("demographics", {})
 
 
 def bit_mask(hexed: str | None, size: int) -> np.ndarray:
@@ -43,7 +47,13 @@ def bit_mask(hexed: str | None, size: int) -> np.ndarray:
 def question_in(people: dict, qcode: str) -> dict | None:
     """A question in one wave's people.json by its code in any case: the wave spells the weekly core q5, the joined question
     file Q5, and on staging's case-sensitive files the weighted answer quietly fell back to unweighted (22 Nov 2026)."""
-    return people["questions"].get(qcode) or next((q for code, q in people["questions"].items() if code.lower() == qcode.lower()), None)
+    found = people["questions"].get(qcode) or next((q for code, q in people["questions"].items() if code.lower() == qcode.lower()), None)
+    if found or qcode.upper() not in CHINA_CODES:
+        return found
+    stand_in = people["questions"].get(CHINA_CODES[qcode.upper()]) or {}
+    # only when it asks the same (Male/Female, ages): a US study's S1 can be a screener ("18 or older?"; review, 30 Nov 2026)
+    said = " ".join(str(row[4]) for row in stand_in.get("rows", []) if len(row) > 4).lower()
+    return stand_in if re.search(r"\bmale\b|\byears?\b|\d{2}\s*-\s*\d{2}", said) else None
 
 
 def clean(text) -> str:

@@ -57,7 +57,7 @@ tariffs_inflation:
 
 mideast_gas:
   title: Middle East Conflict and Gas Prices
-  ask: ["gas prices", "gasoline", "fuel prices", "middle east conflict", "iran"]   # Ask CIP answers "how is it doing?" from this dashboard
+  ask: ["gas prices", "gasoline", "fuel prices", "middle east conflict", "iran", "geopolitics"]   # Ask CIP answers "how is it doing?" from this dashboard
   module: MIDEAST_GAS
   small_base: 50
   ly_rule: nearest_year_ago
@@ -74,7 +74,7 @@ mideast_gas:
 
 genai:
   title: GenAI Tracker
-  ask: ["genai", "generative ai", "ai shopping", "ai tools", "chatgpt", "artificial intelligence"]   # Ask CIP answers "how is it doing?" from this dashboard
+  ask: ["genai", "generative ai", "ai shopping", "ai tools", "chatgpt", "artificial intelligence", "gemini", "gemini ai", "gemini ai shopping"]   # Ask CIP answers "how is it doing?" from this dashboard
   module: GENAI
   small_base: 50
   ly_rule: nearest_year_ago
@@ -295,6 +295,7 @@ home_furnishings:
 
 mass_warehouse:
   title: Mass Merchants / Warehouse Clubs
+  ask: ["mass merchants", "mass merchant", "warehouse clubs", "warehouse club"]   # Ask CIP answers "how is it doing?" from this dashboard
   module: MASS_WAREHOUSE
   small_base: 50
   ly_rule: nearest_year_ago

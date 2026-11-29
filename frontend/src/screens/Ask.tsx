@@ -7,7 +7,7 @@
 // shows the closest survey questions. The look follows the manager's ask-cip-in-platform-v4.html (28 Nov 2026): the question
 // as a chat bubble, the direct answer large and bold, an earlier answer folded to one line, one Export (Excel, with the chart).
 import { Fragment, useEffect, useRef, useState } from "react";
-import { useSearchParams } from "react-router";
+import { Link, useSearchParams } from "react-router";
 import { allowed, send, suggestAsk, useAskHistory, useMe } from "../api";
 import type { Answer, AskChart, AskLayout, AskOffer } from "../api";
 import EChart from "../components/EChart";
@@ -149,7 +149,7 @@ function Figures({ table }: { table: NonNullable<Answer["table"]> }) {
   </table>;
 }
 
-function Reply({ question, answer, folded, onAsk, onMarket }: { question: string; answer: Answer; folded: boolean; onAsk: (q: string, key?: string) => void; onMarket: (m: Market) => void }) {
+function Reply({ question, answer, folded, onAsk, onMarket }: { question: string; answer: Answer; folded: boolean; onAsk: (q: string, key?: string, correction?: boolean) => void; onMarket: (m: Market) => void }) {
   useTheme();
   const [opened, open] = useState(false);
   const layout = answer.layout ?? null;
@@ -205,6 +205,9 @@ function Reply({ question, answer, folded, onAsk, onMarket }: { question: string
     <div className="ask-body">
     {(answer.corrected || answer.asked_as) && <p className="small muted">{answer.corrected ? `Answered as “${answer.corrected}”, the spelling put right.` : `Read as: “${answer.asked_as}”.`}</p>}
     {answer.notice && <p className="small ask-notice">{answer.notice}</p>}
+    {/* a portal, event or databank answer names its page (api/ask_portal.py); null when it is not on this person's menus */}
+    {answer.link && <p className="small">{answer.link.to.startsWith("/api/")   /* a file to download (the ESP dataset), not a page */
+      ? <a href={answer.link.to} download>{answer.link.label}</a> : <Link to={answer.link.to}>{answer.link.label}</Link>}</p>}
     {answer.no_source
       ? <><p className="ask-headline">{answer.answer}</p>
         {!!answer.markets?.length && <div className="ask-chips" role="group" aria-label="Choose a market">{answer.markets.map(m =>
@@ -238,7 +241,7 @@ function Reply({ question, answer, folded, onAsk, onMarket }: { question: string
         {/* the AI's second choice, just as likely (api/assistant.py marks it alt): it was only among the suggestions behind
             "Pick a different survey question", which 39% of readings fill (Gemini's review, 30 Nov 2026) */}
         {alternative && <p className="small">Also close: <button type="button" className="linklike" title={alternative.text}
-          onClick={() => onAsk(question, alternative.key)}>{shorten(alternative)}</button></p>}
+          onClick={() => onAsk(question, alternative.key, true)}>{shorten(alternative)}</button></p>}
         {source && <div className="ask-evidence">
           <p><span className="t-lbl">Question asked</span><q>{source.question}</q></p>
           {layout && <p><span className="t-lbl">Source</span>{layout.source}</p>}
@@ -246,7 +249,7 @@ function Reply({ question, answer, folded, onAsk, onMarket }: { question: string
           {answer.suggestions.length > 0 && <p className="small muted">Not what you meant? <button type="button" className="linklike" aria-expanded={others}
             onClick={() => showOthers(!others)}>Pick a different survey question</button></p>}
           {others && <div className="tagrow">{answer.suggestions.slice(0, 4).map(s => <button key={s.key} type="button" className="tag" title={s.text}
-            onClick={() => onAsk(question, s.key)}>{shorten(s)}</button>)}</div>}
+            onClick={() => onAsk(question, s.key, true)}>{shorten(s)}</button>)}</div>}
           {isAdmin && answer.verify && answer.understood !== "verified" && <p className="small muted">
             {verified ? <span role="status">{verified}</span> : <button type="button" className="linklike" onClick={() => void saveVerified()}>Save as verified</button>}</p>}
         </div>}
@@ -284,7 +287,8 @@ export default function Ask() {
   const [threadMarket, setThreadMarket] = useState<Market | null>(null);   // chosen in an ask-back: kept for this conversation's follow-ups
   const chooseMarket = (m: Market) => { setMarket(m); setThreadMarket(null); try { localStorage.setItem(MARKET, m); } catch { /* private window */ } };
   const weighted = useWeighted();
-  const history = useAskHistory().data?.questions ?? [];
+  const asks = useAskHistory().data;
+  const history = asks?.questions ?? [];
   // this visit's questions first (the access log is written a moment later), then earlier ones, each once
   const recent = [...new Map([...replies.map(r => r.answer.asked_as ?? r.question), ...history.map(h => h.question)]
     .map(q => [q.toLowerCase(), q])).values()].slice(0, 30);
@@ -308,8 +312,9 @@ export default function Ask() {
     box.current?.focus();
   };
   /** Keep one active question so a late reply cannot overwrite a newer one or reappear after clearing. */
-  /** fresh: a question from History, asked in a new conversation (no earlier answer to read it with, the selector's market). */
-  const ask = async (question: string, key?: string, chosen?: Market, fresh = false) => {
+  /** fresh: a question from History, asked in a new conversation (no earlier answer to read it with, the selector's market).
+      correction: another survey question picked for the answer ("Also close", "Pick a different…"), kept in the Ask log. */
+  const ask = async (question: string, key?: string, chosen?: Market, fresh = false, correction = false) => {
     question = question.trim();
     if (question.length < 3) { setError("Type a question first."); return; }
     active.current?.abort();
@@ -322,9 +327,12 @@ export default function Ask() {
     setParams(key ? { q: question, key } : { q: question }, { replace: true });
     setBusy(true); setError(""); setOffer(null);
     // a typed question goes with the latest answered one, so "What about Gen Z?" is read with it (api/assistant.py follow_on)
-    const last = key || fresh ? undefined : [...replies].reverse().find(r => r.answer.mode === "figures" && r.answer.sources.length);
+    // a databank or portal answer counts too (no survey source): "the top category in that particular sector" (30 Nov 2026)
+    const last = key || fresh ? undefined : [...replies].reverse().find(r => r.answer.mode === "figures" || r.answer.understood === "portal");
     const body = { question, market: chosen ?? (fresh ? null : threadMarket) ?? market, ...(key ? { key } : {}), ...(weighted ? { weighted: true } : {}),
-                   ...(last ? { previous: last.answer.asked_as ?? last.answer.corrected ?? last.question, previous_key: last.answer.sources[0].key } : {}) };
+                   ...(correction ? { correction: true } : {}),
+                   ...(last ? { previous: last.answer.asked_as ?? last.answer.corrected ?? last.question } : {}),
+                   ...(last?.answer.sources.length ? { previous_key: last.answer.sources[0].key } : {}) };
     try {
       // one request: the server checks the survey match with the AI only when its own reader is unsure or the question
       // joins things; a quick request first, then a check, did the search and reader work twice (Gemini's review, 30 Nov 2026)
@@ -381,12 +389,16 @@ export default function Ask() {
       </div>
     </section>
     <div className="stack ask-thread" aria-live="polite">
+      {!replies.length && !!asks?.suggestions?.length && <div className="ask-more">
+        <h3 className="ask-dig">Suggested for you</h3>
+        <div className="tagrow">{asks.suggestions.map(s => <button key={s.key + s.question} type="button" className="tag" onClick={() => void ask(s.question, s.key)}>{s.question}</button>)}</div>
+      </div>}
       {!replies.length && <div className="tagrow ask-examples" aria-label="Example questions">
         {EXAMPLES.map(q => <button key={q} type="button" className="tag" onClick={() => void ask(q)}>{q}</button>)}
       </div>}
       {replies.map((r, i) => <div key={r.id} className="ask-turn" ref={i === replies.length - 1 ? newest : undefined}>
         <Reply question={r.question} answer={r.answer} folded={i < replies.length - 1}
-               onAsk={(q, key) => void ask(q, key)} onMarket={m => { setThreadMarket(m); void ask(r.question, undefined, m); }} /></div>)}
+               onAsk={(q, key, correction) => void ask(q, key, undefined, false, correction)} onMarket={m => { setThreadMarket(m); void ask(r.question, undefined, m); }} /></div>)}
       {/* one answer only, shown once checked: no quick answer that may then change (P4, 07-ai-roadmap-architecture.md) */}
       {busy && <div className="ask-turn"><p className="ask-bubble">{asked.current}</p>
         <div className="ask-past"><p className="small muted" role="status">Checking survey questions…</p></div></div>}
