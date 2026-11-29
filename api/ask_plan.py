@@ -391,8 +391,8 @@ def plan_layout(plan: dict, rows: list[dict], shown: list[dict], subject: str, s
     row = lambda r: (r.get("group") or r["label"], r["pct"], r["n"], r["base"])   # noqa: E731
     who = f"{say['among']} in the US" if say.get("among") else "US adults"
     op = plan.get("op", "share")
-    if not assistant.subject_of(say.get("ask", "")):   # no plain phrase for it ("Recent retailers: any"): said as the answer chosen
-        subject = f"gave the answer “{subject}”"
+    if not assistant.subject_of(say.get("ask", "")) and not plan.get("planned_by"):   # no plain phrase for it ("Recent retailers: any"):
+        subject = f"gave the answer “{subject}”"   # said as the answer chosen; the AI's say_ask is already one ("did not buy food at Target")
     if op == "chain":
         found = None
     elif op in ("top", "counts"):

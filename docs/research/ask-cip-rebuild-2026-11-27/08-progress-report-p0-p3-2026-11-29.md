@@ -1,7 +1,7 @@
-# Ask CIP with a small paid AI: progress report, P0 to P3 and one improvement round (29 Nov 2026, final)
+# Ask CIP with a small paid AI: progress report, P0 to P4 (29 Nov 2026, final)
 
 For: the manager and Gemini's review. It covers the work since the amended plan (`07-ai-roadmap-architecture.md`)
-was approved on 29 Nov 2026, from about 17:35 to 19:45 IST. Every number comes from a measured run, kept in the build
+was approved on 29 Nov 2026, from about 17:35 IST to the evening. Every number comes from a measured run, kept in the build
 session's scratch folder (`baseline13/`, `baseline14/`, `baseline15/`, `aitest/`). Estimates are marked as estimates.
 This version replaces the draft sent earlier the same evening; section 5 lists what changed.
 
@@ -15,7 +15,8 @@ This version replaces the draft sent earlier the same evening; section 5 lists w
 - **P2 (AI on single questions):** done.
 - **P3 (AI writes plans for compound questions):** done, including the three-way model check and a full score.
 - **Improvement round (section 3a):** done.
-- **P4 (screen, per-person limit) and P5 (staging):** not started.
+- **P4 (screen, per-person limit, health counters):** done, checked in a browser (section 3b).
+- **P5 (staging):** not started; waits for your yes.
 
 **Spend:** $0.47 of the $1.90 test cap, 1,319 AI calls. Nothing is switched on in staging, nothing is committed, and
 the live server was not touched.
@@ -164,6 +165,26 @@ before it was made. Every set was then re-scored, with the AI off and on.
 **After the round:** AI on 710 (was 707), AI off 698 (unchanged). Hard H115 is now right and H126 wrong; nothing else
 changed for the worse.
 
+### 3b. P4: the screen, a daily limit, health counters ($0.002)
+
+| Change | Detail |
+|---|---|
+| One answer after "Checking survey questions…" | The Ask page no longer shows a quick answer that may change a second later. If the check takes over 15 s, the quick answer is shown with a note saying so. |
+| The page accepts the AI's plan | It kept only single-question readings (`understood` "model"), so an AI-written plan ("ai plan") was thrown away. |
+| A question that joins things asks for the check | (`ask_plan.MAY_JOIN`) Before, only an unsure single-question reading did. |
+| A plan's answer is never asked back "US or China?" | **Found in the browser check:** with Both, the page's default market, every compound answer was replaced by "Both the US and China surveys ask this. Which results do you want?" Plans run on the US weekly tracker only. The pattern plans had the same bug before this work. |
+| The AI's own phrase leads | "79.0% of Walmart food shoppers did not buy food at Target", not "… gave the answer 'did not buy food at Target'". |
+| A daily AI allowance | 200 readings a person a day (`config/access.yml` `daily_limits.ask_ai`). Past it, Ask answers with its own rules, and the super admin is never limited. This adds to the existing 10 checks a minute. |
+| Health counters | The admin health report's `ask_model` now has `calls_since_start` by kind (reading, compound plan, failed). |
+| Docs | API.md, the API guide page, What's new and CHANGELOG. |
+
+**Browser check** (local API on port 8024, signed in as the super admin, 19:30-19:46 IST, 4 AI calls, $0.002):
+- "Among Walmart food shoppers on 16 Nov, what share did NOT also buy food at Target?" → 79.0%, matching the answer key.
+- Costco / Walmart → 36.6% against 35.1% of all US adults.
+- Kroger / Costco → 77.9% against 81.7%.
+- "Checking survey questions…" shows alone while the AI works.
+- No horizontal overflow at 1600, 1024 and 375 px; no console errors.
+
 ---
 
 ## 4. Where things stand
@@ -223,7 +244,7 @@ changed for the worse.
 
 | Item | Amount |
 |---|---|
-| OpenAI spend, all runs (one shared spend file, hard stop $1.90) | **$0.47**, 1,319 calls |
+| OpenAI spend, all runs (one shared spend file, hard stop $1.90) | **$0.47**, 1,319 calls, plus $0.002 (4 calls) in the P4 browser check |
 | P2 | $0.27 |
 | P3 (first passes, three-way check, two full scores) | $0.20 |
 | Improvement round | $0.007 (most plans reused from cache) |
@@ -274,7 +295,6 @@ changed for the worse.
 |---|---|---|---|
 | Decide | Turn the AI on for staging as measured (+12 overall, +4 held-out-2) | — | your decision |
 | A fresh test set | 30-60 new real staff questions with fixed survey dates, never tuned on; analyst review of disputed and stale keys | $0 | — |
-| P4 | "Checking survey questions…" then one answer; per-person limit; health counters; API docs; full tests; browser check on a separate port at every width | $0 | review passed |
 | P5 | After your yes: patch to `cip-stg` (you commit); the OpenAI key and `CIP_ASK_BUDGET_USD=3` in the Azure app settings; `/healthz` 200 | $0 | your approval |
 
 ---
@@ -288,6 +308,10 @@ changed for the worse.
 | `api/assistant.py` | AI_EVERY switch; exact-only reuse (`normalised`); the reader's-none guard; "latest" in the old-study guard; `quick` passed to the plan path; a safe read of `verify` |
 | `api/ask_index.py` | comment only |
 | `scripts/ask_hard.py` | single asked figure checked in the sentence; logging off only when run |
+| `frontend/src/screens/Ask.tsx` | one answer after "Checking survey questions…"; the AI's plan accepted; the quick answer after 15 s with a note |
+| `shared/core/access.py`, `config/access.yml`, `api/main.py` | the daily AI allowance (spend_today, daily_limits.ask_ai) |
+| `docs/API.md`, `frontend/src/screens/ApiGuide.tsx` | the ask route: the check for joined questions, `ai plan`, the daily allowance |
+| `.claude/launch.json` | `ask-review-ai`, a local review server with a small AI cap (browser checks only) |
 | `tests/test_assistant.py`, `tests/test_ask_hard.py` | tests for each change (831 pass) |
 | `docs/CHANGELOG.md`, `frontend/src/screens/WhatsNew.tsx` | two entries, same words in both |
 | `status/README.md` | the Ask CIP row |

@@ -492,6 +492,11 @@ def test_a_question_joining_things_asks_the_page_for_the_ai_check(index, monkeyp
     monkeypatch.setattr(assistant.ask_model, "ready", lambda: False)
     assert not assistant.ask("Among Target shoppers, what share did NOT buy from Amazon?", index, EVERYONE, "all", quick=True).get("check")
     assert "calls_since_start" in assistant.ask_model.status()
+    monkeypatch.setattr(assistant, "answer", lambda *a, **k: {"mode": "figures", "understood": "ai plan", "sources": [{"key": "CSI-US/tracker/XQ1"}],
+                                                             "answer": "x", "plan": {}})
+    monkeypatch.setattr(assistant, "twin_of", lambda *a: "CSI-CN/tracker/XQ1")
+    planned = assistant.ask("18-34s vs 55 and over: bought anything online", index, EVERYONE, "all", quick=False, market="both")
+    assert planned["mode"] == "figures"   # a plan (US weekly tracker only) is never turned into "US results or China results?"
 
 
 def test_the_same_person_asking_again_gets_the_learned_answer_not_the_kept_quick_one(index, monkeypatch):

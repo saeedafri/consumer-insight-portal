@@ -2163,7 +2163,8 @@ def ask(question: str, index: Index, visible: set[int], scope: str, quick: bool 
         if moved.get("mode") == "figures":
             found = {**moved, "notice": f"The {MARKET_NAMES[market]} survey does not ask this, so these are {MARKET_NAMES[other]} results."}
     elif market == "both" and not named and key is None and found.get("mode") == "figures" and found["sources"] \
-            and (twin := twin_of(found["sources"][0]["key"], index, visible)):
+            and found.get("understood") not in ("plan", "ai plan") \
+            and (twin := twin_of(found["sources"][0]["key"], index, visible)):   # a plan runs on the US weekly tracker only: never asked back
         mine = index.docs[found["sources"][0]["key"]]
         sides = sorted([(index.country.get(mine["surveys"][-1], "US"), mine["last"]), (index.country.get(index.docs[twin]["surveys"][-1], "US"), index.docs[twin]["last"])])
         found = {"answer": "Both the US and China surveys ask this. Which results do you want?", "mode": "choose", "no_source": True,
