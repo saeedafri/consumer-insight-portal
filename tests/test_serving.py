@@ -380,13 +380,27 @@ def test_the_week_before_is_paired_by_answer_label_not_its_code():
     ("Walmart", later "Walmart.com") still pairs."""
     def cell(sid, code, label, qcode="Q2"):
         return {"survey_id": sid, "question_id": sid, "item_id": 0, "option_id": code, "qcode": qcode, "item_label": "",
-                "option_code": code, "option_label": label, "dim": "total", "dim_value": "Total", "concept_option_id": None}
+                "option_code": code, "option_label": label, "dim": "total", "dim_value": "Total", "concept_option_id": None,
+                "qtext": qcode}
     now = [cell(2, 1, "Public transportation"), cell(2, 2, "Restaurants"), cell(2, 1, "Walmart.com", "Q9")]
     then = [cell(1, 1, "Restaurants"), cell(1, 2, "Public transportation"), cell(1, 1, "Walmart", "Q9")]
     waves = serving._index(now + then)
     assert serving.counterpart(waves, 2, 1, now[0])["option_label"] == "Public transportation"
     assert serving.counterpart(waves, 2, 1, now[1])["option_label"] == "Restaurants"
     assert serving.counterpart(waves, 2, 1, now[2])["option_label"] == "Walmart"
+
+
+def test_the_week_before_is_its_own_question_before_a_harmonised_twin():
+    """The E2E check of 28 Nov 2026: 15 Jun 2026 asked the GenAI shopping question twice (D16 of 348 people, G6A of 369),
+    D16 harmonised to 22 Jun's answers and its own G6A not, so 22 Jun's G6A showed D16's 17.2% as last week's."""
+    wording = "which of the following statements best represents your use of genai for shopping"
+    def cell(sid, qcode, concept, n, base):
+        return {"survey_id": sid, "question_id": f"{sid}{qcode}", "item_id": 0, "option_id": f"{sid}{qcode}1", "qcode": qcode,
+                "item_label": "", "option_code": 1, "option_label": "Have used GenAI to shop", "dim": "total", "dim_value": "Total",
+                "concept_option_id": concept, "qtext": wording, "n": n, "base_n": base}
+    now, twin, own = cell(246, "G6A", 308, 68, 402), cell(515, "D16", 308, 60, 348), cell(515, "G6A", 15457, 69, 369)
+    waves = serving._index([now, twin, own])
+    assert serving.counterpart(waves, 246, 515, now) is own
 
 
 def test_rebuilding_a_wave_keeps_its_answers_for_two_cut_crosstabs(csi_db):

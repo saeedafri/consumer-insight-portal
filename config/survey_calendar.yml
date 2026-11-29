@@ -5,19 +5,34 @@
 # is the lead sector; the 12 sectors below rotate in this order, so each one
 # returns every 12 weeks (Jul 2025 - Oct 2026: gaps of 12 weeks, ±1 for holidays).
 # The rest of the title are recurring topics, seasonal trackers and one-off events.
+# A sector's `question` is its module's own purchase question: once a wave is loaded it decides, as for topics below
+# (13 Oct 2025, "inc Luxury + Holiday tracker + Big Deal Days Retro", asked the whole footwear module FW1-FW6, and
+# 18 Aug 2025 the home furnishings one; the E2E check of 28 Nov 2026). The lead sector still comes from the title.
 sectors:
-  - {code: DRUGSTORE,        name: "Drugstore / pharmacy",          title: 'drug ?stores?|pharmacy'}
-  - {code: ECOMMERCE,        name: "eCommerce",                     title: 'e-?commerce'}
-  - {code: LUXURY,           name: "Luxury",                        title: 'luxury'}
-  - {code: DEPT_STORES,      name: "Department stores",             title: 'dept\.? store?s?|department stores?'}   # "Dept stors", 2 Oct 2023
-  - {code: BEAUTY,           name: "Beauty",                        title: 'beauty'}
-  - {code: HOME_FURNISHINGS, name: "Home furnishings",              title: 'home furnishings?'}
-  - {code: HOME_IMPROVEMENT, name: "Home improvement / DIY",        title: 'home[- ]improvement'}
-  - {code: SOCIAL_COMMERCE,  name: "Social commerce",               title: 'social commerce'}
-  - {code: OFF_PRICE,        name: "Off-price / dollar stores",     title: 'off[- ]?price|dollar stores?'}
-  - {code: APPAREL,          name: "Apparel",                       title: 'apparel|clothing'}   # 2022: "incl. clothing shopping"
-  - {code: MASS_WAREHOUSE,   name: "Mass merchants / warehouse clubs", title: 'mass merch|warehouse'}
-  - {code: FOOTWEAR,         name: "Footwear",                      title: 'footwear'}
+  - {code: DRUGSTORE,        name: "Drugstore / pharmacy",          title: 'drug ?stores?|pharmacy',
+     question: 'purchased from a drug store or pharmacy in the past three months'}
+  - {code: ECOMMERCE,        name: "eCommerce",                     title: 'e-?commerce',
+     question: 'purchased any products online in the past three months'}
+  - {code: LUXURY,           name: "Luxury",                        title: 'luxury',
+     question: 'purchased any luxury products in the past three months'}
+  - {code: DEPT_STORES,      name: "Department stores",             title: 'dept\.? store?s?|department stores?',
+     question: 'purchased any products from a department store in the past three months'}   # "Dept stors", 2 Oct 2023
+  - {code: BEAUTY,           name: "Beauty",                        title: 'beauty',
+     question: 'purchased any beauty products'}
+  - {code: HOME_FURNISHINGS, name: "Home furnishings",              title: 'home furnishings?',
+     question: 'purchased any home-furnishing'}
+  - {code: HOME_IMPROVEMENT, name: "Home improvement / DIY",        title: 'home[- ]improvement',
+     question: 'purchased any home-improvement'}
+  - {code: SOCIAL_COMMERCE,  name: "Social commerce",               title: 'social commerce',
+     question: 'used social media as part of the overall shopping process'}
+  - {code: OFF_PRICE,        name: "Off-price / dollar stores",     title: 'off[- ]?price|dollar stores?',
+     question: 'purchased any items from an off-price retailer'}
+  - {code: APPAREL,          name: "Apparel",                       title: 'apparel|clothing',
+     question: 'purchased any clothing or apparel accessories in the past three months'}   # 2022: "incl. clothing shopping"
+  - {code: MASS_WAREHOUSE,   name: "Mass merchants / warehouse clubs", title: 'mass merch|warehouse',
+     question: 'purchased from any of these mass merchandisers'}
+  - {code: FOOTWEAR,         name: "Footwear",                      title: 'footwear',
+     question: 'purchased any footwear in the past three months'}
 topics:            # recurring add-ons, paired with sectors
   # `question`: the wording of the topic's own questions (its tracker's, config/dashboards.yml). Once a wave is loaded
   # it decides, not the title: most titles do not name every topic they carry (725 asked the gas questions under

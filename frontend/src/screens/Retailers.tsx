@@ -18,6 +18,7 @@ import { Card, Empty, ExportButtons, Failure, marketOptions, SkeletonScreen } fr
 import { downloadTable } from "../csv";
 import { fmtDate } from "../stats";
 import { C } from "../theme";
+import { baseText } from "../weekly";
 
 type Mode = "retailer" | "retailers" | "sector" | "sectors";
 const MODES: [Mode, string][] = [["retailer", "Retailer"], ["retailers", "Compare retailers"], ["sector", "Sector"], ["sectors", "Compare sectors"]];
@@ -205,7 +206,7 @@ function Highlights({ data, sides, series, mode }: { data: Data; sides: Side[]; 
     const feelings = shown.map(({ s, i, side, r }) => ({ s, i, figure: feeling(data, side, r) }));
     if (feelings.some(x => x.figure)) cards.push({ title: "Shoppers who feel positive", target: "sentiment", lines: feelings.map(({ s, i, figure }) =>
       ({ who: s.label, value: figure ? pct(share(figure[1], figure[2])) : "not asked", colour: colour(i),
-         note: figure ? `Very or somewhat positive · ${fmtDate(figure[0])}` : market.sector ? `Not asked in the ${market.name.toLowerCase()} survey` : "No sector module asked about it" })) });
+         note: figure ? `Very or somewhat positive · ${fmtDate(figure[0])} · ${baseText(figure[2])}` : market.sector ? `Not asked in the ${market.name.toLowerCase()} survey` : "No sector module asked about it" })) });
   }
   const go = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });   // a card's chart
   return <section aria-label="At a glance">

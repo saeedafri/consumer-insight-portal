@@ -48,8 +48,19 @@ def test_a_loaded_wave_carries_the_topics_it_asked_whatever_its_title_says():
     assert ("FINANCIAL_HEALTH", "topic", False) in modules("Shopping and Spending - inc Luxury + Holiday tracker + Big Deal Days Retro", [
         "How likely are you to receive an economic windfall like student loan forgiveness in the coming 12 months?"])
     genai = "Shopping and Spending - inc Apparel + GenAI + MidEast Gas Price Shock + Big Deal Days"
-    assert {m[0] for m in modules(genai, gas)} == {"APPAREL", "MIDEAST_GAS", "BIG_DEAL_DAYS"}   # no GenAI question: no GenAI
+    apparel = "Have you purchased any clothing or apparel accessories in the past three months?"
+    assert {m[0] for m in modules(genai, gas + [apparel])} == {"APPAREL", "MIDEAST_GAS", "BIG_DEAL_DAYS"}   # no GenAI question: no GenAI
     assert ("GENAI", "topic", False) in modules(genai)                                          # until loaded, its title
+
+
+def test_a_loaded_wave_carries_the_sector_modules_it_asked_and_its_title_names_the_lead():
+    """The E2E check of 28 Nov 2026: 13 Oct 2025, "inc Luxury + Holiday tracker + Big Deal Days Retro", asked the whole
+    footwear module (FW1-FW6) and was left off the Footwear tracker; the lead sector stays the title's first."""
+    title = "Shopping and Spending - inc Luxury + Holiday tracker + Big Deal Days Retro"
+    asked = ["Have you purchased any luxury products in the past three months?", "Have you purchased any footwear in the past three months?"]
+    found = modules(title, asked)
+    assert ("LUXURY", "sector", True) in found and ("FOOTWEAR", "sector", False) in found
+    assert ("FOOTWEAR", "sector", False) not in modules(title)   # not loaded yet: the title alone
 
 
 def test_the_rotation_predicts_the_next_lead_sector():

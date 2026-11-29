@@ -58,8 +58,8 @@ def events(title: str) -> list[str]:
 def classify(title: str, questions: Optional[Iterable[str]] = None, tags: Iterable[str] = ()) -> list[dict]:
     """[{code, name, kind, is_lead}] for one survey. kind: sector, topic,
     seasonal, event (a one-off "+ X" in a tracker title), annual, adhoc.
-    questions: a loaded wave's question wordings (None: not loaded); then a seasonal or topic rule with a `question`
-    is decided by them alone, not by the title."""
+    questions: a loaded wave's question wordings (None: not loaded); then a sector, seasonal or topic rule with a
+    `question` is decided by them alone, not by the title; the lead sector is still the title's first."""
     cfg = load_config()
     title = " ".join(str(title or "").split())
     found: dict[str, dict] = {}
@@ -76,6 +76,7 @@ def classify(title: str, questions: Optional[Iterable[str]] = None, tags: Iterab
             add(_slug(re.sub(r"\b(19|20)\d{2}\b", "", title)), title, "adhoc")
         return list(found.values())
     parts = [p.strip() for p in title.split(" - inc ", 1)[-1].split("+") if p.strip()]
+    lead = next((r["code"] for r in cfg["sectors"] if parts and re.search(r["title"], parts[0], re.I)), None)
     for i, part in enumerate(parts):
         hit = False
         for kind in ("sectors", "seasonal", "topics"):
@@ -87,10 +88,11 @@ def classify(title: str, questions: Optional[Iterable[str]] = None, tags: Iterab
                     hit = True
         if not hit:
             add(_slug(re.sub(r"\bretro\b", "", part, flags=re.I)), part, "event")
-    for kind in ("seasonal", "topics"):
+    for kind in ("sectors", "seasonal", "topics"):
         for rule in cfg[kind]:
             if questions is not None and "question" in rule and any(re.search(rule["question"], q, re.I) for q in questions):
-                add(rule["code"], rule["name"], {"seasonal": "seasonal", "topics": "topic"}[kind])
+                add(rule["code"], rule["name"], {"sectors": "sector", "seasonal": "seasonal", "topics": "topic"}[kind],
+                    lead=rule["code"] == lead)
     return list(found.values())
 
 
@@ -119,7 +121,7 @@ def rebuild(conn=None) -> int:
 def wave_modules(conn) -> list[dict]:
     """cip_wave_module's rows as rebuild writes them, read only (tests and a dry run call it too)."""
     cfg = load_config()
-    patterns = [r["question"] for kind in ("seasonal", "topics") for r in cfg[kind] if "question" in r]
+    patterns = [r["question"] for kind in ("sectors", "seasonal", "topics") for r in cfg[kind] if "question" in r]
     register = conn.execute(text(
         "SELECT forsta_path, title, tags, launched_at, created_on, survey_id FROM cip_forsta_survey")).all()
     asked: dict[int, list[str]] = {}   # every loaded wave, with the wordings a rule's `question` names (maybe none)
@@ -128,7 +130,7 @@ def wave_modules(conn) -> list[dict]:
         found = asked.setdefault(sid, [])
         if any(re.search(p, qtext or "", re.I) for p in patterns):
             found.append(qtext)
-    by_question = {r["code"] for kind in ("seasonal", "topics") for r in cfg[kind] if "question" in r}
+    by_question = {r["code"] for kind in ("sectors", "seasonal", "topics") for r in cfg[kind] if "question" in r}
     rows = []
     for path, title, tags, launched, created, sid in register:
         day = _day(launched)

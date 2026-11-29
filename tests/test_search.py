@@ -72,3 +72,18 @@ def test_the_typed_code_own_words_and_many_waves_come_first():
     assert found("q4") == ["q4", "Q4"]                                # the typed code, the one asked in 200 waves first
     assert found("walmart") == ["q4", "Q4"]
     assert found("holiday shopping status") == ["XM3", "D3"]         # its own words, not the survey titles
+
+
+def test_a_question_saying_the_typed_words_comes_before_one_found_by_a_synonym():
+    """The E2E check of 28 Nov 2026, second round: "GenAI shopping" put D31 ("your use of GenAI for shopping") 9th,
+    behind questions on AI tools found only through the synonym "ai" (their wording as of 23 Nov 2026)."""
+    docs = [{"qcode": "D28", "text": "Which, if any, of the following AI tools have you used in the last two weeks?",
+             "answers": "ChatGPT · Gemini · Claude · Grok · Perplexity · An AI chatbot / shopping assistant · Copilot",
+             "titles": "Shopping and Spending", "waves": 40, "last": "2026-11-23"},
+            {"qcode": "D31", "text": "Which of the following statements best represents your use of GenAI for shopping (generating ideas, researching products, finding vendors, etc)?",
+             "answers": "Have used GenAI to shop · Plan to use GenAI to shop within the next six months · Will not use GenAI to shop",
+             "titles": "Shopping and Spending", "waves": 16, "last": "2026-11-23"},
+            *({"qcode": f"X{k}", "text": f"Another question {k}?", "answers": "Yes · No", "titles": "Other", "waves": 1, "last": "2026-01-01"}
+              for k in range(8))]
+    synonyms = [["ai", "artificial intelligence", "genai", "gen ai", "chatgpt", "gemini", "copilot", "generative ai"]]
+    assert [d["qcode"] for d in SearchIndex(docs, synonyms).search("GenAI shopping")["results"]] == ["D31", "D28"]

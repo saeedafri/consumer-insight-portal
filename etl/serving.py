@@ -174,14 +174,17 @@ def _index(cells: list[dict]) -> dict:
 
 
 def counterpart(waves: dict, mine: int, other, c: dict):
-    """The same answer and cut in another wave: by harmonised answer when both have one, else by question code and
-    answer label when that is unique in both waves, else (an answer reworded under its code: "Walmart", later
+    """The same answer and cut in another wave: by question code and answer label when that is unique in both waves and
+    asked in the same words, else by harmonised answer when both have one, else by code and label as before, else (an answer reworded under its code: "Walmart", later
     "Walmart.com") by answer code, when neither wave has the other's label. Never by code alone where the labels say
     otherwise: Aug 2022's weeks numbered the same answers differently, and 22 Aug compared "public transportation"
     with another answer's 41.7 (the E2E check of 28 Nov 2026)."""
     w, me = waves.get(other), waves[mine]
     if not w:
         return None
+    same = w["label"].get(_label(c)) if me["label"].get(_label(c)) is c else None
+    if same and same_question(c, same):   # its own code, answer and words first: 15 Jun 2026 asked the GenAI shopping
+        return same                       # question twice (D16, G6A), and the concept led 22 Jun's G6A to D16 (E2E check)
     if _concept(c) and w["concept"].get(_concept(c)):
         return w["concept"][_concept(c)]
     if _label(c) in w["label"]:

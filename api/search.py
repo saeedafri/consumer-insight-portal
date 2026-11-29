@@ -63,8 +63,9 @@ class SearchIndex:
         close = difflib.get_close_matches(word, self.vocab, n=1, cutoff=0.8)
         return close[0] if close else word
 
-    def understand(self, query: str) -> tuple[list[list[str]], list[str], list[str]]:
-        """Word groups to AND together (each an OR of alternatives), plus the corrections and expansions made."""
+    def understand(self, query: str) -> tuple[list[list[str]], list[str], list[str], list[str]]:
+        """Word groups to AND together (each an OR of alternatives), the corrections and expansions made, and the words
+        as typed (corrected, no synonyms)."""
         words = WORD.findall(query.lower())
         words = [w for w in words if w not in FILLER_WORDS] or words
         fixed = [self.correct(w) for w in words]
@@ -78,7 +79,7 @@ class SearchIndex:
                 used.update(WORD.findall(hit))
                 expansions.append(f"{hit} → {', '.join(t for t in group if t != hit)}")
         groups += [[w] for w in fixed if w not in used]
-        return groups, corrections, expansions
+        return groups, corrections, expansions, fixed
 
     @staticmethod
     def _fts(groups: list[list[str]], join: str) -> str:
@@ -87,9 +88,10 @@ class SearchIndex:
         return f" {join} ".join(alt(g) for g in groups if any(WORD.findall(t) for t in g))
 
     def search(self, query: str, limit: int = 40, offset: int = 0) -> dict:
-        groups, corrections, expansions = self.understand(query)
+        groups, corrections, expansions, words = self.understand(query)
         how, ids, total = "words", [], 0
-        match = lambda table, expr: self._match(table, expr, limit, offset, query.strip().upper())
+        typed = self._fts([[w] for w in words], "AND")   # the words as typed, no synonyms: ranks those saying them first
+        match = lambda table, expr: self._match(table, expr, limit, offset, query.strip().upper(), typed)
         with self.lock:
             if groups:
                 ids, total = match("words", self._fts(groups, "AND"))
@@ -104,11 +106,13 @@ class SearchIndex:
         hidden = ("answers", "titles")   # searched, but too long to send back
         return {"results": [{k: v for k, v in self.docs[i].items() if k not in hidden} for i in ids], "total": total, "understood": {"corrected": corrections, "expanded": expansions, "matched_by": how}}
 
-    def _match(self, table: str, expr: str, limit: int, offset: int = 0, code: str = "") -> tuple[list[int], int]:
+    def _match(self, table: str, expr: str, limit: int, offset: int = 0, code: str = "", typed: str = "") -> tuple[list[int], int]:
         """One page of matches, best first (`limit` from `offset`), and how many match in all ("51–100 of 412"). Best: the
         question whose code was typed (`code`), then those that match in their own words (code, text, answers), not only
         in the titles of the surveys that asked them, then relevance (BM25) raised by the waves that asked it, then the
-        latest asked. Before, the weekly tracker's own questions sank under one-off surveys: the weekly q4 was 53rd of 57
+        latest asked; among its own words, a question that says every typed word itself before one found only through a
+        synonym ("GenAI shopping": G6A's "use of GenAI for shopping" was 8th behind questions about AI tools; the E2E check
+        of 28 Nov 2026, second round). Before, the weekly tracker's own questions sank under one-off surveys: the weekly q4 was 53rd of 57
         for "q4" and 225th of 230 for "Walmart", and XM3 19th of 21 for "holiday shopping status", behind "What is your
         relationship status?" asked in surveys titled "Holiday Shopping" (the E2E check of 28 Nov 2026)."""
         if not expr:
@@ -118,12 +122,14 @@ class SearchIndex:
             rows = self.db.execute(f"SELECT rowid, {weights} FROM {table} WHERE {table} MATCH ?", (expr,)).fetchall()
             own = {r[0] for r in self.db.execute("SELECT rowid FROM words WHERE words MATCH ?", (f"{{qcode text answers}} : ({expr})",))} \
                 if table == "words" else set()
+            said = {r[0] for r in self.db.execute("SELECT rowid FROM words WHERE words MATCH ?", (f"{{qcode text answers}} : ({typed})",))} \
+                if table == "words" and typed else set()
         except sqlite3.OperationalError:   # a stray operator in user text: treat it as no match
             return [], 0
 
         def rank(row: tuple) -> tuple:   # BM25 is negative, lower is better: x7.2 for the weekly q4's 73 waves, x3.6 for 6
             doc = self.docs[row[0]]
-            return (doc["qcode"].upper() != code, row[0] not in own, round(row[1] * (1 + math.log2(doc.get("waves") or 1)), 1),
+            return (doc["qcode"].upper() != code, row[0] not in own, row[0] not in said, round(row[1] * (1 + math.log2(doc.get("waves") or 1)), 1),
                     -_recency(doc))
         ranked = sorted(rows, key=rank)
         return [r[0] for r in ranked[offset:offset + limit]], len(rows)
