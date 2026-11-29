@@ -100,6 +100,7 @@ def no_ask_reader(monkeypatch):
     rule a test can state. A test that needs it sets api/ask_model.py read_pick itself."""
     from api import ask_model
     monkeypatch.setattr(ask_model, "reader", lambda: None)
+    monkeypatch.setattr(ask_model, "TEMPORARY_KEY", "")   # a key pasted in code (staging, 29 Nov 2026) never reaches a test
 
 
 @pytest.fixture(autouse=True)
