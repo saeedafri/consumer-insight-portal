@@ -25,6 +25,20 @@ def question_file(waves, versions, answers, cuts, cells):
             "w": list(w), "c": list(c), "a": list(a), "n": list(n), "b": list(b)}
 
 
+def test_an_old_studys_stored_name_gives_way_unless_the_question_names_its_period(index, monkeypatch):
+    """api/assistant.py answer: "Top food retailers, last 8 weeks", one of the page's own examples, used a 2022 one-off's
+    analyst name and was answered from 2022 (30 Nov 2026): a name from a study asked over a year ago is searched instead,
+    unless the question names a period that study covers."""
+    index.names = {name_key("Recent retailer purchases"): ["CSI-US/tracker/XQ1"]}
+    monkeypatch.setitem(index.docs["CSI-US/tracker/XQ1"], "last", "2022-06-20")   # as if asked last in 2022
+    monkeypatch.setitem(index.docs["CSI-US/tracker/XQ1"], "dates", ["2022-06-13", "2022-06-20"])
+    assert assistant.answer("Recent retailer purchases, last 8 weeks", index, EVERYONE, quick=True).get("understood") != "named"
+    assert assistant.answer("Recent retailer purchases by generation", index, EVERYONE, quick=True).get("understood") == "named"   # no period: the
+    # name stands, as a seasonal question asked last autumn is right ("Thanksgiving spending", TH3)
+    kept = assistant.answer("Recent retailer purchases in 2022", index, EVERYONE, quick=True)   # its own year: that question, its period checked
+    assert "period you named" in kept["answer"] and "Which of these retailers have you bought from" in kept["answer"]
+
+
 @pytest.fixture()
 def index(tmp_path):
     root = tmp_path / "questions" / "CSI-US" / "tracker"
@@ -1539,6 +1553,8 @@ def test_a_median_or_average_of_dollar_bands_is_worked_out_from_the_counts():
            "people": np.array([[[10, 20, 30, 40, 99]]])}   # "Don't know" left out: 100 gave an amount, the 50th is in $300-$499
     assert ask_figures.middle(fig) == [(0, "$300-$499", round((10 * 50 + 20 * 199.5 + 30 * 399.5 + 40 * 4000) / 100))]
     assert ask_figures.middle({**fig, "answers": ["Yes", "No", "Maybe", "Never", "Other"]}) == []   # not amounts: nothing
+    weighted = {**fig, "people": np.array([[[10, 20, 30, np.nan, 99]]])}   # a weighted band with no figure: no crash
+    assert ask_figures.middle(weighted)[0][1] == "$100-$299"
 
 
 def test_a_named_period_is_said_by_the_dates_not_repeated_as_what_people_did():
@@ -1655,6 +1671,18 @@ def test_a_follow_up_pointing_back_takes_the_last_questions_subject():
         == "How much are people spending on clothing?"   # the sector's subject word, not its "top category"
     assert carry("What about this year?", "Which brands lead the beauty sector?") is None   # a time, not a pointer
     assert carry("What share of Gen Z?", "What is the leading retailer in the clothing sector?") is None
+    # not pointers (review of 30 Nov 2026): "of those", a comparison, "that" as a conjunction, a filler or possessive as subject
+    assert carry("Of those, how many are Gen Z?", "Which discount retailer is used most?") is None
+    assert carry("How does November compare with that?", "Spending in the clothing sector") is None
+    assert carry("Do people think that retailers are raising prices?", "Who leads the discount retailer list?") is None
+    assert carry("How much are people spending on it?", "Amazon's market share by category") is None
+
+
+def test_whats_happening_with_a_tracker_gets_its_summary_and_survey_questions_stay_searches():
+    """api/assistant.py topic_of: "What's happening with geopolitics?" missed the tracker ("happening" was no verdict word,
+    30 Nov 2026); a tracker word inside a survey question never takes it."""
+    assert assistant.topic_of("what's happening with geopolitics?") == ("mideast_gas", "geopolitics")
+    assert all(assistant.topic_of(q) is None for q in ("tariffs", "top beauty retailers", "how is glp-1 affecting grocery spending?"))
 
 
 def test_the_ais_plan_becomes_the_engines_and_wrong_plans_are_named():

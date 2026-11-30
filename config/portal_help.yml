@@ -9,11 +9,17 @@
 #   link     the page's address in the portal (frontend/src/main.tsx routes); none for a topic with no page of its own
 #   answer   what it is, in one or two plain sentences; how-to steps only where they hold no data
 # A question no words matched is compared by meaning with each topic (its answer's first sentence and its words), the
-# methodology parts, the events, the trackers and the sectors (api/ask_portal.py catalog, nearest).
+# methodology parts, the events and the sectors (api/ask_portal.py catalog, nearest).
 #
 # methodology, whats_new, api_guide, crosstab, expectations, sector_databank and retailer_databank also add a live line
 # in code (api/ask_portal.py live_line): read from config/methodology.yml, docs/CHANGELOG.md, docs/API.md,
 # config/crosstab_banners.yml and the published files.
+
+# nearest(): how close in meaning (0 to 1) a question must sit to a portal item before it is read as one, and only when it
+# is also closer to that item than to any survey question. Measured 30 Nov 2026 for the bge-small model on the 882 test
+# questions (scripts/ask_*.yml, the no-answer cases, the tests'): none taken. 0.62 sits between the gibberish "NDll"
+# (0.598) and the lowest portal question taken (0.650); measure again before changing it or the search model
+semantic_floor: 0.62
 
 topics:
   us_tracker:

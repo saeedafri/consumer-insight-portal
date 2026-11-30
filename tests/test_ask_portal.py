@@ -2,7 +2,9 @@
 
 Checks: portal questions are answered and survey questions are not (both ways, many wordings); someone without a menu
 gets a description and never its figures or link; each of the 11 retail events answers from a small expected-vs-actual
-fixture, exact figures only; a databank answer; tracker explainers and the new aliases; a list-only dashboard's summary.
+fixture, exact figures only; a databank answer; tracker explainers and the new aliases; a list-only dashboard's summary;
+questions in other words found by meaning (nearest, with the local search model and a few survey questions' vectors),
+never a survey question, and with the same menu rules; an exact answer never waits on or fails with the index.
 """
 from __future__ import annotations
 
@@ -12,13 +14,24 @@ from types import SimpleNamespace
 
 import pytest
 import yaml
+from fastapi import HTTPException
 
-from api import ask_portal, assistant
+from api import ask_model, ask_portal, assistant
 from shared.core import access
 
 ADMIN = {"email": "admin@coresight.com", "role": "super_admin", "features": access.rules()["features"], "client": None, "sid": "s"}
 ANALYST = {"email": "analyst@coresight.com", "role": "analyst", "features": ["ask", "methodology", "whats_new", "library"], "client": None, "sid": "s"}
 EVENTS = [e["name"] for e in yaml.safe_load(open(ask_portal.REPO / "config" / "expectations.yml"))["events"]]
+SURVEYS = ["Valentine's Day spending expectations. How much do you expect to spend on Valentine's Day this year?",
+           "Halloween spending expectations. How much do you expect to spend on Halloween this year?",
+           "Following the Middle East conflict. How much attention are you paying to the conflict in the Middle East?",
+           "Recent clothing purchases. Have you bought clothing or accessories in the past three months?",
+           "Retailers shopped. Which of these retailers have you bought from in the past two weeks? | answers: Amazon; Walmart",
+           "Impact of tariffs. How have tariffs changed the way you shop?",
+           # the published index's closest survey questions to "Top beauty retailers" and the grocery questions below
+           "Beauty product retailers. Which, if any, of the following retailers have you purchased beauty products from?",
+           "Monthly grocery spending changes with GLP-1. Since starting GLP-1 therapy, how has your total monthly grocery spending changed?",
+           "Changes in grocery shopping habits. How (if at all) have you changed your grocery shopping in response to prices?"]
 
 
 def write(folder, name, data):
@@ -68,7 +81,8 @@ def test_portal_questions_answer_with_their_page(published, question, key):
     "show me a crosstab of holiday shopping by generation", "Top beauty retailers", "How worried are people about tariffs?",
     "tell me about the tariffs tracker", "holiday outlook", "how is GLP-1 performing?", "What's new with consumer spending?",
     "Which retailers do Gen Z prefer?", "Holiday shopping progress by generation", "Walmart shoppers by income", "geopolitics",
-    "What share expected to shop Black Friday vs Cyber Monday?", "Black Friday spending expectations compared with last year"])   # surveys, not events
+    "What share expected to shop Black Friday vs Cyber Monday?", "Black Friday spending expectations compared with last year",
+    "What share planned to shop on Black Friday?"])   # surveys, not events
 def test_survey_and_tracker_questions_are_left_to_the_search(published, question):
     assert ask_portal.answer(question, ADMIN) is None
 
@@ -109,6 +123,7 @@ def test_each_event_answers_from_the_payload(published, name):
     else:
         assert "“Yes” 64.6% expected against 46.8% actual" in found["headline"]
     assert ask_portal.answer(f"did people spend what they expected on {words}?", ADMIN)["headline"] == found["headline"]
+    assert ask_portal.answer(f"How did {words} turn out compared to what people planned?", ADMIN)["headline"] == found["headline"]
 
 
 def test_prime_big_deal_days_is_not_prime_day(published):
@@ -152,3 +167,61 @@ def test_list_only_dashboard_summary(tmp_path):
     found = assistant.topic_verdict("mass_warehouse", {}, index, {476, 533})
     assert found["headline"].startswith("72.8% of all adults chose Walmart (294 of 404, 9 Nov 2026)")
     assert found["chart"]["series"][0]["data"] == [70.0, 72.8] and found["sources"][0]["link"] == "/trackers/mass_warehouse"
+
+
+@pytest.fixture
+def read_index():
+    """What nearest() compares a question with, read as api/main.py passes it: a few survey questions' vectors from the
+    local search model."""
+    if ask_model.encoder() is None:
+        pytest.skip("search model not downloaded (deploy/ask-model-download.py)")
+    index = SimpleNamespace(vectors=ask_model.embed(SURVEYS), ask_vectors=None)
+    return lambda: index
+
+
+@pytest.mark.parametrize("question, reached", [
+    ("How did Valentine's Day turn out compared to what people planned?", "/expectations?event=Valentine's Day"),
+    ("How do we verify CIP numbers against Forsta?", "/forsta/check"), ("When do archived surveys get deleted?", "/forsta/deletion"),
+    ("How does weighting work in CIP?", "/methodology"), ("How is significance calculated here?", "/methodology"),
+    ("What changed recently on the platform?", "/whats-new"), ("Can you tell me what was the clothing sector?", "/sectors")])
+def test_questions_in_other_words_reach_their_portal_item(published, read_index, question, reached):
+    assert ask_portal.answer(question, ADMIN, read_index)["link"]["to"] == reached
+
+
+def test_a_match_by_meaning_answers_from_its_own_part(published, read_index):
+    assert "Benjamini-Hochberg" in ask_portal.answer("How is significance calculated here?", ADMIN, read_index)["answer"]
+    assert "trimmed to between 0.2 and 5" in ask_portal.answer("How does weighting work in CIP?", ADMIN, read_index)["answer"]
+    assert ask_portal.answer("Can you tell me what was the clothing sector?", ADMIN, read_index)["headline"].startswith("Clothing in the Sector databank")
+    rules = yaml.safe_load(open(ask_portal.REPO / "config" / "methodology.yml"))
+    assert all(isinstance(rules.get(part), str) for part in ask_portal.HELP["topics"]["methodology"]["parts"])   # renamed there: no entry
+
+
+@pytest.mark.parametrize("question", [
+    "How much do people expect to spend on Halloween?", "What share bought from Amazon?", "How have tariffs changed how people shop?",
+    "Holiday shopping progress by generation", "Clothing purchases in the 9 Nov survey", "NDll",
+    # once taken by a tracker's single word or by the newest-changes topic (review, 30 Nov 2026); trackers are
+    # api/assistant.py topic_of's ("What's happening with geopolitics?")
+    "Top beauty retailers", "tariffs", "How is GLP-1 affecting grocery spending?", "what changed in grocery spending recently",
+    "what's new with Amazon shoppers", "how does Walmart compare", "how are people feeling about tariffs", "What's happening with geopolitics?"])
+def test_a_survey_question_is_never_taken_by_meaning(published, read_index, question):
+    assert ask_portal.answer(question, ADMIN, read_index) is None
+
+
+def test_a_match_by_meaning_keeps_the_menu_rules(published, read_index):
+    sector = ask_portal.answer("Can you tell me what was the clothing sector?", ANALYST, read_index)
+    assert "not on your plan" in sector["answer"] and "%" not in sector["answer"] and sector["link"] is None
+    deletion = ask_portal.answer("When do archived surveys get deleted?", ANALYST, read_index)
+    assert "available to admins" in deletion["answer"] and deletion["link"] is None
+    weighting = ask_portal.answer("How does weighting work in CIP?", {**ANALYST, "features": ["ask"]}, read_index)
+    assert "not on your plan" in weighting["answer"] and "trimmed" not in weighting["answer"]
+    assert ask_portal.answer("How does weighting work in CIP?", ADMIN, lambda: SimpleNamespace(vectors=None)) is None   # vectors still being built
+
+
+def test_exact_words_never_wait_on_or_fail_with_the_index(published):
+    asked = []
+
+    def read_index():   # api/main.py read_ask_index while a publish has no waves
+        asked.append(1)
+        raise HTTPException(503, "Survey data is being published. Please retry.")
+    assert ask_portal.answer("where are the logs", ADMIN, read_index)["link"]["to"] == "/logs" and asked == []
+    assert ask_portal.answer("How does weighting work in CIP?", ADMIN, read_index) is None and asked == [1]

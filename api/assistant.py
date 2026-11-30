@@ -34,10 +34,10 @@ from datetime import date, timedelta
 import numpy as np
 import yaml
 
-from api import ask_figures, ask_model, ask_plan, ask_reader
+from api import ask_figures, ask_model, ask_plan, ask_reader, ask_rescue
 from api.ask_engine import bit_mask, question_in
 from api import ask_layout
-from api.ask_index import FRAME_WORDS, LEARNED, STOP, Index, name_key, read_json, stems
+from api.ask_index import FRAME_WORDS, LEARNED, STOP, Index, in_period, name_key, read_json, stems
 from etl import weighting
 from etl.serving import p_value
 from shared.data import payloads
@@ -208,28 +208,39 @@ def focus(question: str, labels: list[str], full_names: frozenset[str] = frozens
 FOLLOW_LEAD = re.compile(r"^(?:(?:and|also|now|ok(?:ay)?|so|then|but)\b,?\s*)?(?:(?:what|how) about|same (?:for|but|among|in|by)|"
                          r"(?:compare|compared) (?:with|to|against)|vs\.?|versus|just|only|among)?\b\s*")
 FOLLOW_FILLER = {"same", "only", "just", "also", "then", "now", "ok", "okay", "so", "but", "among", "instead", "please", "there"}
+# a correction of the last question: "Not just 8 weeks i said all surveys from start", "I meant since the beginning", "no,
+# every survey" (the user's chat, 30 Nov 2026). The period said NOT goes, the rest is read as a follow-up; left in, the
+# "not" sent it to the AI plan writer (ask_plan.MAY_JOIN), which answered "Did not meet up with friends"
+CORRECTION = re.compile(r"^\s*(?:no|nope|sorry)\b[,.!]*|\bi (?:said|meant|mean)\b|\b(?:actually|rather)\b|\bnot (?:just |only )?"
+                        r"(?:for |in )?(?:the )?(?:last |past |previous )?(?:\d+|one|two|three|four|five|six|eight|ten|twelve) (?:waves?|weeks?|months?|years?|surveys?)\b")
+# words that make a message lean on the question before it, for the AI to write out in full when the rules cannot (ask)
+# an explicit correction of the last question; bare "this/that/it" pointers are carry_subject's and follow_on's, for free
+LEANS_ON = re.compile(r"\b(?:not just|i said|i meant|instead|actually|rather)\b|^(?:no|nope|same)\b")
 
 
 # a follow-up pointing back at the last answer's subject: "that particular sector", "spending on this" (an analyst's own
-# chat, 30 Nov 2026); a time is never one ("this year", "that week")
-REFERENCE = re.compile(r"\b(?:this|that|these|those)\s+(?:particular\s+|same\s+)?([a-z]+)\b")
-POINTER = re.compile(r"\b(?:on|about|for|in|of|with)\s+(this|that|it|them|these|those)\b(?!\s+[a-z])")
-TOPIC_NOUN = re.compile(r"\b([a-z]+) (sector|industry|market|tracker|brand|category|retailer)s?\b")
+# chat, 30 Nov 2026). Narrow on purpose: "of those, how many…", "compare with that", "think that retailers…" and a
+# time ("this year") are not pointers (review of 30 Nov 2026)
 NOUN_ORDER = ["sector", "industry", "market", "tracker", "brand", "category", "retailer"]   # "on this": the sector, not its top category
-NOT_SUBJECT = {"the", "a", "an", "this", "that", "these", "those", "top", "leading", "main", "best", "biggest", "each", "every",
-               "which", "what", "particular", "same", "other"}
-TIME_NOUNS = {"year", "years", "week", "weeks", "month", "months", "season", "holiday", "holidays", "survey", "wave", "quarter", "time", "period"}
+TOPIC_NOUN = re.compile(rf"(?<![\w'])([a-z]{{3,}}) ({'|'.join(NOUN_ORDER)})(?:s|ies)?\b")
+REFERENCE = re.compile(r"\b(?:(this|that)\s+(?:particular\s+|same\s+)?([a-z]+?)(?<!s)|(these|those)\s+(?:particular\s+|same\s+)?([a-z]+s))\b")
+POINTER = re.compile(r"\b(?:spend|spending|spent|buy|buying|bought|shop|shopping|purchas\w*)\s+(?:on|in|for|at)\s+(this|that|it|them)\b(?!\s+[a-z])")
+NOT_SUBJECT = {"top", "leading", "main", "best", "biggest", "other", "particular", "same", "each", "every"}
+TIME_NOUNS = {"year", "years", "week", "weeks", "month", "months", "season", "holiday", "holidays", "survey", "surveys", "wave",
+              "waves", "quarter", "time", "period"}
 
 
 def carry_subject(question: str, previous: str) -> str | None:
     """The follow-up with its pointer replaced by the last question's subject ("that particular sector" after "the
-    clothing sector" is the clothing sector; "spending on this" is spending on clothing), or None. follow_on.
-    By the noun named, not by how rare a word is: "leading" is rarer in the surveys than "clothing"."""
+    clothing sector" is the clothing sector; "spending on this" is spending on clothing), or None. ask(), before
+    follow_on. By the noun named, not by how rare a word is: "leading" is rarer in the surveys than "clothing"."""
     said = question.lower()
-    topics = [m for m in TOPIC_NOUN.finditer(previous.lower()) if m[1] not in NOT_SUBJECT]
-    noun = next((m for m in REFERENCE.finditer(said) if m[1] not in TIME_NOUNS), None)
-    if noun and (topic := next((m for m in reversed(topics) if m[2] == noun[1].rstrip("s")), None)):
-        return question[:noun.start()] + f"the {topic[0]}" + question[noun.end():]
+    topics = [m for m in TOPIC_NOUN.finditer(previous.lower()) if m[1] not in NOT_SUBJECT and not ask_reader.FILLER.fullmatch(m[1])]
+    one = lambda noun: re.sub(r"ies$", "y", noun).rstrip("s")   # noqa: E731 — "categories" names a category
+    noun = next(((m[2] or m[4]) for m in REFERENCE.finditer(said) if (m[2] or m[4]) not in TIME_NOUNS), None)
+    if noun and (topic := next((m for m in reversed(topics) if m[2] == one(noun)), None)):
+        found = next(m for m in REFERENCE.finditer(said) if (m[2] or m[4]) == noun)
+        return question[:found.start()] + f"the {topic[0]}" + question[found.end():]
     if (pointer := POINTER.search(said)) and topics:
         topic = min(topics, key=lambda m: NOUN_ORDER.index(m[2]))   # its subject word alone: "spending on clothing"
         return question[:pointer.start(1)] + topic[1] + question[pointer.end(1):]
@@ -240,10 +251,9 @@ def follow_on(question: str, previous: str, key: str | None, index: Index) -> tu
     """A typed follow-up ("What about Gen Z?", "and by income?", "how about in 2025?", "what about Target?") read with the
     question before it, as a chat reads it: the earlier question with the new group, period or answer in place of its own,
     answered from the same survey question (key). A question with a subject of its own comes back as asked, no key.
-    Called by ask() for the Ask page, which sends the question its latest answer was for (21 Nov 2026)."""
-    if carried := carry_subject(question, previous):   # its own question about the same subject: any survey question
-        return carried, None
-    rest = FOLLOW_LEAD.sub("", question.strip().lower(), count=1).strip(" ?.!")
+    Called by ask() for the Ask page, which sends the question its latest answer was for (21 Nov 2026). A correction
+    ("not just 8 weeks, I said all surveys") is read the same way, its CORRECTION words aside."""
+    rest = FOLLOW_LEAD.sub("", CORRECTION.sub(" ", question.lower()).strip(" ,"), count=1).strip(" ?.!,")
     new = ask_reader.read(rest)
     labels = index.docs[key].get("labels", []) if key in index.docs else []
     names = focus(rest, labels)
@@ -252,7 +262,7 @@ def follow_on(question: str, previous: str, key: str | None, index: Index) -> tu
         return question, None   # its own subject: a new question
     base = " " + previous.lower().rstrip(" ?.!") + " "
     if new["when"] or new["kind"] == "trend":
-        base = ask_reader.periods(base)[1]
+        base = re.sub(r"(?:\s(?:in|over|during|for|across|the))+\s*$", " ", ask_reader.periods(base)[1])   # no "in the" left before the new period
     # "and Target", "vs boomers": both, side by side; "and by income" is a new cut, so it replaces
     before = ask_reader.read(previous)["cuts"]
     adds = re.match(r"^(?:and\b|(?:compare|compared) |vs|versus)", question.strip().lower()) and \
@@ -1020,12 +1030,13 @@ VERDICT_WORDS = {"how", "good", "well", "bad", "badly", "perform", "performs", "
                  "faring", "trend", "trends", "trending", "growing", "declining", "shrinking", "rising", "falling", "popular",
                  "popularity", "state", "overview", "summary", "summarize", "summarise", "outlook", "overall", "really", "is",
                  "are", "the", "of", "use", "usage", "adoption", "lately", "now", "currently", "today", "market", "category",
-                 "sector", "consumer", "consumers", "people", "americans", "shoppers", "us", "a", "an", "and", "what", "about", "tell", "me"}
+                 "sector", "consumer", "consumers", "people", "americans", "shoppers", "us", "a", "an", "and", "what", "about", "tell", "me",
+                 "happening", "with", "s", "update", "updates", "news"}   # "What's happening with geopolitics?" (30 Nov 2026)
 
 
 ASKS_VERDICT = {"good", "well", "bad", "badly", "perform", "performs", "performing", "performance", "doing", "going", "faring",
                 "trend", "trends", "trending", "growing", "declining", "shrinking", "rising", "falling", "popular", "popularity",
-                "state", "overview", "summary", "summarize", "summarise", "outlook", "overall"}
+                "state", "overview", "summary", "summarize", "summarise", "outlook", "overall", "happening", "update", "updates", "news"}
 
 
 EXPLAIN_WORDS = {"tracker", "dashboard", "explain", "describe", "show"}   # "tell me about the tariffs tracker"
@@ -1648,11 +1659,12 @@ def answer(question: str, index: Index, visible: set[int], quick: bool = False, 
     named, sure = index.named(question, visible, plan)
     if named and best_of_pairs(index.docs[named]):   # never answered from (AT3 "Holiday shopping concerns" led with 50.0% "This one")
         named, sure = None, False
-    # an analyst name that belongs to a study asked years ago, for "this week" or "right now": the search instead ("Top 5
-    # nonfood retailers this week" took a 2022 one-off of that name over the weekly Q5, 22 Nov 2026; "in the latest survey"
-    # did the same, held-out-2 Y021, found in Gemini's review 29 Nov 2026)
-    if named and re.search(r"\b(this week|this month|right now|currently|these days|today|latest|most recent|newest)\b", plan["question"]) and \
-            index.docs[named]["last"] < str(date.fromisoformat(index.newest) - timedelta(days=CURRENT_DAYS)):
+    # an analyst name that belongs to a study asked over a year ago: the search instead, unless the question names a period
+    # that study covers ("in 2022"). "Top 5 nonfood retailers this week" (22 Nov), "in the latest survey" (Y021, 29 Nov)
+    # and the page's own example "Top food retailers, last 8 weeks" (30 Nov 2026) took a 2022 one-off of that name
+    # with no period named the name stands: a seasonal question asked last autumn ("Thanksgiving spending", TH3) is right
+    if named and plan["when"] and index.docs[named]["last"] < str(date.fromisoformat(index.newest) - timedelta(days=CURRENT_DAYS)) and \
+            not any(in_period(spec, index.docs[named]["dates"]) for spec in plan["when"]):
         named, sure = None, False
     if selected is not None:
         named, sure = key, True                                                   # its survey question, by key, the rules reading the rest
@@ -2172,17 +2184,27 @@ def ask(question: str, index: Index, visible: set[int], scope: str, quick: bool 
     the AI check settled is learned, so the same or a close question is answered at once next time, with no AI. An answer from
     keywords alone, before the search vectors are ready (the minutes after a deploy), is not kept: it stayed until the next
     publish (15 Nov 2026). previous, previous_key: the question the page's latest answer was for and its survey question,
-    so a typed follow-up ("What about Gen Z?") is read with it (follow_on); the answer then says how it was read (asked_as).
+    so a typed follow-up ("What about Gen Z?") is read with it (follow_on), or by the AI when the rules cannot
+    (ask_model.rewrite_follow_up); the answer then says how it was read (asked_as).
     market: the Ask page's selector, US, CN or both (None: the MCP connector, the country read from the words). With Both,
     a question either survey asks is asked back ("US results or China results?", mode "choose" with `markets`); with one
     market, a question that market does not ask is answered from the other, the answer saying so up front (`notice`)."""
     question = " ".join(question.split())[:500]
     asked_as = None
     if previous and key is None:
-        merged, follow_key = follow_on(question, " ".join(previous.split())[:500], previous_key, index)
-        if follow_key or merged != question:
-            question, key, asked_as = merged, follow_key, merged
-    kept = (id(index), scope, quick, key, weighted, question.lower(), market)
+        previous = " ".join(previous.split())[:500]
+        if carried := carry_subject(question, previous):   # its own question on the same subject
+            question = asked_as = carried
+        else:
+            merged, follow_key = follow_on(question, previous, previous_key, index)
+            if follow_key:
+                question, key, asked_as = merged, follow_key, merged
+        # one the rules could not read but that leans on the last question (no subject of its own, or LEANS_ON words): the
+        # AI writes it out in full, on the page's request only (not quick); the survey question may change, so no key
+        if not asked_as and not quick and (LEANS_ON.search(question.lower()) or not set(ask_reader.read(question)["about"].split()) - FOLLOW_FILLER) \
+                and (rewritten := ask_model.rewrite_follow_up(previous, question)):
+            question = asked_as = " ".join(rewritten.split())[:500]
+    kept =(id(index), scope, quick, key, weighted, question.lower(), market)
     with ANSWERS_LOCK:
         cache = ANSWERS
         if kept in ANSWERS:
@@ -2193,6 +2215,10 @@ def ask(question: str, index: Index, visible: set[int], scope: str, quick: bool 
     vectors_ready = index.vectors is not None or getattr(index, "settled", True)
     named = named_country(question)
     found = answer(question, index, visible, quick, key, weighted, market=None if market == "both" else market)
+    if not quick and key is None:   # a refusal the rules gave before any AI: the AI may find its survey question (api/ask_rescue.py)
+        found = ask_rescue.rescue(question, found, index, visible, lambda text: answer(
+            text, index, visible, False, None, weighted, market=None if market == "both" else market))
+        asked_as = found.get("asked_as", asked_as)
     if quick and not found.get("check") and ask_model.ready() and ask_plan.MAY_JOIN.search(question):
         found = {**found, "check": True}   # a question joining things: the page asks the AI to write its plan (ask_plan.ai_plan)
     if found.get("mode") == "figures" and found.get("sources") and market is not None:   # the page: Same in China, and a related question

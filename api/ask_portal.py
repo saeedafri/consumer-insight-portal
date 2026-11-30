@@ -1,18 +1,17 @@
 """Ask CIP's guide to the portal itself: questions about its menus, research operations, retail events and databanks,
 answered from config and the ETL's prebuilt published files in about a millisecond, with no AI and no survey search.
 
-Who calls it: api/main.py ask_answer, first, right after the Ask feature check. answer() returns an answer in Ask's own
-shape (api/assistant.py: mode, answer, headline, sources, suggestions, next) plus `link`, the portal page to open, or
-None, and the question goes on to the survey search as before. Three kinds, matched conservatively so a survey question
-("what share bought from Amazon") is never taken:
+Who calls it: api/main.py ask_answer, first, right after the Ask feature check and per-minute limit, with a reader of
+the Ask index. answer() returns an answer in Ask's own shape (api/assistant.py: mode, answer, headline, sources,
+suggestions, next) plus `link`, the portal page to open; or None, and the question goes on to the survey search (and
+api/assistant.py topic_of for a tracker: "What's happening with geopolitics?") as before. Four kinds, matched conservatively so a survey question ("what share bought from Amazon") is never taken:
   1. expected vs actual for a retail event ("expected vs actual Halloween"): api/v1/expectations.json.gz (etl/expectations.py)
   2. a databank figure ("clothing in the sector databank", "Walmart in the retailer databank"): api/v1/sectors.json.gz
      and api/v1/retailers.json.gz (etl/sectors.py, etl/retailers.py)
   3. a menu item or topic ("what is the sector databank", "how do I upload a survey"): config/portal_help.yml
   4. by meaning, when no exact words matched (nearest): "How does weighting work in CIP?", "How did Valentine's Day turn
      out compared to what people planned?". One local-model vector per portal item (catalog), and the question goes to
-     the portal only when it sits closer to one of them than to any survey question (FLOOR, MARGIN). A tracker found this
-     way comes back as its own words ("tell me about the gas prices tracker") for api/assistant.py's tracker summary.
+     the portal only when it sits closer to one of them than to any survey question (portal_help.yml semantic_floor).
 Access follows the left menu (config/access.yml, shared/core/access.py): without the feature, a person gets a plain
 description and "not on your plan" (an admin page: "available to admins"), never its figures, live lines or link.
 """
@@ -23,6 +22,7 @@ import gzip
 import json
 import os
 import re
+import threading
 from pathlib import Path
 
 import numpy as np
@@ -36,12 +36,8 @@ from shared.core import access
 REPO = Path(__file__).resolve().parents[1]
 HELP = yaml.safe_load((REPO / "config" / "portal_help.yml").read_text(encoding="utf-8"))
 PUBLISHED = PUBLISH_ROOT / "current" / "api" / "v1"
-# nearest(): a question no exact words matched goes to the portal when its closeness to a catalog entry is at least FLOOR
-# and at least MARGIN above its closeness to every survey question and analyst's ask. Measured 30 Nov 2026 (bge-small, the
-# published index): none of 882 survey questions taken (scripts/ask_*.yml, the no-answer cases, the tests'), the nearest
-# 0.015 under; 22 of the 35 portal questions exact words missed, each to the right item. FLOOR sits between the
-# gibberish "NDll" (0.598) and the lowest portal question taken (0.650)
-FLOOR, MARGIN = 0.62, 0.0
+CATALOG = {"texts": None, "vectors": None}   # catalog_vectors(): the catalog's vectors, for the texts they were made from
+CATALOG_LOCK = threading.Lock()
 # the only words a portal question may hold besides the menu's own name: "where is methodology", "how do I upload a
 # survey"; any other word ("show me a crosstab of holiday shopping by generation") leaves it to the survey search
 HELP_WORDS = set("""what what's whats is are was where where's how do does did i we can could to tell me about explain describe
@@ -167,8 +163,8 @@ def method_reply(part: str, who: dict) -> dict:
     """One part of config/methodology.yml in full ("How does weighting work?"), for who may open Methodology."""
     if not opens(who, "methodology"):
         return guide("methodology", who)
-    link = link_to("methodology")
-    return reply(f"{' '.join(str((read(REPO / 'config' / 'methodology.yml') or {}).get(part, '')).split())} Open it: {link['label']}.", link)
+    link, text = link_to("methodology"), " ".join(str((read(REPO / "config" / "methodology.yml") or {}).get(part, "")).split())
+    return reply(f"{text} Open it: {link['label']}.", link)
 
 
 def event_reply(name: str, who: dict) -> dict:
@@ -263,59 +259,68 @@ def databank_reply(text: str, who: dict) -> dict | None:
 
 def catalog() -> list[tuple[str, str, str]]:
     """(kind, key, text) for each portal item a question may mean, as nearest() compares them: every topic, the
-    methodology parts (portal_help.yml methodology parts), every event, every tracker (config/dashboards.yml ask words)
-    and every Sector databank sector (the published file's)."""
+    methodology parts (portal_help.yml methodology parts), every event and every Sector databank sector (the published
+    file's). No trackers: a single word ("beauty", "tariffs", "savings") took survey questions such as "Top beauty
+    retailers"; api/assistant.py topic_of answers a tracker asked about ("What's happening with geopolitics?")."""
     rules = read(REPO / "config" / "methodology.yml") or {}
-    boards = read(REPO / "config" / "dashboards.yml") or {}
     return ([("topic", key, f"{first_sentences(t['answer'])} {', '.join(t['words'])}") for key, t in HELP["topics"].items()]
             + [("method", part, f"Methodology, {label}: {first_sentences(rules[part], 2)}")
                for part, label in HELP["topics"]["methodology"]["parts"].items() if rules.get(part)]
             + [("event", name, f"expected vs actual {name}: what people planned against what they did") for name in HELP["events"]]
-            # one per tracker word: six words in one entry blurred its meaning ("What's happening with geopolitics?")
-            + [("tracker", code, f"{word}: the {b['title']} tracker") for code, b in boards.items() if isinstance(b, dict) for word in b.get("ask", [])]
             + [("sector", s["name"], f"{s['name']} sector: who shops it, leading retailer, top category, median spend")
                for s in (read(PUBLISHED / "sectors.json.gz") or {}).get("sectors", [])])
 
 
-@functools.lru_cache(maxsize=2)
 def catalog_vectors(texts: tuple[str, ...]) -> np.ndarray | None:
-    """The catalog's vectors (api/ask_model.py, saved with the survey questions'), kept per catalog: a publish changes
-    the sectors. ~100 × 384 numbers, 150 KB; None without the search model."""
-    found = ask_model.question_vectors({t: ask_model.as_survey_question(t) for t in texts})
-    return np.array([found[t] for t in texts], np.float32) if len(found) == len(texts) else None
+    """The catalog's vectors from the local search model, kept in memory until the catalog changes (a publish changes the
+    sectors): 61 × 384 numbers, 94 KB, made in ~0.6 s. Built by api/main.py warm_ask at start, else the first question
+    nearest() reaches; the lock makes the other wait for that build, never run a second. Not in the survey vectors' file:
+    add_vectors prunes it to the survey questions at each publish. None without the search model."""
+    with CATALOG_LOCK:
+        if CATALOG["texts"] != texts:
+            CATALOG.update(texts=texts, vectors=ask_model.embed([ask_model.as_survey_question(t) for t in texts]))
+        return CATALOG["vectors"]
 
 
-def nearest(text: str, who: dict, index) -> dict | str | None:
-    """answer()'s fallback when no exact words matched: the catalog entry closest in meaning, when it is closer than
-    any survey question by MARGIN (index: api/ask_index.py Index, its question and analysts' ask vectors). A tracker comes
-    back as its own words for api/assistant.py topic_of; None: the question is for the survey search. One embedding, ~3 ms."""
+def nearest(text: str, who: dict, read_index) -> dict | None:
+    """answer()'s fallback when no exact words matched: the catalog entry closest in meaning, when it is closer than any
+    survey question (read_index(): api/ask_index.py Index, its question and analysts' ask vectors); None: the question is
+    for the survey search. One embedding, ~3 ms."""
     plan = ask_reader.read(text)
     # groups, a grain or weeks ("by income", "biweekly", "in the 9 Nov survey") make it a survey question: 515 of the 882
     # measured were, and none of the portal questions ("the latest" is no period: "What's the latest on the conflict?")
-    if index is None or index.vectors is None or plan["cuts"] or plan["grain"] or any(w != {"latest": 1} for w in plan["when"]):
-        return None   # index.vectors: added in the background after a publish
+    if read_index is None or plan["cuts"] or plan["grain"] or any(w != {"latest": 1} for w in plan["when"]):
+        return None
+    try:
+        index = read_index()
+    except Exception:   # noqa: BLE001 — api/main.py read_ask_index's 503 while a publish has no waves: the survey search says so
+        return None
+    if index is None or index.vectors is None:   # index.vectors: added in the background after a publish
+        return None
     entries = catalog()
     vectors = catalog_vectors(tuple(t for _, _, t in entries))
     asked = ask_model.embed([ask_model.as_query(text)])
     if vectors is None or asked is None:
         return None
     scores = vectors @ asked[0]
-    survey = max(float((index.vectors @ asked[0]).max()), float((index.ask_vectors @ asked[0]).max()) if index.ask_vectors is not None else 0.0)
+    survey = max(float((table @ asked[0]).max()) for table in (index.vectors, index.ask_vectors) if table is not None)
     best = int(np.argmax(scores))
-    if scores[best] < FLOOR or scores[best] < survey + MARGIN:
+    # the rule: closer to a portal item than to any survey question or analyst's ask, and close enough to mean it at all
+    if scores[best] < HELP["semantic_floor"] or scores[best] < survey:
         return None
     kind, key, _ = entries[best]
-    if kind == "tracker":
-        return f"tell me about the {(read(REPO / 'config' / 'dashboards.yml') or {})[key]['ask'][0]} tracker"
-    if kind == "sector":
-        sector = next(s for s in read(PUBLISHED / "sectors.json.gz")["sectors"] if s["name"] == key)
+    if kind == "sector":   # a publish may have dropped it since catalog() read the file
+        sector = next((s for s in (read(PUBLISHED / "sectors.json.gz") or {}).get("sectors", []) if s["name"] == key), None)
+        if sector is None:
+            return None
         return sector_reply(sector) if opens(who, "sectors") else guide("sector_databank", who)
     return {"topic": guide, "method": method_reply, "event": event_reply}[kind](key, who)
 
 
-def answer(question: str, who: dict, index=None) -> dict | str | None:
-    """The portal's own answer to a question about the portal; a tracker's own words (nearest), for api/main.py ask_answer
-    to ask instead; or None: the question is for the survey search. Exact words first (~1 ms), then nearest with index."""
+def answer(question: str, who: dict, read_index=None) -> dict | None:
+    """The portal's own answer to a question about the portal, or None: the question is for the survey search. Exact words
+    first (~1 ms), then nearest, the only caller of read_index (api/main.py: `lambda: read_ask_index()[0]`), so an exact
+    answer never waits on the index nor fails with it."""
     text = " ".join(question.lower().replace("’", "'").split()).strip(" ?.!")
     if EXPECTED.search(text) and CONTRAST.search(text):
         found = [(phrase, name) for name, words in HELP["events"].items() if (phrase := longest(text, words))]
@@ -328,4 +333,4 @@ def answer(question: str, who: dict, index=None) -> dict | str | None:
         phrase, key = max(found, key=lambda match: len(match[0]))
         if set(re.findall(r"[a-z0-9']+", text.replace(phrase, " "))) <= HELP_WORDS:
             return guide(key, who)
-    return nearest(text, who, index)
+    return nearest(text, who, read_index)

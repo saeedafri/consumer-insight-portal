@@ -17,6 +17,7 @@ retrieved, the answers to focus on, the kind of answer, the grain and the cut. D
             (scripts/colab/train_search_model_v6.ipynb); with no AI it took the golden set from 139 to 152 of 161.
   plan()    gpt-4o-mini, or the model in CIP_ASK_MODEL (gpt-5-nano: $0.05 in, $0.40 out a million tokens), with a strict
             JSON schema over each candidate's full wording and up to AI_ANSWERS answers; about $0.0002-0.0005. Optional.
+  rewrite_follow_up() a chat follow-up the rules cannot read, written out with the question before it; ~$0.00004.
 
 Cost guard: the search and the reader cost nothing (local). api/assistant.py asks the AI only when the reader is unsure
 (its calibration.json "sure"), and the Ask page only after showing the quick answer (the check); every reading is kept in
@@ -600,6 +601,31 @@ def write_plan(prompt: str, fix: str = "") -> dict | None:
         return None
     keep_reading(memo, replied[0])
     return replied[0]
+
+
+# A chat follow-up the rules cannot read ("Not what I meant, the online ones"), written out with the question before it
+# as one question that stands alone: ~150 tokens in, ~30 out, about $0.00004 on gpt-4o-mini
+FOLLOW_UP_SCHEMA = {"type": "object", "additionalProperties": False, "required": ["question", "follow_up"],
+                    "properties": {"question": {"type": "string"}, "follow_up": {"type": "boolean"}}}
+FOLLOW_UP_SYSTEM = ("An analyst asks about consumer surveys in a chat. Given their previous question and new message: follow_up "
+                    "true if the message only makes sense with the previous question (it corrects, narrows or points back at it); "
+                    "then question is the previous question rewritten with that change, as one complete survey question in the "
+                    "analyst's words. A period, group or thing they say NOT is dropped: keep only what they want instead. "
+                    "follow_up false if the message is a new question; then question is the message unchanged.")
+
+
+def rewrite_follow_up(previous: str, message: str) -> str | None:
+    """The message written out with the previous question as one question that stands alone, or None when it is a new
+    question or the AI cannot run. api/assistant.py ask(), on the page's request (not quick), when its rules could not
+    read the follow-up. Kept like plan()'s readings: the same pair is never paid for twice."""
+    messages = [{"role": "system", "content": FOLLOW_UP_SYSTEM}, {"role": "user", "content": f"Previous question: {previous}\nNew message: {message}"}]
+    memo = hashlib.sha256(json.dumps([model(), messages, FOLLOW_UP_SCHEMA], separators=(",", ":")).encode()).hexdigest()
+    if (found := readings().get(memo)) is None:
+        if not ready() or (replied := reply_json(messages, "follow_up", FOLLOW_UP_SCHEMA, 200)) is None:
+            return None
+        found = replied[0]
+        keep_reading(memo, found)
+    return found["question"] if found.get("follow_up") and found.get("question", "").strip() else None
 
 
 READ = {"file": None, "stamp": None, "kept": {}}   # logs/ask-readings.json as last parsed

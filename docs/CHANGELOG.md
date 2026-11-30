@@ -6,6 +6,10 @@ The API and the MCP connector are documented in [API.md](API.md).
 
 ## 30 November 2026
 
+### Ask CIP's AI helps where Ask used to give up
+
+When Ask CIP finds no survey question for a question, such as “where ppl buy makeup” or “how many are on weight loss jabs”, the AI now reads it once against the closest survey questions; when one asks the same thing in other words, Ask answers it and says how it read yours. Before, these questions were refused before the AI was asked, so an AI key changed nothing. A question no survey asks is still refused, and the AI never writes a figure.
+
 ### Ask CIP works out each answer once
 
 The Ask page now sends one request per question. Before, it asked for a quick answer and then, when the AI had to check the survey match, for a second answer, so the server searched the surveys and ran Ask's own reader twice for those questions. The page still shows “Checking survey questions…” and then one answer. The quick answer after 15 seconds is gone: if the AI does not reply within 10 seconds, Ask answers with its own rules in the same request.
@@ -61,6 +65,26 @@ Ask CIP now works out questions that combine survey questions for China's weekly
 ### Ask CIP reads more combined questions right
 
 A day named in “Among Prime members (12 Oct), …” is now the whole question's, not dropped for the latest survey. A ranking or breakdown within a group (“among people who cut spending, the top 5 categories”) is worked out from the group's own answers, and an answer that itself says “not” (“Not yet started”) is no longer refused.
+
+### Ask CIP understands portal questions in your own words
+
+Ask CIP now understands questions about the portal phrased your own way: “How does weighting work in CIP?”, “When do archived surveys get deleted?”, “How did Valentine's Day turn out compared to what people planned?”, “What's happening with geopolitics?” or “Can you tell me what was the clothing sector?”. A question goes to the portal guide only when its meaning is closer to a portal page than to any survey question, so survey questions are answered as before.
+
+### Ask CIP follows “that sector” and “this” from your last question
+
+A follow-up that points back at your last question is now read with its subject: after a question about the clothing sector, “the top category in that particular sector” and “how much are people spending on this” are answered for clothing. Follow-ups after a databank or portal answer are read with it too.
+
+### Ask CIP answers the latest surveys when you name a period
+
+“Top food retailers, last 8 weeks” and “Top food retailers in all surveys” were answered from a 2022 study that happens to use the name “Top food retailers”. When a question names a period that an older study did not cover, Ask CIP now answers from the survey that did, such as the weekly survey's food retailers question.
+
+### Ask CIP understands corrections
+
+After “Top food retailers, last 8 weeks”, typing “Not just 8 weeks, I said all surveys from the start” or “In all past surveys, not just 2022” answers the same question over every survey, with no AI. A correction the rules cannot read is rewritten by the AI into one complete question, shown as “Read as”, and the same one is never paid for twice.
+
+### Weighted spending answers no longer fail
+
+With Weighted on, a question about median or average spend could fail when one spending range had no weighted figure. That range now counts as nobody, and the answer is worked out from the others.
 
 ## 29 November 2026
 

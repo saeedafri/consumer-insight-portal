@@ -244,7 +244,8 @@ def middle(fig: dict) -> list[tuple[int, str, float]]:
         return []
     found = []
     for column in range(len(fig["columns"])):
-        people = [float(fig["people"][-1, column, a]) for _, a in bands]
+        # a weighted band with no figure (NaN) counts as nobody: round(NaN) crashed a weighted "median spend" (30 Nov 2026)
+        people = [float(np.nan_to_num(fig["people"][-1, column, a])) for _, a in bands]
         total = sum(people)
         if not total:
             continue

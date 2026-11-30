@@ -756,6 +756,7 @@ def warm_ask() -> None:
     (api/assistant.py index_for: nothing to do when the published version is the same)."""
     try:
         read_ask_index()
+        ask_portal.catalog_vectors(tuple(text for _, _, text in ask_portal.catalog()))   # the portal guide's ~0.8 s, not a person's
     except Exception as exc:   # noqa: BLE001 — the first question builds it instead
         log.warning("Ask CIP index not built at start: %s", type(exc).__name__)
 
@@ -778,8 +779,15 @@ async def ask_answer(who: dict, question: str, quick: bool = False, check: bool 
     if not access.spend(who["email"], "ask_check" if check else "ask"):
         raise HTTPException(429, "Too many questions: wait a minute", headers={"Retry-After": "60"})
     question = question[:500]   # as the MCP tool cuts it: the portal guide scans every topic's words (security review, 30 Nov 2026)
-    if (guide := ask_portal.answer(question, who)) is not None:   # the portal itself, events, databanks: config and published files, no AI
-        return guide
+    # the portal itself, events, databanks: config and published files, no AI; by exact words, else by meaning (one
+    # embedding, so off the event loop) against the index's survey questions; the index is read only for that, so a publish
+    # never holds up an exact-word answer. Trackers go on to assistant.ask (topic_of) and hide_tracker below
+    # a follow-up pointing back ("the top category in that particular sector") is probed with the last question's subject;
+    # a survey question already chosen (a suggestion's key) is never the portal's
+    probe = assistant.carry_subject(question, previous) if previous else None
+    guide = None if key else await run_in_threadpool(ask_portal.answer, probe or question, who, lambda: read_ask_index()[0])
+    if guide is not None:
+        return {**guide, "asked_as": probe} if probe else guide
     # the day's AI calls used: Ask's own rules, and the quick answers' cache, so no answer made without the AI is kept for
     # everyone else who asks the same (review, 30 Nov 2026); api/ask_model.py reply_json spends the allowance
     if not quick and not access.spend_today(who["email"], "ask_ai", spend=False):

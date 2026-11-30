@@ -199,7 +199,11 @@ def periods(text: str) -> tuple[list[dict], str]:
             spans.append(m.span())   # "currently using" in the 16 Nov survey: that survey, not the latest one as well
             continue
         take(m, {"latest": 1})
-    for m in re.finditer(r"\b(all|every|each) (waves|surveys|weeks|time)\b|\ball wave\b|\ball[- ]time\b|\bover time\b|\bhistor(y|ically)\b", text):
+    # "all past surveys", "since the beginning", "from start", "over the whole history": every wave, as the user corrected a
+    # "last 8 weeks" answer (30 Nov 2026); "since the start of 2025" and "from the first survey" stay what they say
+    for m in re.finditer(r"\b(all|every|each) (?:(?:the )?(?:past|previous) )?(waves|surveys|weeks|time)\b|\ball wave\b|\ball[- ]time\b|\bover time\b"
+                         r"|\b(?:over |across |in )?(?:the )?(?:whole |entire |full )?histor(y|ically)\b"
+                         r"|\b(?:since|from) (?:the )?(?:very )?(?:start|beginning|first)\b(?! of\b)(?!\s+(?:waves?|surveys?|weeks?)\b)", text):
         take(m, {"all": True})
     found.sort(key=lambda f: f[0])
     seen, out = set(), []
