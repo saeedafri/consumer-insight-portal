@@ -90,7 +90,7 @@ measures:
 # by the analyst names in config/ask_semantic.json, so a code change in the survey does not break them
 composites:
   - {words: '\bconsumer (sentiment|confidence|mood)\b|\bsentiment\b', names: ["Discretionary income outlook", "Economic outlook for the next year"],
-     labels: ["Personal finances", "Economy"]}
+     labels: ["Personal finances", "The economy"]}
 
 # --- biggest movers (pending owner approval) ------------------------------------------------------------------------------
 movers:

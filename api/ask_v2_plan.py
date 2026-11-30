@@ -33,7 +33,7 @@ NUMBER = {"two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "nine": 9, "twel
 # how a survey words what a question covers, not a period to analyse: "bought … in the past two weeks"
 RECALL = re.compile(r"\b(?:in|over|during|within) the (?:past|last) (?:two|2|seven|7|thirty|30|three|3) (?:weeks?|days|months)\b", re.I)
 COMPARE_CUE = r"(?:compared (?:with|to)|vs\.?|versus|than|since|from|against|on|over|relative to)"
-GENERIC = set(stems("which what share percent many consumers people adults americans shoppers us most more less survey "
+GENERIC = set(stems("which what share percent many consumers people adults americans most more less survey "
                     "latest current currently this month year week how are is do does did the their they them those"))
 
 
@@ -398,6 +398,15 @@ def finish(plan: Plan, text: str, index, published: Path) -> Plan:
             if plan.trend == "none":
                 plan.trend, plan.trend_months = "monthly", RULES["trend_months"]
                 plan.origins["trend"] = "default"
+        main = plan.metrics[0]
+        if plan.intent == "level" and main.measure == "share" and plan.period.kind == "latest" and len(info["waves"]) >= 4:
+            if plan.compare == "none":   # a level on a tracker: now, the change since the wave before, and its line
+                plan.compare, plan.origins["compare"] = "prior_wave", "default"
+            if plan.trend == "none":
+                plan.trend, plan.trend_months, plan.origins["trend"] = "monthly", RULES["trend_months"], "default"
+        if plan.intent == "rank" and plan.compare == "none" and plan.period.kind == "latest":
+            plan.compare = "prior_wave"   # the client's "change for #1": against the wave before, its test said
+            plan.origins["compare"] = "default"
         if plan.intent == "compare_metrics" and plan.trend == "none" and re.search(r"\bmonth|\bover time|\btrend", lowered):
             plan.trend, plan.trend_months = "monthly", RULES["trend_months"]
         if plan.trend != "none" and not plan.trend_months:
