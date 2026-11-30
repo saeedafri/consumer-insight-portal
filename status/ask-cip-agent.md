@@ -81,16 +81,24 @@ Not synced on purpose: cip-staging.env / cip_staging.env (secrets), research not
 
 ## Running now (updated 30 Nov ~13:30 IST)
 
-Started 30 Nov (owner's yes): the 271 scored turns (conversations + natural) on gpt-5-mini, minimal reasoning, with
-the last-round, render and period fixes; cap $0.35 (its own spend file). Output r5/score/bake6-lastround.txt / .json, each
-turn saved to .rows.jsonl as scored. Compare with bake5-confirm (195/271, 41 of 217 figure replies wrong). If it dies:
-```
-CIP_PUBLISH_DIR=/Volumes/cip-cs/published .venv/bin/python scripts/ask_score.py --published /Volumes/cip-cs/published/current/api/v1 \
-  --sets conversations natural --agent gpt-5-mini --cap 0.35 --out r5/score/bake6-lastround.json
-```
-(a rerun spends again: count the rows already in .rows.jsonl and ask the owner first).
-
 Nothing. The review workflow `wf_6d833e98-d6c` finished: 19 verdicts, 5 confirmed real, all 5 fixed (table below).
+
+## Run 6: today's fixes on the 271 turns (owner approved; gpt-5-mini minimal; $0.345 cap reached at turn 205)
+
+Output r5/score/bake6-lastround.txt / .json / .rows.jsonl. A first start crashed on turn 2 (the period check read an
+empty figure slot; fixed, test extended, ~$0.003 spent); the restart ran with cap $0.345 so both stay inside $0.35.
+
+| | Turns | Right | Notes |
+|---|---|---|---|
+| All 271 as scored | 271 | 217 (bake5 195; pipeline alone 168) | wrong of figure replies 16.4% (bake5 18.9%, pipeline 28%); confident-but-wrong 13.1% |
+| Turns the agent ran (0–204) | 205 | 162 (bake5 on the same turns 146) | gained 34, lost 18; "no access" replies 0; 20 refused by the guards and answered by Ask's own path (bake5 1) |
+| After the cap (205–270, Ask's own path) | 66 | 55 (bake5's agent 49) | not an agent result |
+
+Cost rose to ~$0.0017 a turn (bake5 ~$0.0012): more turns now answer instead of refusing, and the guards' rewrites.
+Main loss left: period questions ("since the beginning", "over the past year") where the agent read question_trend's
+whole range but cited only the latest figure ("GLP-1 use since the beginning" → "Yes: 15.8%"), 10 turns. Not a
+missing tool: the model chooses what to cite. Root fix proposed: the agent picks question, period and group; Ask's own
+code writes the answer from them (the five-part layout, the period's chart), so coverage no longer rests on the model.
 
 ## Confirmation run (owner approved; gpt-5-mini, all 271 turns scored as the page shows them; $0.32)
 
@@ -207,7 +215,8 @@ committed by accident; the owner decides.
 
 Owner's dashboard: about $1.34 for the month when last asked. This work: ~$0.07 earlier rounds, ~$0.39 bakeoff rounds 1–2
 and smoke tests, round 3 $0.32, rerun $0.15 (~$0.86 of the $1 approved). Approved: $1 for the bakeoff (owner, 30 Nov). NVIDIA and Gemini free: $0.
-Nothing else spends the key; the agent is off.
+Later on 30 Nov, each approved by the owner: confirmation run $0.32; manager's 13 runs $0.097 (of $0.10); run 6 $0.348
+(of $0.35). Nothing else spends the key; the agent is off.
 
 ## Next, in order
 
