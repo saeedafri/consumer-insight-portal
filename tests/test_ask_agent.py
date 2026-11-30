@@ -116,12 +116,11 @@ def test_a_rewrite_may_fetch_the_figures_its_answer_cited(model, q4):
     assert found["mode"] == "figures" and found["answer"] == "Walmart led at 60.0%."
 
 
-def test_a_reply_with_no_tool_call_is_sent_back_once_to_use_the_tools(model, q4):
-    asked, replies = model   # "I don't have access to the survey data…" and needless questions, with no tool called
-    replies += [{"content": "Do you mean food or nonfood?"}, tool_call("question_results", survey_id=7, qcode="q4"),
-                {"content": "Walmart led at [F2]."}]
+def test_the_first_round_must_call_a_tool(model, q4):
+    asked, replies = model   # "I don't have access to the survey data…" with no tool called (30 Nov 2026)
+    replies += [tool_call("question_results", survey_id=7, qcode="q4"), {"content": "Walmart led at [F2]."}]
     found = asyncio.run(ask_agent.answer(ASK, ANALYST))
-    assert asked[1]["messages"][-1] == {"role": "user", "content": ask_agent.NUDGE}
+    assert asked[0]["tool_choice"] == "required" and asked[1]["tool_choice"] == "auto"
     assert found["mode"] == "figures" and found["answer"] == "Walmart led at 60.0%."
 
 
@@ -200,7 +199,7 @@ def test_the_loop_stops_at_its_round_limit_and_never_runs_a_call_twice(model, mo
     monkeypatch.setattr(ask_agent, "ROUNDS", 2)
     replies += [tool_call("search_questions", query="election")] * 2 + [{"content": "No survey asks this."}]
     found = asyncio.run(ask_agent.answer([{"role": "user", "content": "Who will win the election?"}], ANALYST))
-    assert len(asked) == 3 and [a["tool_choice"] for a in asked] == ["auto", "auto", "none"]
+    assert len(asked) == 3 and [a["tool_choice"] for a in asked] == ["required", "auto", "none"]
     assert found["answer"] == "No survey asks this." and found["mode"] == "none" and len(found["tools"]) == 2
     assert searched == ["election"] and asked[2]["messages"][-1]["content"] == "Same call as before: its result is above."
 

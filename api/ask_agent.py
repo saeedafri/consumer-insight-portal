@@ -87,7 +87,8 @@ SYSTEM = ("You answer Coresight Research analysts' questions about Coresight's U
           "not fit, try other words or another question.\n"
           "- Prefer the weekly tracker and its newest waves unless a study, year or period is named.\n"
           "- Only after searching, if no listed question is about the subject, start with \"No survey asks this.\" and name "
-          "the closest questions.\n"
+          "the closest questions. A question that asks the same thing in other words answers it: never decline because the "
+          "wording differs.\n"
           "- A question joining several survey questions for the same people (either/both, among people who…, a funnel): "
           "run_plan, its waves dates from list_waves.\n"
           "- A question about the portal itself (methodology, weighting, significance, What's new, the databanks, Forsta "
@@ -106,8 +107,6 @@ RETRY = ("Your answer was not shown: {problems}. Write it again citing only this
          "reference ([F3], a change [F3-F2]), never a number with %, pts or n=, and only survey_ids and codes the tool results "
          "name. If a figure you need is not in this turn's results, call the tool for it first.")
 REFUSAL = "Ask CIP could not answer this reliably. Try asking it another way."
-NUDGE = ("Answer with the tools: search, then read the figures, using the usual readings (the newest weekly waves, a scale's "
-         "net, the survey's own income bands) instead of asking.")
 MEMORY = "\nTools read for this answer: "   # what follows it in an answer's memory: its tool calls' facts, as JSON
 FIGURE = {"share": "{:.1f}%", "base": "n={:,.0f}", "change": "{:+.1f} pts"}   # how each kind of figure is written
 REFERENCE = re.compile(r"\[F(\d+)(?:-F(\d+))?\]")
@@ -165,11 +164,12 @@ async def answer(messages: list[dict], who: dict, *, model: str | None = None, w
         + MARKETS.get(market, MARKETS[None]) + (WEIGHTED if weighted else "")
     chat = [{"role": "system", "content": system}, *({"role": m["role"], "content": m["content"] or ""} for m in recent)]
 
-    async def converse(rounds: int) -> str | None:
-        """Up to `rounds` rounds of tool calls, then one reply that must answer: the model's text, None when the AI stops."""
+    async def converse(rounds: int, first: str = "auto") -> str | None:
+        """Up to `rounds` rounds of tool calls, then one reply that must answer: the model's text, None when the AI stops.
+        first: the first round's tool choice ("required": it must call a tool before it may write anything)."""
         nonlocal usd
         for round_number in range(rounds + 1):
-            message, cost = await reply(chat, name, "auto" if round_number < rounds else "none")
+            message, cost = await reply(chat, name, first if round_number == 0 else "auto" if round_number < rounds else "none")
             usd += cost
             if message is None:
                 return None
@@ -188,10 +188,9 @@ async def answer(messages: list[dict], who: dict, *, model: str | None = None, w
                     reads.append(read)
                 chat.append({"role": "tool", "tool_call_id": call["id"], "content": result})
         return None
-    text = await converse(ROUNDS)
-    if not tools and text is not None:   # answered or asked back with no tool at all ("I don't have access…", 30 Nov 2026)
-        chat += [{"role": "assistant", "content": text}, {"role": "user", "content": NUDGE}]
-        text = await converse(ROUNDS)
+    # every answer is read from the tools first: asked to, gpt-5-mini still wrote "I don't have access to the survey data"
+    # or "No survey asks that exact phrasing" without a call, 16 of a run's 25 lost turns (30 Nov 2026); now it cannot
+    text = await converse(ROUNDS, "required")
     portal = next((r["portal"] for r in reads if (r.get("portal") or {}).get("answer")), None)
     from_portal = portal is not None and text is not None and not REFERENCE.search(text)
     problems = problems_in(text, figures, ids_of(reads + facts_in(recent))) if text is not None and not from_portal else []

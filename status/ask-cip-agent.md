@@ -28,12 +28,24 @@ staging without a redeploy: app setting `CIP_ASK_AGENT=shadow` (compare silently
 another model; the monthly cap is `CIP_ASK_BUDGET_USD` ($3 default). The owner commits and pushes (branch stg-deploy).
 Not synced on purpose: cip-staging.env / cip_staging.env (secrets), research notes, the ChatGPT outputs/ folder.
 
-## Running now (updated 30 Nov ~12:40 IST)
+## Running now (updated 30 Nov ~13:30 IST)
 
-| Job | How to check | Output | If it died |
-|---|---|---|---|
-| Confirmation run, gpt-5-mini on all 271 turns, scored as the page answers (portal guide, agent within 20 s, Ask's own path when the page would not show the agent's answer); owner approved (~$0.33) | `ps aux \| grep ask_score.py`; `wc -l r5/score/bake5-confirm.rows.jsonl` | `r5/score/bake5-confirm.{txt,json,rows.jsonl}` | rerun: `CIP_PUBLISH_DIR=/Volumes/cip-cs/published .venv/bin/python scripts/ask_score.py --published /Volumes/cip-cs/published/current/api/v1 --sets conversations natural --agent gpt-5-mini --cap 0.37 --out r5/score/bake5-confirm.json` |
-| Workflow review-agent-fixes, still verifying | run `wf_6d833e98-d6c` | its journal | resume with Workflow `{scriptPath, resumeFromRunId: "wf_6d833e98-d6c"}` |
+Nothing. The review workflow `wf_6d833e98-d6c` may still be verifying (resume with Workflow `{scriptPath, resumeFromRunId}`).
+
+## Confirmation run (owner approved; gpt-5-mini, all 271 turns scored as the page shows them; $0.32)
+
+| Path | Held-out conversations (115) | Natural (156) | All 271 | Wrong figure replies |
+|---|---|---|---|---|
+| Today's pipeline | 65 | 103 | 168 | 28% |
+| Agent, gpt-5-mini | **87** | **108** | **195** | 41 of 217 (19%) |
+
+Output `r5/score/bake5-confirm.json`. The agent gets 63 turns right that the pipeline gets wrong, the pipeline 36 the agent
+gets wrong. Against round 3 it gained 29 turns and lost 25: gpt-5-mini varies a lot between runs, so single runs cannot
+measure small fixes (the merged estimate of 213 assumed earlier right turns stayed right). 16 of the 25 lost turns were the
+model declining without a tool call ("no access to the survey data", "No survey asks that exact phrasing").
+Fixed after it (full suite 1,002 passed; synced to cip-stg): the first round must call a tool (`tool_choice: "required"`,
+api/ask_agent.py converse; the NUDGE second chance removed), and SYSTEM says never decline because the wording differs.
+Not yet measured: a run with that fix (~$0.32 for all 271 turns; total test spend so far ~$1.21, past the $1 approval).
 
 ## Fixed after the review's first findings (30 Nov; full suite 1,002 passed, type-check clean)
 
