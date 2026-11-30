@@ -4,6 +4,12 @@ import { Link } from "react-router";
 
 type Entry = { title: string; body: string; shot?: string; alt?: string; link?: [string, string] };
 const RELEASES: { date: string; entries: Entry[] }[] = [{
+  date: "1 December 2026",
+  entries: [
+    { title: "Ask CIP keeps the survey context for more follow-ups",
+      body: "For a share or count from a named US survey wave, changing the gender or switching to another named answer keeps the wave and the other filter. Ask also understands follow-ups such as “over the past year” and “since the survey began”. The survey tools attach published dates to prior-week and prior-year figures. The experimental agent no longer sends its own rewritten question through the reader a second time. Evaluation reports now identify which path served each reply." },
+  ],
+}, {
   date: "30 November 2026",
   entries: [
     { title: "Every line chart has a Table view",

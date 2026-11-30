@@ -187,12 +187,22 @@ async def list_waves(who: dict, family: str = "", limit: int = 20) -> list[dict]
 async def question_results(who: dict, survey_id: int, qcode: str, weighted: bool = False) -> dict:
     from api import main
     main.require_feature(who, "explorer")   # the Question explorer's own rule, as on the screen and the API
-    wave = await main.visible(who, int(survey_id))
-    book = await run_in_threadpool(main.book_data, int(survey_id))
-    question = next((q for q in (book or {}).get("questions", []) if q["id"].lower() == str(qcode).lower()), None)
-    if question is None:
-        raise LookupError(f"{qcode} is not a charted question in survey {survey_id}")
-    weighted = bool(weighted) and bool(book["wave"].get("weighting_available")) and access.allows(who, "weighted")
+    with main.read_generation():
+        wave = await main.visible(who, int(survey_id))
+        book = await run_in_threadpool(main.book_data, int(survey_id))
+        question = next((q for q in (book or {}).get("questions", []) if q["id"].lower() == str(qcode).lower()), None)
+        if question is None:
+            raise LookupError(f"{qcode} is not a charted question in survey {survey_id}")
+        book_wave = book["wave"]
+        # The publisher records which surveys it actually compared. Dates need not be seven days or one year apart.
+        prior_id = book_wave.get("prior_survey_id", wave.get("prior_survey_id"))
+        year_id = book_wave.get("ly_survey_id", wave.get("ly_survey_id"))
+        linked = {prior_id, year_id} - {None}
+        dates = {w["survey_id"]: str(w["wave_date"]) if w.get("wave_date") else None
+                 for w in await run_in_threadpool(main.all_waves) if w["survey_id"] in linked and access.sees(who, w)} if linked else {}
+    # Older data without a link can still have a comparison figure, with no date to report.
+    prior_visible, year_visible = [sid is None or sid in dates for sid in (prior_id, year_id)]
+    weighted = bool(weighted) and bool(book_wave.get("weighting_available")) and access.allows(who, "weighted")
     groups = []
     for g in question["groups"]:
         rows = []
@@ -201,16 +211,16 @@ async def question_results(who: dict, survey_id: int, qcode: str, weighted: bool
             # the pipeline tests the unweighted figures: weighted ones are not tested (None), never given its verdict;
             # and each comparison carries its base (security review, 15 Nov 2026)
             rows.append({"answer": r["label"], **{c: figures.get(c) for c in book["columns"] if c in figures},
-                         "prior_week": figures.get("prior"), "prior_base": r.get("prior_base"),
-                         "last_year": figures.get("ly"), "last_year_base": r.get("ly_base"),
-                         "significant_vs_prior": None if weighted else "sig_prior" in r.get("flags", ""),
-                         "significant_vs_last_year": None if weighted else "sig_ly" in r.get("flags", "")})
+                         "prior_week": figures.get("prior") if prior_visible else None,
+                         "prior_base": r.get("prior_base") if prior_visible else None,
+                         "last_year": figures.get("ly") if year_visible else None,
+                         "last_year_base": r.get("ly_base") if year_visible else None,
+                         "significant_vs_prior": None if weighted or not prior_visible else "sig_prior" in r.get("flags", ""),
+                         "significant_vs_last_year": None if weighted or not year_visible else "sig_ly" in r.get("flags", "")})
         groups.append({"group": g["label"], "base_n": g["base"], "bases": g["bases"], "rows": rows})
-    # the waves its prior week and last year are of (etl/serving.py prior, ly), so a comparison names its own dates
-    dates = {w["survey_id"]: str(w["wave_date"]) for w in await run_in_threadpool(main.all_waves)}
     return {"survey_id": wave["survey_id"], "title": wave["title"], "wave_date": wave["wave_date"], "qcode": question["id"],
-            "question": question["text"], "weighting": book["wave"].get("weighting_available") if weighted else "unweighted",
-            "prior_wave_date": dates.get(book["wave"].get("prior")), "last_year_wave_date": dates.get(book["wave"].get("ly")),
+            "question": question["text"], "weighting": book_wave.get("weighting_available") if weighted else "unweighted",
+            "prior_wave_date": dates.get(prior_id), "last_year_wave_date": dates.get(year_id),
             "coded_open_end": question.get("coded"), "groups": groups}
 
 

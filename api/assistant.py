@@ -218,6 +218,7 @@ CORRECTION = re.compile(r"^\s*(?:no|nope|sorry)\b[,.!]*|\bi (?:said|meant|mean)\
 # Not "instead", "rather" or "same-store"/"same-day": "Same-store sales of retailers" and "Do people prefer buying online
 # instead of in store?" are new questions, and each paid for a rewrite (review of 30 Nov 2026)
 LEANS_ON = re.compile(r"\b(?:not just|i said|i meant|actually)\b|^(?:no|nope|same)(?![\w-])")
+REPLACE_FILTER = re.compile(r"(?:(?:what|how) about|for|same thing,? but only|switch to) (?P<target>.+?)(?: instead)?", re.I)
 
 
 # a follow-up pointing back at the last answer's subject: "that particular sector", "spending on this" (an analyst's own
@@ -256,6 +257,17 @@ def follow_on(question: str, previous: str, key: str | None, index: Index) -> tu
     Called by ask() for the Ask page, which sends the question its latest answer was for (21 Nov 2026). A correction
     ("not just 8 weeks, I said all surveys") is read the same way, its CORRECTION words aside."""
     rest = FOLLOW_LEAD.sub("", CORRECTION.sub(" ", question.lower()).strip(" ,"), count=1).strip(" ?.!,")
+    # A time-only follow-up specifies the analysis window. Inside a full survey question
+    # the same words can instead name the period respondents were asked to recall.
+    window = re.fullmatch(r"(?:over |in |for )?(?:the )?(?:whole )?past (?:(a couple of|couple of|\d+|"
+                          + "|".join(ask_reader.NUMBERS) + r") )?(weeks?|months?|years?|waves?|surveys?)", rest)
+    if window:
+        amount, unit = window.groups()
+        count = 2 if amount and "couple" in amount else ask_reader.number(amount or "one")
+        rest = f"last {count} {unit}"
+    elif re.fullmatch(r"(?:and )?(?:vs\.?|versus|compared (?:to|with)) (?:the )?(?:last|previous|prior) week[?!. ]*",
+                      question.strip().lower()) and ask_reader.read(previous)["when"] in ([], [{"latest": 1}]):
+        rest = "this week vs last week"
     new = ask_reader.read(rest)
     labels = index.docs[key].get("labels", []) if key in index.docs else []
     names = focus(rest, labels)
@@ -282,6 +294,47 @@ def follow_on(question: str, previous: str, key: str | None, index: Index) -> tu
     rest = " ".join(w for w in rest.split() if w not in FOLLOW_FILLER)
     among = "among " if new["cuts"] and not new["when"] and not re.match(r"(by|among|for|in|vs|versus) ", rest) and rest else ""
     return " ".join(f"{base} {among}{rest}".split()), key
+
+
+def replace_wave_filter(question: str, previous: str, key: str | None, index: Index, visible: set[int]) -> tuple[str, str] | None:
+    """Read an option or gender replacement within a previously named US wave."""
+    match = REPLACE_FILTER.fullmatch(question.strip(" ?.!"))
+    if not match or key not in index.docs:
+        return None
+    before = ask_reader.read(previous)
+    when = before["when"]
+    if (before["kind"] not in ("share", "count", "trend") or before["compare"] or before["grain"] or len(when) != 1
+            or "from" not in when[0] or "to" not in when[0] or set(before["cuts"]) - {"gender"}
+            or len(before["cuts"].get("gender", [])) > 1):
+        return None
+    counts = index.counts(key)
+    fig = ask_figures.compute(counts, {**before, "cuts": {}}, visible)
+    if len(fig["periods"]) != 1 or len(fig["periods"][0]["waves"]) != 1:
+        return None
+    [wave] = fig["periods"][0]["waves"]
+    if index.country[wave] != "US":
+        return None
+    labels = fig["answers"]
+    available = {label for label, pct in zip(labels, fig["pct"][0, 0]) if not np.isnan(pct)}
+    old = [(label, found) for label in available if (found := re.search(rf"(?<!\w){re.escape(label)}(?![\w+])", previous, re.I))]
+    if len(old) != 1:
+        return None
+    [(prior_option, span)] = old
+    target = match["target"].strip()
+    option = next((label for label in labels if label.casefold() == target.casefold()), None)
+    gender_words = [(pattern, value) for pattern, dimension, value in ask_reader.CUT_VALUES if dimension == "gender"]
+    gender = next((value for pattern, value in gender_words
+                   if re.fullmatch(rf"(?:{pattern})(?: respondents)?", target, re.I)), None)
+    if gender and not option:
+        lead, tail = previous[:span.start()], previous[span.end():].rstrip(" ?.!")
+        for pattern, _ in gender_words:
+            remove = rf"(?:\b(?:among|for|of)\s+)?(?:{pattern})(?: respondents)?"
+            lead, tail = (re.sub(remove, "", part, flags=re.I) for part in (lead, tail))
+        subject = " ".join(f"{lead}{span[0]}{tail}".split())
+        return f"{subject} among {'women' if gender == 'Female' else 'men'}", prior_option
+    if option and not gender:
+        return previous[:span.start()] + option + previous[span.end():], option
+    return None
 
 
 def fmt(pct: float) -> str:
@@ -1541,14 +1594,15 @@ def no_figure(message: str, plan: dict, suggestions=()) -> dict:
 
 
 def answer(question: str, index: Index, visible: set[int], quick: bool = False, key: str | None = None, weighted: bool = False,
-           combined: bool = True, market: str | None = None, weights_allowed: bool = True) -> dict:
+           combined: bool = True, market: str | None = None, weights_allowed: bool = True, focus_option: str | None = None) -> dict:
     """{answer, chart, table, sources, suggestions, plan, mode, check, tiles, takeaway, next}: mode "figures" when
     answered, "none" when nothing in the surveys matches (then suggestions lists the closest questions, if any). quick:
     the nearest survey question by meaning and the rules, no model (~100 ms); check is then true when the model's reading
     may differ, and the page asks again without quick to have it read (the Ask page shows the quick answer meanwhile).
     key: a follow-up's survey question (follow_ups), answered from it when this person may see it; else ignored. market:
     the country the page's selector chose (US or CN), unless the question names one; None reads the country from the words.
-    weights_allowed: whether this person has the weighted feature; without it "Census-weighted" in the words is ignored."""
+    weights_allowed: whether this person has the weighted feature; without it "Census-weighted" in the words is ignored.
+    focus_option: the exact answer label a single-wave follow-up selected (replace_wave_filter)."""
     question = index.correct_spelling(" ".join(str(question).split())[:500])   # "walmrt shoppers" is Walmart's
     original = question
     # a question joining survey questions, groups, weeks or a test: its plan, run on each week's respondents
@@ -1959,8 +2013,14 @@ def answer(question: str, index: Index, visible: set[int], quick: bool = False, 
         words = set(re.findall(r"[a-z0-9]{3,}", question.lower()))   # → "Abercrombie & Fitch", staging 12 Nov): ranked instead
         said = [a for a in said if words & set(re.findall(r"[a-z0-9]{3,}", a.lower()))]
     asked_for = condition["main"] if condition else question   # an among group's words name no answer ("started" in its context)
-    named = [fig["answers"].index(a) for a in said if a in fig["answers"] and (not SKIP.match(a) or a.lower() in asked_for.lower())] \
-        or focus(asked_for, ["" if np.all(np.isnan(fig["pct"][:, :, a])) else name for a, name in enumerate(fig["answers"])], full_names, loose=True)
+    if focus_option is not None:
+        selected_option = fig["answers"].index(focus_option)
+        if np.isnan(fig["pct"][:, :, selected_option]).all():
+            return no_figure(f"“{focus_option}” has no reportable figures for the requested group and survey wave.", plan, suggestions)
+        named = [selected_option]
+    else:
+        named = [fig["answers"].index(a) for a in said if a in fig["answers"] and (not SKIP.match(a) or a.lower() in asked_for.lower())] \
+            or focus(asked_for, ["" if np.all(np.isnan(fig["pct"][:, :, a])) else name for a, name in enumerate(fig["answers"])], full_names, loose=True)
     # an answer these waves never offered is not shown, nor named: "Walmart+" (no figures) hid "Walmart" (21 Nov 2026)
     named = [a for a in named if not np.all(np.isnan(fig["pct"][:, :, a]))]
     rest = question   # words the survey itself uses ("compare to last year", an answer "Spent more than last year") are
@@ -2188,10 +2248,13 @@ def ask(question: str, index: Index, visible: set[int], scope: str, quick: bool 
     a question either survey asks is asked back ("US results or China results?", mode "choose" with `markets`); with one
     market, a question that market does not ask is answered from the other, the answer saying so up front (`notice`)."""
     question = " ".join(question.split())[:500]
-    asked_as = None
+    asked_as = focus_option = None
     if previous and key is None:
         previous = " ".join(previous.split())[:500]
-        if carried := carry_subject(question, previous):   # its own question on the same subject
+        if resolved := replace_wave_filter(question, previous, previous_key, index, visible):
+            merged, focus_option = resolved
+            question, key, asked_as = merged, previous_key, merged
+        elif carried := carry_subject(question, previous):   # its own question on the same subject
             question = asked_as = carried
         else:
             merged, follow_key = follow_on(question, previous, previous_key, index)
@@ -2202,7 +2265,7 @@ def ask(question: str, index: Index, visible: set[int], scope: str, quick: bool 
         if not asked_as and not quick and (LEANS_ON.search(question.lower()) or not set(ask_reader.read(question)["about"].split()) - FOLLOW_FILLER) \
                 and (rewritten := ask_model.rewrite_follow_up(previous, question)):
             question = asked_as = " ".join(rewritten.split())[:500]
-    kept =(id(index), scope, quick, key, weighted, question.lower(), market, weights_allowed)
+    kept = (id(index), scope, quick, key, weighted, question.lower(), market, weights_allowed, focus_option)
     with ANSWERS_LOCK:
         cache = ANSWERS
         if kept in ANSWERS:
@@ -2212,7 +2275,9 @@ def ask(question: str, index: Index, visible: set[int], scope: str, quick: bool 
     # keeps its answers too, or every repeat was worked out again (second review, 15 Nov 2026)
     vectors_ready = index.vectors is not None or getattr(index, "settled", True)
     named = named_country(question)
-    found = answer(question, index, visible, quick, key, weighted, market=None if market == "both" else market, weights_allowed=weights_allowed)
+    selected_answer = {"focus_option": focus_option} if focus_option is not None else {}
+    found = answer(question, index, visible, quick, key, weighted, market=None if market == "both" else market,
+                   weights_allowed=weights_allowed, **selected_answer)
     missed = False   # the AI was needed and could not run (cap, allowance, failed call): shown, not kept for everyone
     if not quick and key is None:   # a refusal the rules gave before any AI: the AI may find its survey question (api/ask_rescue.py)
         rescued = ask_rescue.rescue(question, found, index, visible, lambda text: answer(
@@ -2238,7 +2303,7 @@ def ask(question: str, index: Index, visible: set[int], scope: str, quick: bool 
         found = {**found, "answer": found["answer"].replace("asks this.", f"asks whether people {subject}.", 1)}   # the subject named (01 T17)
     if market in ("US", "CN") and not named and found.get("mode") != "figures":   # this market does not ask it: the other
         other = "CN" if market == "US" else "US"
-        moved = answer(question, index, visible, quick, key, weighted, market=other, weights_allowed=weights_allowed)
+        moved = answer(question, index, visible, quick, key, weighted, market=other, weights_allowed=weights_allowed, **selected_answer)
         if moved.get("mode") == "figures":
             found = {**moved, "notice": f"The {MARKET_NAMES[market]} survey does not ask this, so these are {MARKET_NAMES[other]} results."}
     elif market == "both" and not named and key is None and found.get("mode") == "figures" and found["sources"] \

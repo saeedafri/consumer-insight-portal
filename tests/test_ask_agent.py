@@ -359,6 +359,33 @@ def test_the_prior_week_and_last_year_carry_their_own_waves(model, monkeypatch):
     assert found["scope"]["waves"] == 2 and found["scope"]["period"] == "16 Nov 2026 – 23 Nov 2026"
 
 
+@pytest.mark.parametrize(("first_code", "second_code", "period", "waves", "base"), [
+    ("q4", "q4", "16 Nov 2026 – 23 Nov 2026", 2, 0),
+    ("q4", "q5", "23 Nov 2026", 1, 400),
+    ("unknown", "unknown", "23 Nov 2026", 1, 400),
+])
+def test_scope_combines_cited_waves_only_for_the_same_indexed_question(model, monkeypatch, first_code, second_code, period, waves, base):
+    _, replies = model
+    monkeypatch.setitem(FakeIndex.docs, "CSI-US/tracker/q5", {**FakeIndex.docs["CSI-US/tracker/q4"],
+                                                               "qcode": "q5", "codes": ["q5"], "parts": ["p2"]})
+    monkeypatch.setitem(FakeIndex.parts, "p2", {"qcode": "q5", "keep": (6, 7)})
+
+    async def results(who, survey_id, qcode, weighted=False):
+        day, asked, share = ("2026-11-23", 400, 60.0) if survey_id == 7 else ("2026-11-16", 405, 59.0)
+        return {**RESULTS, "survey_id": survey_id, "wave_date": day, "qcode": qcode,
+                "groups": [{"group": "", "base_n": asked, "bases": {"Total": asked},
+                            "rows": [{"answer": "Walmart", "Total": share, "prior_week": None,
+                                      "last_year": None, "significant_vs_prior": False}]}]}
+
+    monkeypatch.setitem(mcp.CALLS, "question_results", results)
+    replies += [tool_call("question_results", survey_id=7, qcode=first_code),
+                tool_call("question_results", survey_id=6, qcode=second_code),
+                {"content": "Walmart: [F2], against [F4]."}]
+    found = asyncio.run(ask_agent.answer(ASK, ANALYST))
+    assert [(s["survey_id"], s["wave_date"]) for s in found["sources"]] == [(7, "2026-11-23"), (6, "2026-11-16")]
+    assert found["scope"] == {"country": "US", "period": period, "waves": waves, "base": base}
+
+
 def test_a_total_of_two_answers_is_added_by_code_and_an_unknown_reference_is_refused():
     worse = [figure(15.6, "Much worse"), figure(22.8, "Somewhat worse"), figure(200, "base", kind="base")]   # manager's sample, 30 Nov 2026
     assert ask_agent.render("[F1+F2] said worse.", worse) == "38.4% (Much worse + Somewhat worse) said worse."
@@ -415,28 +442,9 @@ def test_a_period_named_must_be_a_figure_cited():
     assert ask_agent.problems_in("Spend more than last year: [F1].", [plans], KNOWN) == []   # the answer's own words
 
 
-def test_a_picked_survey_question_is_answered_by_asks_own_code(model, monkeypatch):
-    # 30 Nov 2026: the agent read "GLP-1 use since the beginning" and cited only the latest week; now it picks the
-    # question and writes it out in full, and Ask's own path writes the answer, its period and chart (draw)
-    asked, replies = model
-    drawn = []
-
-    def ask(question, index, shown, scope, quick, key, previous, previous_key, weighted, market, weights_allowed):
-        drawn.append({"question": question, "quick": quick, "key": key})
-        mode = "none" if "nothing" in question else "figures"
-        return {"answer": "15.8% use a GLP-1 drug (12 Jan 2026 to 16 Nov 2026).", "mode": mode, "understood": "reader",
-                "sources": [{"key": key}], "check": True}
-    monkeypatch.setattr(ask_agent.assistant, "ask", ask)
-    monkeypatch.setattr(ask_agent.access, "scope", lambda who: "*")
-    replies += [tool_call("show_answer", survey_id=7, qcode="Q4", question="GLP-1 use since the survey began")]
-    found = asyncio.run(ask_agent.answer([{"role": "user", "content": "glp1 since the start"}], ANALYST))
-    assert drawn == [{"question": "GLP-1 use since the survey began", "quick": True, "key": "CSI-US/tracker/q4"}]
-    assert (found["understood"], found["asked_as"], found["check"]) == ("agent pick", "GLP-1 use since the survey began", False)
-    assert len(asked) == 1 and main.agent_kept(found)   # the pick ends the turn: no further model reply
-    assert '"tool": "show_answer"' in found["memory"]   # a follow-up can reuse its survey_id and code
-    # no figures there, or a survey this person cannot see: the agent is told and writes the answer itself
-    replies += [tool_call("show_answer", survey_id=7, qcode="Q4", question="nothing here"), {"content": "No survey asks this."}]
-    found = asyncio.run(ask_agent.answer([{"role": "user", "content": "glp1 and nothing else"}], ANALYST))
-    assert found["understood"] == "agent" and "found no figures" in asked[-1]["messages"][-1]["content"]
-    assert asyncio.run(ask_agent.draw('{"survey_id": 99, "qcode": "Q4", "question": "x"}', ANALYST)) is None
-    assert asyncio.run(ask_agent.draw('["not", "an", "object"]', ANALYST)) is None
+def test_agent_cannot_reparse_a_picked_question():
+    """A picked code and a rewritten prompt lost period and cohort constraints in Run 7."""
+    assert "show_answer" not in {tool["function"]["name"] for tool in ask_agent.TOOLS}
+    reason, read = asyncio.run(ask_agent.run_tool("show_answer", "{}", ANALYST, []))
+    assert read is None and "unknown tool" in reason
+    assert not main.agent_kept({"answer": "A figure", "understood": "agent pick"})

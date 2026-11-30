@@ -1753,3 +1753,22 @@ def test_the_ais_plan_becomes_the_engines_and_wrong_plans_are_named():
              "by": {"groups": {"18-34": {"q": "D2", "between": [18, 34]}, "55 and over": {"q": "D2", "between": [55, 120]}}}}
     assert ask_plan.single_question(bands, "Walmart nonfood shoppers by generation")   # a standard split, not made-up age bands
     assert not ask_plan.single_question(bands, "Walmart nonfood shoppers: 18-34 vs 55 and over")
+
+
+def test_period_followups_keep_the_subject_and_distinguish_recall_from_wave_selection(index):
+    key = "CSI-US/tracker/XQ1"
+    previous = "Amazon retailers bought among Gen Z in the latest wave"
+    for question, periods in [
+        ("and over the past year?", [{"last": 1, "unit": "year"}]),
+        ("over the past couple of months?", [{"last": 2, "unit": "month"}]),
+        ("since the survey began?", [{"all": True}]),
+        ("vs last week?", [{"latest": 1}, {"latest": 2}]),
+    ]:
+        merged, source = assistant.follow_on(question, previous, key, index)
+        plan = ask_reader.read(merged)
+        assert source == key and "amazon" in merged and plan["cuts"] == {"generation": ["GenZ"]}
+        assert plan["when"] == periods
+    assert ask_reader.read("Who bought clothes in the past year?")["when"] == []
+    # A dated or pooled reference cannot be silently replaced by a comparison anchored on today.
+    merged, _ = assistant.follow_on("vs last week?", "Amazon retailers bought in 2025", key, index)
+    assert "this week" not in merged

@@ -150,6 +150,32 @@ def test_a_question_code_finds_its_question_first_and_only_in_waves_one_may_see(
     assert asyncio.run(mcp.search_questions(ANALYST, "Q4"))["total"] == 0
 
 
+@pytest.mark.parametrize("prior_state", ["visible", "restricted", "unlisted", "unlinked"])
+def test_question_results_dates_follow_the_book_comparison_ids(monkeypatch, prior_state):
+    """The publisher's links drive the dates, and linked waves outside the caller's view contribute no figures."""
+    wave = {"survey_id": 725, "wave_date": "2026-11-23", "title": "Weekly survey"}
+    prior = {"survey_id": 688, "wave_date": "2026-11-16", "restricted": prior_state == "restricted"}
+    year_ago = {"survey_id": 450, "wave_date": "2025-11-24"}
+    book_wave = {**wave, "ly_survey_id": 450}
+    if prior_state != "unlinked":
+        book_wave["prior_survey_id"] = 688
+    row = {"label": "Walmart", "Total": 66.1, "prior": 64.9, "prior_base": 404, "ly": 63.8, "ly_base": 401, "flags": "sig_prior"}
+    book = {"wave": book_wave, "columns": ["Total"], "questions": [{"id": "Q4", "text": QUESTION, "groups": [
+        {"label": "", "base": 404, "bases": {"Total": 404}, "rows": [row]}]}]}
+    waves = [wave, year_ago] if prior_state == "unlisted" else [wave, prior, year_ago]
+    monkeypatch.setattr(main, "all_waves", lambda: waves)
+    monkeypatch.setattr(main, "book_data", lambda survey_id: book)
+    monkeypatch.setattr(access, "sees", lambda who, candidate: not candidate.get("restricted"))
+
+    result = asyncio.run(mcp.question_results(ANALYST, 725, "Q4"))
+    walmart = result["groups"][0]["rows"][0]
+    assert result["wave_date"] == "2026-11-23" and walmart["Total"] == 66.1
+    assert result["last_year_wave_date"] == "2025-11-24" and (walmart["last_year"], walmart["last_year_base"]) == (63.8, 401)
+    assert result["prior_wave_date"] == ("2026-11-16" if prior_state == "visible" else None)
+    expected_prior = (None, None, None) if prior_state in ("restricted", "unlisted") else (64.9, 404, True)
+    assert (walmart["prior_week"], walmart["prior_base"], walmart["significant_vs_prior"]) == expected_prior
+
+
 def test_a_crosstab_by_one_cut_pairs_it_with_itself_and_drops_the_repeat(monkeypatch):
     from shared.data import payloads
     answers = [{"item_id": 0, "option_id": o, "item_label": "", "option_code": o, "option_label": label, "sort_order": o,

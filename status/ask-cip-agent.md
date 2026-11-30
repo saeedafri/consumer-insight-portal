@@ -10,6 +10,12 @@ is written below without the owner's yes; never write into the repo's `logs/`; r
 Scratch: `/private/tmp/claude-501/-Users-mohdsaeedafri--claude-spares-spare-OLMvCD/87425fbd-02a8-4f45-9bdb-aea37d1a3606/scratchpad/r5/`
 (called `r5/` below).
 
+**1 Dec: Ask CIP V2 (Claude).** Owner's master spec; work and evidence (it holds survey figures, so outside both repos): /Users/mohdsaeedafri/All-Code-Base/cip-ask-v2-evidence/ (PROGRESS.md, checkpoint.json, ROOT_CAUSE_AUDIT.md, ARCHITECTURE_DECISIONS.md). Phase A done, AI off and $0: retrieval lists every needed question for 12 of 12 scorable sample questions; answers fail later (the reader's one-question pick, period words anchored to today, no multi-question, net-by-category or biggest-movers operations, layout). Building V2 behind a switch that stays off: config/ask_v2.yml, api/ask_v2*.py.
+
+**30 Nov, late: the owner takes over.** Full handoff: `docs/ASK-CIP-FULL-HANDOFF-2026-11-30.md` (architecture, every
+result and dollar, mistakes, next steps). The pick path (`show_answer`) scored about 5 of the manager's 13 against 8 without
+it; run 7 (271 turns, pick path) finished: 196 of 271, 26.0% of figure replies wrong, 147 on run 6's 205 agent turns (run 6: 162), $0.246. Every run output and script is now in /Users/mohdsaeedafri/All-Code-Base/cip-review-evidence-2026-11-30/ (outside both repos: it holds survey results, and the cip-test GitHub repo is public). Found while writing the handoff: api/mcp.py:213 reads book wave keys `prior`/`ly`, but books name them `prior_survey_id`/`ly_survey_id`, so prior-week and last-year figures carry no date (open).
+
 ## The goal and the gate
 
 Make one AI model the core of Ask CIP: it reads the whole conversation, drives the survey tools (api/mcp.py), and code

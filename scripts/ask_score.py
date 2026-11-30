@@ -14,7 +14,8 @@ With --agent each turn is answered as the Ask page answers it with the agent on 
 first, then the agent within AGENT_SECONDS, then Ask's own path whenever the page would not show the agent's answer
 (api/main.py agent_kept), its own history and memory sent through the API's own functions (agent_turn).
 
-The key number is confident-but-wrong: of the answers given as sure (the instant path, no AI check asked for), how many
+The report shows the combined score and separates portal, agent and pipeline replies. The key number is confident-but-wrong:
+of the answers given as sure (the instant path, no AI check asked for), how many
 are wrong. It decides which question groups may keep an instant answer once the AI agent becomes Ask's core (the LLM
 council of 30 Nov 2026). Sets: natural (scripts/ask_natural.yml: slang, loose periods, follow-ups, the owner's chats),
 conversations (scripts/ask_conversations.yml: held-out follow-up chats, never tuned on),
@@ -216,16 +217,24 @@ def load(name: str) -> list[dict]:
     return [{"id": f"{name}/{n}", "group": name, "market": None, "turns": [{"q": i["q"], "golden": i}]} for n, i in enumerate(items, 1)]
 
 
-def report(rows: list[dict]) -> None:
-    """The score per set, per way of deciding, per kind of miss, and every figure its data does not hold."""
+def score_line(label: str, rows: list[dict]) -> None:
+    """Print how often a set or answer route was right and how often its figure replies were wrong."""
     # a rate of wrong answers counts only the replies that gave figures: a right refusal or a page's own words is no figure
-    print(f"\n{'set':13} {'turns':>5} {'right':>6} {'wrong':>6} {'asked':>6} {'refused':>8}   wrong of figure replies")
+    n = Counter(r["verdict"] for r in rows)
+    figured = sum(r["mode"] == "figures" for r in rows)
+    print(f"{label:18} {len(rows):5} {n['right']:6} {n['wrong']:6} {n['asked back']:6} {n['refused']:8}   "
+          f"{n['wrong']} of {figured} ({n['wrong'] / figured if figured else 0:.1%})")
+
+
+def report(rows: list[dict]) -> None:
+    """The score per set, per answer route, per kind of miss, and every figure its data does not hold."""
+    columns = f"{'turns':>5} {'right':>6} {'wrong':>6} {'asked':>6} {'refused':>8}   wrong of figure replies"
+    print(f"\n{'set':18} {columns}")
     for name in [*dict.fromkeys(r["set"] for r in rows), "all"]:
-        part = [r for r in rows if name in ("all", r["set"])]
-        n = Counter(r["verdict"] for r in part)
-        figured = sum(r["mode"] == "figures" for r in part)
-        print(f"{name:13} {len(part):5} {n['right']:6} {n['wrong']:6} {n['asked back']:6} {n['refused']:8}   "
-              f"{n['wrong']} of {figured} ({n['wrong'] / figured if figured else 0:.1%})")
+        score_line(name, [r for r in rows if name in ("all", r["set"])])
+    print(f"\n{'answer route':18} {columns}")
+    for route in dict.fromkeys(r["route"] for r in rows):
+        score_line(route.replace("_", " "), [r for r in rows if r["route"] == route])
     figured = [r for r in rows if r["mode"] == "figures"]
     print(f"\n{'decided by':16} {'sure?':7} {'figures':>8} {'wrong':>6} {'rate':>6}")
     split = defaultdict(list)
@@ -233,8 +242,6 @@ def report(rows: list[dict]) -> None:
         split[(r["understood"], "unsure" if r["unsure"] else "sure")].append(r["verdict"] == "wrong")
     for (how, sure), wrong in sorted(split.items(), key=lambda x: -len(x[1])):
         print(f"{how:16} {sure:7} {len(wrong):8} {sum(wrong):6} {sum(wrong) / len(wrong):6.1%}")
-    if any(r.get("fallback") for r in rows):   # agent mode: the turns the page would have answered with Ask's own path
-        print(f"Ask's own path answered {sum(bool(r.get('fallback')) for r in rows)} turns the page would not show the agent's answer for")
     sure = [r for r in figured if not r["unsure"]]
     sure_wrong = sum(r["verdict"] == "wrong" for r in sure)
     print(f"\nconfident-but-wrong: {sure_wrong} of {len(sure)} figure replies given as sure ({sure_wrong / len(sure) if sure else 0:.1%}); "
@@ -325,15 +332,17 @@ def main() -> int:
                 # as api/main.py ask_answer: the portal guide first, then the agent (agent mode), then Ask's own path
                 probe = assistant.carry_subject(turn["q"], previous) if previous else None
                 found = ask_portal.answer(probe or turn["q"], who, lambda: index)
+                route = "portal_bypass"
                 if found is not None:
                     found = {**found, "asked_as": probe} if probe else found
                 elif args.agent:
                     time.sleep(args.pause)
                     found = agent_turn(replies, turn["q"], who, args.agent, case.get("weighted", False), case.get("market", "US"))
+                    route = "agent_served"
                 if found is None:   # no agent, or the page would not show its answer: Ask's own path (AI off here; the page's has its AI check)
                     found = ask_portal.hide_tracker(assistant.ask(turn["q"], index, visible, scope, True, None, previous, previous_key or None,
                                                                   case.get("weighted", False), case.get("market", "US")), who)
-                    found = {**found, "fallback": bool(args.agent)}
+                    route = "pipeline_fallback" if args.agent else "pipeline_direct"
                 times.append(time.perf_counter() - started)
                 replies.append({**found, "q": turn["q"]})
                 problems = check_hard(turn["hard"], found) if "hard" in turn else \
@@ -341,12 +350,12 @@ def main() -> int:
                 figures = untraced(found)
                 source = (found.get("sources") or [{}])[0]
                 rows.append({"set": name, "id": case["id"], "group": case.get("group", name), "turn": number, "q": turn["q"],
-                             "verdict": verdict(problems, found), "problems": problems, "untraced": figures,
+                             "verdict": verdict(problems, found), "problems": problems, "untraced": figures, "route": route,
                              "understood": found.get("understood") or "-", "unsure": bool(found.get("unsure")),
                              "mode": found.get("mode"), "key": source.get("key"), "link": link_of(found),
                              "period": (found.get("scope") or {}).get("period"), "waves": (found.get("scope") or {}).get("waves"),
                              "said": (found.get("headline") or found.get("answer") or "")[:200], "rejected": found.get("rejected"),
-                             "tools": [t["name"] for t in found.get("tools", [])], "fallback": found.get("fallback", False)})
+                             "tools": [t["name"] for t in found.get("tools", [])], "fallback": route == "pipeline_fallback"})
                 if args.out:   # each turn as it is scored, so a run that dies (a usage limit, a crash) keeps its turns
                     with args.out.with_suffix(".rows.jsonl").open("a") as kept:
                         kept.write(json.dumps(rows[-1], default=str) + "\n")

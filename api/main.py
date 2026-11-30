@@ -787,9 +787,8 @@ def agent_mode() -> str:
 def agent_kept(found: dict | None) -> bool:
     """Whether the page shows the agent's answer (ask_answer), else the pipeline answers: an answer the agent wrote itself,
     not empty (the AI stopped mid-way) and not its "could not answer this reliably"; a portal_help reply is left to the
-    portal guide's own path; "agent pick" is Ask's own answer from the survey question the agent picked (ask_agent draw).
-    scripts/ask_score.py applies the same rule, so the bakeoff scores what the page shows."""
-    return bool(found and found.get("understood") in ("agent", "agent pick") and found.get("answer") and found["answer"] != ask_agent.REFUSAL)
+    portal guide's own path. scripts/ask_score.py applies the same rule, so the bakeoff scores what the page shows."""
+    return bool(found and found.get("understood") == "agent" and found.get("answer") and found["answer"] != ask_agent.REFUSAL)
 
 
 def agent_model() -> str | None:

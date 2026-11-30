@@ -4,6 +4,12 @@ Every feature, enhancement and update, newest first: the same entries as the por
 (`frontend/src/screens/WhatsNew.tsx`). Add each change to both; `tests/test_docs.py` fails if they differ.
 The API and the MCP connector are documented in [API.md](API.md).
 
+## 1 December 2026
+
+### Ask CIP keeps the survey context for more follow-ups
+
+For a share or count from a named US survey wave, changing the gender or switching to another named answer keeps the wave and the other filter. Ask also understands follow-ups such as “over the past year” and “since the survey began”. The survey tools attach published dates to prior-week and prior-year figures. The experimental agent no longer sends its own rewritten question through the reader a second time. Evaluation reports now identify which path served each reply.
+
 ## 30 November 2026
 
 ### Every line chart has a Table view

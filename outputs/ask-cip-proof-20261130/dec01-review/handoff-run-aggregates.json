@@ -1,0 +1,1132 @@
+{
+  "runs": {
+    "pipeline_ai_off": {
+      "source_file": "pipeline-nc.json",
+      "turns": 271,
+      "verdicts": {
+        "refused": 45,
+        "right": 168,
+        "wrong": 58
+      },
+      "figure_replies": 207,
+      "wrong_figure_replies": 58,
+      "sure_figure_replies": 128,
+      "sure_wrong": 25,
+      "diagnostic_untraced": 43,
+      "diagnostic_untraced_scored_right": 35,
+      "by_set": {
+        "conversations": {
+          "turns": 115,
+          "verdicts": {
+            "refused": 18,
+            "right": 65,
+            "wrong": 32
+          },
+          "figure_replies": 89,
+          "wrong_figure_replies": 32,
+          "sure_figure_replies": 55,
+          "sure_wrong": 12,
+          "diagnostic_untraced": 14,
+          "diagnostic_untraced_scored_right": 10
+        },
+        "natural": {
+          "turns": 156,
+          "verdicts": {
+            "refused": 27,
+            "right": 103,
+            "wrong": 26
+          },
+          "figure_replies": 118,
+          "wrong_figure_replies": 26,
+          "sure_figure_replies": 73,
+          "sure_wrong": 13,
+          "diagnostic_untraced": 29,
+          "diagnostic_untraced_scored_right": 25
+        }
+      },
+      "by_path": {
+        "other": {
+          "turns": 243,
+          "verdicts": {
+            "refused": 45,
+            "right": 140,
+            "wrong": 58
+          },
+          "figure_replies": 194,
+          "wrong_figure_replies": 58,
+          "sure_figure_replies": 115,
+          "sure_wrong": 25,
+          "diagnostic_untraced": 34,
+          "diagnostic_untraced_scored_right": 26
+        },
+        "portal": {
+          "turns": 28,
+          "verdicts": {
+            "right": 28
+          },
+          "figure_replies": 13,
+          "wrong_figure_replies": 0,
+          "sure_figure_replies": 13,
+          "sure_wrong": 0,
+          "diagnostic_untraced": 9,
+          "diagnostic_untraced_scored_right": 9
+        }
+      }
+    },
+    "round_1_mini": {
+      "source_file": "bake-gpt-5-mini.json",
+      "turns": 271,
+      "verdicts": {
+        "asked back": 46,
+        "refused": 21,
+        "right": 172,
+        "wrong": 32
+      },
+      "figure_replies": 183,
+      "wrong_figure_replies": 32,
+      "sure_figure_replies": 183,
+      "sure_wrong": 32,
+      "diagnostic_untraced": 1,
+      "diagnostic_untraced_scored_right": 1,
+      "by_set": {
+        "conversations": {
+          "turns": 115,
+          "verdicts": {
+            "asked back": 11,
+            "refused": 9,
+            "right": 78,
+            "wrong": 17
+          },
+          "figure_replies": 88,
+          "wrong_figure_replies": 17,
+          "sure_figure_replies": 88,
+          "sure_wrong": 17,
+          "diagnostic_untraced": 0,
+          "diagnostic_untraced_scored_right": 0
+        },
+        "natural": {
+          "turns": 156,
+          "verdicts": {
+            "asked back": 35,
+            "refused": 12,
+            "right": 94,
+            "wrong": 15
+          },
+          "figure_replies": 95,
+          "wrong_figure_replies": 15,
+          "sure_figure_replies": 95,
+          "sure_wrong": 15,
+          "diagnostic_untraced": 1,
+          "diagnostic_untraced_scored_right": 1
+        }
+      },
+      "by_path": {
+        "agent": {
+          "turns": 254,
+          "verdicts": {
+            "asked back": 46,
+            "refused": 20,
+            "right": 156,
+            "wrong": 32
+          },
+          "figure_replies": 183,
+          "wrong_figure_replies": 32,
+          "sure_figure_replies": 183,
+          "sure_wrong": 32,
+          "diagnostic_untraced": 1,
+          "diagnostic_untraced_scored_right": 1
+        },
+        "portal": {
+          "turns": 17,
+          "verdicts": {
+            "refused": 1,
+            "right": 16
+          },
+          "figure_replies": 0,
+          "wrong_figure_replies": 0,
+          "sure_figure_replies": 0,
+          "sure_wrong": 0,
+          "diagnostic_untraced": 0,
+          "diagnostic_untraced_scored_right": 0
+        }
+      },
+      "metered_usd": 0.2888,
+      "cap_usd": 0.6,
+      "median_ms": 5850.0
+    },
+    "round_1_nano": {
+      "source_file": "bake-gpt-5-nano.json",
+      "turns": 271,
+      "verdicts": {
+        "asked back": 33,
+        "refused": 104,
+        "right": 92,
+        "wrong": 42
+      },
+      "figure_replies": 116,
+      "wrong_figure_replies": 42,
+      "sure_figure_replies": 116,
+      "sure_wrong": 42,
+      "diagnostic_untraced": 5,
+      "diagnostic_untraced_scored_right": 5,
+      "by_set": {
+        "conversations": {
+          "turns": 115,
+          "verdicts": {
+            "asked back": 12,
+            "refused": 51,
+            "right": 42,
+            "wrong": 10
+          },
+          "figure_replies": 45,
+          "wrong_figure_replies": 10,
+          "sure_figure_replies": 45,
+          "sure_wrong": 10,
+          "diagnostic_untraced": 1,
+          "diagnostic_untraced_scored_right": 1
+        },
+        "natural": {
+          "turns": 156,
+          "verdicts": {
+            "asked back": 21,
+            "refused": 53,
+            "right": 50,
+            "wrong": 32
+          },
+          "figure_replies": 71,
+          "wrong_figure_replies": 32,
+          "sure_figure_replies": 71,
+          "sure_wrong": 32,
+          "diagnostic_untraced": 4,
+          "diagnostic_untraced_scored_right": 4
+        }
+      },
+      "by_path": {
+        "agent": {
+          "turns": 257,
+          "verdicts": {
+            "asked back": 33,
+            "refused": 103,
+            "right": 79,
+            "wrong": 42
+          },
+          "figure_replies": 116,
+          "wrong_figure_replies": 42,
+          "sure_figure_replies": 116,
+          "sure_wrong": 42,
+          "diagnostic_untraced": 5,
+          "diagnostic_untraced_scored_right": 5
+        },
+        "portal": {
+          "turns": 14,
+          "verdicts": {
+            "refused": 1,
+            "right": 13
+          },
+          "figure_replies": 0,
+          "wrong_figure_replies": 0,
+          "sure_figure_replies": 0,
+          "sure_wrong": 0,
+          "diagnostic_untraced": 0,
+          "diagnostic_untraced_scored_right": 0
+        }
+      },
+      "metered_usd": 0.0725,
+      "cap_usd": 0.2,
+      "median_ms": 5338.0
+    },
+    "round_3": {
+      "source_file": "bake3-gpt-5-mini.json",
+      "turns": 271,
+      "verdicts": {
+        "asked back": 39,
+        "refused": 9,
+        "right": 191,
+        "wrong": 32
+      },
+      "figure_replies": 198,
+      "wrong_figure_replies": 32,
+      "sure_figure_replies": 198,
+      "sure_wrong": 32,
+      "diagnostic_untraced": 1,
+      "diagnostic_untraced_scored_right": 1,
+      "by_set": {
+        "conversations": {
+          "turns": 115,
+          "verdicts": {
+            "asked back": 8,
+            "refused": 5,
+            "right": 87,
+            "wrong": 15
+          },
+          "figure_replies": 93,
+          "wrong_figure_replies": 15,
+          "sure_figure_replies": 93,
+          "sure_wrong": 15,
+          "diagnostic_untraced": 0,
+          "diagnostic_untraced_scored_right": 0
+        },
+        "natural": {
+          "turns": 156,
+          "verdicts": {
+            "asked back": 31,
+            "refused": 4,
+            "right": 104,
+            "wrong": 17
+          },
+          "figure_replies": 105,
+          "wrong_figure_replies": 17,
+          "sure_figure_replies": 105,
+          "sure_wrong": 17,
+          "diagnostic_untraced": 1,
+          "diagnostic_untraced_scored_right": 1
+        }
+      },
+      "by_path": {
+        "agent": {
+          "turns": 249,
+          "verdicts": {
+            "asked back": 39,
+            "refused": 7,
+            "right": 171,
+            "wrong": 32
+          },
+          "figure_replies": 198,
+          "wrong_figure_replies": 32,
+          "sure_figure_replies": 198,
+          "sure_wrong": 32,
+          "diagnostic_untraced": 1,
+          "diagnostic_untraced_scored_right": 1
+        },
+        "portal": {
+          "turns": 22,
+          "verdicts": {
+            "refused": 2,
+            "right": 20
+          },
+          "figure_replies": 0,
+          "wrong_figure_replies": 0,
+          "sure_figure_replies": 0,
+          "sure_wrong": 0,
+          "diagnostic_untraced": 0,
+          "diagnostic_untraced_scored_right": 0
+        }
+      },
+      "metered_usd": 0.3242,
+      "cap_usd": 0.35,
+      "median_ms": 6006.0
+    },
+    "round_4_selected_replay": {
+      "source_file": "bake4-rerun.json",
+      "turns": 119,
+      "verdicts": {
+        "asked back": 19,
+        "refused": 8,
+        "right": 61,
+        "wrong": 31
+      },
+      "figure_replies": 85,
+      "wrong_figure_replies": 31,
+      "sure_figure_replies": 85,
+      "sure_wrong": 31,
+      "diagnostic_untraced": 0,
+      "diagnostic_untraced_scored_right": 0,
+      "by_set": {
+        "conversations": {
+          "turns": 58,
+          "verdicts": {
+            "asked back": 5,
+            "refused": 2,
+            "right": 38,
+            "wrong": 13
+          },
+          "figure_replies": 46,
+          "wrong_figure_replies": 13,
+          "sure_figure_replies": 46,
+          "sure_wrong": 13,
+          "diagnostic_untraced": 0,
+          "diagnostic_untraced_scored_right": 0
+        },
+        "natural": {
+          "turns": 61,
+          "verdicts": {
+            "asked back": 14,
+            "refused": 6,
+            "right": 23,
+            "wrong": 18
+          },
+          "figure_replies": 39,
+          "wrong_figure_replies": 18,
+          "sure_figure_replies": 39,
+          "sure_wrong": 18,
+          "diagnostic_untraced": 0,
+          "diagnostic_untraced_scored_right": 0
+        }
+      },
+      "by_path": {
+        "agent": {
+          "turns": 116,
+          "verdicts": {
+            "asked back": 19,
+            "refused": 8,
+            "right": 58,
+            "wrong": 31
+          },
+          "figure_replies": 85,
+          "wrong_figure_replies": 31,
+          "sure_figure_replies": 85,
+          "sure_wrong": 31,
+          "diagnostic_untraced": 0,
+          "diagnostic_untraced_scored_right": 0
+        },
+        "portal": {
+          "turns": 3,
+          "verdicts": {
+            "right": 3
+          },
+          "figure_replies": 0,
+          "wrong_figure_replies": 0,
+          "sure_figure_replies": 0,
+          "sure_wrong": 0,
+          "diagnostic_untraced": 0,
+          "diagnostic_untraced_scored_right": 0
+        }
+      },
+      "metered_usd": 0.1499,
+      "cap_usd": 0.16,
+      "median_ms": 6213.0,
+      "append_log_agrees": true
+    },
+    "run_5": {
+      "source_file": "bake5-confirm.json",
+      "turns": 271,
+      "verdicts": {
+        "asked back": 26,
+        "refused": 9,
+        "right": 195,
+        "wrong": 41
+      },
+      "figure_replies": 217,
+      "wrong_figure_replies": 41,
+      "sure_figure_replies": 217,
+      "sure_wrong": 41,
+      "diagnostic_untraced": 11,
+      "diagnostic_untraced_scored_right": 10,
+      "by_set": {
+        "conversations": {
+          "turns": 115,
+          "verdicts": {
+            "asked back": 12,
+            "refused": 3,
+            "right": 87,
+            "wrong": 13
+          },
+          "figure_replies": 92,
+          "wrong_figure_replies": 13,
+          "sure_figure_replies": 92,
+          "sure_wrong": 13,
+          "diagnostic_untraced": 3,
+          "diagnostic_untraced_scored_right": 2
+        },
+        "natural": {
+          "turns": 156,
+          "verdicts": {
+            "asked back": 14,
+            "refused": 6,
+            "right": 108,
+            "wrong": 28
+          },
+          "figure_replies": 125,
+          "wrong_figure_replies": 28,
+          "sure_figure_replies": 125,
+          "sure_wrong": 28,
+          "diagnostic_untraced": 8,
+          "diagnostic_untraced_scored_right": 8
+        }
+      },
+      "by_path": {
+        "agent": {
+          "turns": 242,
+          "verdicts": {
+            "asked back": 26,
+            "refused": 9,
+            "right": 166,
+            "wrong": 41
+          },
+          "figure_replies": 203,
+          "wrong_figure_replies": 41,
+          "sure_figure_replies": 203,
+          "sure_wrong": 41,
+          "diagnostic_untraced": 2,
+          "diagnostic_untraced_scored_right": 1
+        },
+        "pipeline fallback": {
+          "turns": 1,
+          "verdicts": {
+            "right": 1
+          },
+          "figure_replies": 1,
+          "wrong_figure_replies": 0,
+          "sure_figure_replies": 1,
+          "sure_wrong": 0,
+          "diagnostic_untraced": 1,
+          "diagnostic_untraced_scored_right": 1
+        },
+        "portal": {
+          "turns": 28,
+          "verdicts": {
+            "right": 28
+          },
+          "figure_replies": 13,
+          "wrong_figure_replies": 0,
+          "sure_figure_replies": 13,
+          "sure_wrong": 0,
+          "diagnostic_untraced": 8,
+          "diagnostic_untraced_scored_right": 8
+        }
+      },
+      "metered_usd": 0.3169,
+      "cap_usd": 0.37,
+      "median_ms": 5948.0,
+      "append_log_agrees": true
+    },
+    "run_6": {
+      "source_file": "bake6-lastround.json",
+      "turns": 271,
+      "verdicts": {
+        "asked back": 3,
+        "refused": 12,
+        "right": 217,
+        "wrong": 39
+      },
+      "figure_replies": 238,
+      "wrong_figure_replies": 39,
+      "sure_figure_replies": 214,
+      "sure_wrong": 28,
+      "diagnostic_untraced": 28,
+      "diagnostic_untraced_scored_right": 24,
+      "by_set": {
+        "conversations": {
+          "turns": 115,
+          "verdicts": {
+            "asked back": 1,
+            "refused": 5,
+            "right": 90,
+            "wrong": 19
+          },
+          "figure_replies": 102,
+          "wrong_figure_replies": 19,
+          "sure_figure_replies": 97,
+          "sure_wrong": 15,
+          "diagnostic_untraced": 2,
+          "diagnostic_untraced_scored_right": 1
+        },
+        "natural": {
+          "turns": 156,
+          "verdicts": {
+            "asked back": 2,
+            "refused": 7,
+            "right": 127,
+            "wrong": 20
+          },
+          "figure_replies": 136,
+          "wrong_figure_replies": 20,
+          "sure_figure_replies": 117,
+          "sure_wrong": 13,
+          "diagnostic_untraced": 26,
+          "diagnostic_untraced_scored_right": 23
+        }
+      },
+      "by_path": {
+        "agent": {
+          "turns": 181,
+          "verdicts": {
+            "asked back": 3,
+            "refused": 6,
+            "right": 148,
+            "wrong": 24
+          },
+          "figure_replies": 171,
+          "wrong_figure_replies": 24,
+          "sure_figure_replies": 171,
+          "sure_wrong": 24,
+          "diagnostic_untraced": 9,
+          "diagnostic_untraced_scored_right": 7
+        },
+        "pipeline fallback": {
+          "turns": 62,
+          "verdicts": {
+            "refused": 6,
+            "right": 41,
+            "wrong": 15
+          },
+          "figure_replies": 54,
+          "wrong_figure_replies": 15,
+          "sure_figure_replies": 30,
+          "sure_wrong": 4,
+          "diagnostic_untraced": 11,
+          "diagnostic_untraced_scored_right": 9
+        },
+        "portal": {
+          "turns": 28,
+          "verdicts": {
+            "right": 28
+          },
+          "figure_replies": 13,
+          "wrong_figure_replies": 0,
+          "sure_figure_replies": 13,
+          "sure_wrong": 0,
+          "diagnostic_untraced": 8,
+          "diagnostic_untraced_scored_right": 8
+        }
+      },
+      "metered_usd": 0.3452,
+      "cap_usd": 0.345,
+      "median_ms": 7964.0,
+      "append_log_agrees": true
+    },
+    "run_7": {
+      "source_file": "bake7-pick.json",
+      "turns": 271,
+      "verdicts": {
+        "asked back": 2,
+        "refused": 10,
+        "right": 196,
+        "wrong": 63
+      },
+      "figure_replies": 242,
+      "wrong_figure_replies": 63,
+      "sure_figure_replies": 239,
+      "sure_wrong": 62,
+      "diagnostic_untraced": 92,
+      "diagnostic_untraced_scored_right": 77,
+      "by_set": {
+        "conversations": {
+          "turns": 115,
+          "verdicts": {
+            "refused": 5,
+            "right": 84,
+            "wrong": 26
+          },
+          "figure_replies": 104,
+          "wrong_figure_replies": 26,
+          "sure_figure_replies": 103,
+          "sure_wrong": 25,
+          "diagnostic_untraced": 44,
+          "diagnostic_untraced_scored_right": 38
+        },
+        "natural": {
+          "turns": 156,
+          "verdicts": {
+            "asked back": 2,
+            "refused": 5,
+            "right": 112,
+            "wrong": 37
+          },
+          "figure_replies": 138,
+          "wrong_figure_replies": 37,
+          "sure_figure_replies": 136,
+          "sure_wrong": 37,
+          "diagnostic_untraced": 48,
+          "diagnostic_untraced_scored_right": 39
+        }
+      },
+      "by_path": {
+        "agent": {
+          "turns": 34,
+          "verdicts": {
+            "asked back": 2,
+            "refused": 8,
+            "right": 14,
+            "wrong": 10
+          },
+          "figure_replies": 22,
+          "wrong_figure_replies": 10,
+          "sure_figure_replies": 22,
+          "sure_wrong": 10,
+          "diagnostic_untraced": 4,
+          "diagnostic_untraced_scored_right": 4
+        },
+        "agent pick": {
+          "turns": 196,
+          "verdicts": {
+            "right": 149,
+            "wrong": 47
+          },
+          "figure_replies": 196,
+          "wrong_figure_replies": 47,
+          "sure_figure_replies": 196,
+          "sure_wrong": 47,
+          "diagnostic_untraced": 79,
+          "diagnostic_untraced_scored_right": 64
+        },
+        "pipeline fallback": {
+          "turns": 13,
+          "verdicts": {
+            "refused": 2,
+            "right": 5,
+            "wrong": 6
+          },
+          "figure_replies": 11,
+          "wrong_figure_replies": 6,
+          "sure_figure_replies": 8,
+          "sure_wrong": 5,
+          "diagnostic_untraced": 1,
+          "diagnostic_untraced_scored_right": 1
+        },
+        "portal": {
+          "turns": 28,
+          "verdicts": {
+            "right": 28
+          },
+          "figure_replies": 13,
+          "wrong_figure_replies": 0,
+          "sure_figure_replies": 13,
+          "sure_wrong": 0,
+          "diagnostic_untraced": 8,
+          "diagnostic_untraced_scored_right": 8
+        }
+      },
+      "metered_usd": 0.2456,
+      "cap_usd": 0.45,
+      "median_ms": 4055.0,
+      "append_log_agrees": true
+    },
+    "gemini_conversations": {
+      "source_file": "bake-gemini-conv.json",
+      "turns": 115,
+      "verdicts": {
+        "refused": 36,
+        "right": 72,
+        "wrong": 7
+      },
+      "figure_replies": 70,
+      "wrong_figure_replies": 7,
+      "sure_figure_replies": 70,
+      "sure_wrong": 7,
+      "diagnostic_untraced": 2,
+      "diagnostic_untraced_scored_right": 0,
+      "by_set": {
+        "conversations": {
+          "turns": 115,
+          "verdicts": {
+            "refused": 36,
+            "right": 72,
+            "wrong": 7
+          },
+          "figure_replies": 70,
+          "wrong_figure_replies": 7,
+          "sure_figure_replies": 70,
+          "sure_wrong": 7,
+          "diagnostic_untraced": 2,
+          "diagnostic_untraced_scored_right": 0
+        }
+      },
+      "by_path": {
+        "agent": {
+          "turns": 111,
+          "verdicts": {
+            "refused": 36,
+            "right": 68,
+            "wrong": 7
+          },
+          "figure_replies": 70,
+          "wrong_figure_replies": 7,
+          "sure_figure_replies": 70,
+          "sure_wrong": 7,
+          "diagnostic_untraced": 2,
+          "diagnostic_untraced_scored_right": 0
+        },
+        "portal": {
+          "turns": 4,
+          "verdicts": {
+            "right": 4
+          },
+          "figure_replies": 0,
+          "wrong_figure_replies": 0,
+          "sure_figure_replies": 0,
+          "sure_wrong": 0,
+          "diagnostic_untraced": 0,
+          "diagnostic_untraced_scored_right": 0
+        }
+      },
+      "metered_usd": 0.0,
+      "cap_usd": 0.05,
+      "median_ms": 19731.0
+    },
+    "gemini_interrupted": {
+      "source_file": "bake-gemini.json",
+      "turns": 271,
+      "verdicts": {
+        "refused": 261,
+        "right": 8,
+        "wrong": 2
+      },
+      "figure_replies": 5,
+      "wrong_figure_replies": 2,
+      "sure_figure_replies": 5,
+      "sure_wrong": 2,
+      "diagnostic_untraced": 0,
+      "diagnostic_untraced_scored_right": 0,
+      "by_set": {
+        "conversations": {
+          "turns": 115,
+          "verdicts": {
+            "refused": 105,
+            "right": 8,
+            "wrong": 2
+          },
+          "figure_replies": 5,
+          "wrong_figure_replies": 2,
+          "sure_figure_replies": 5,
+          "sure_wrong": 2,
+          "diagnostic_untraced": 0,
+          "diagnostic_untraced_scored_right": 0
+        },
+        "natural": {
+          "turns": 156,
+          "verdicts": {
+            "refused": 156
+          },
+          "figure_replies": 0,
+          "wrong_figure_replies": 0,
+          "sure_figure_replies": 0,
+          "sure_wrong": 0,
+          "diagnostic_untraced": 0,
+          "diagnostic_untraced_scored_right": 0
+        }
+      },
+      "by_path": {
+        "agent": {
+          "turns": 271,
+          "verdicts": {
+            "refused": 261,
+            "right": 8,
+            "wrong": 2
+          },
+          "figure_replies": 5,
+          "wrong_figure_replies": 2,
+          "sure_figure_replies": 5,
+          "sure_wrong": 2,
+          "diagnostic_untraced": 0,
+          "diagnostic_untraced_scored_right": 0
+        }
+      },
+      "metered_usd": 0.0,
+      "cap_usd": 0.05,
+      "median_ms": 1.0
+    },
+    "nemotron_partial": {
+      "source_file": "bake3-nemotron-super.rows.jsonl",
+      "turns": 200,
+      "verdicts": {
+        "refused": 102,
+        "right": 89,
+        "wrong": 9
+      },
+      "figure_replies": 91,
+      "wrong_figure_replies": 9,
+      "sure_figure_replies": 91,
+      "sure_wrong": 9,
+      "diagnostic_untraced": 4,
+      "diagnostic_untraced_scored_right": 3,
+      "by_set": {
+        "conversations": {
+          "turns": 115,
+          "verdicts": {
+            "refused": 61,
+            "right": 52,
+            "wrong": 2
+          },
+          "figure_replies": 47,
+          "wrong_figure_replies": 2,
+          "sure_figure_replies": 47,
+          "sure_wrong": 2,
+          "diagnostic_untraced": 0,
+          "diagnostic_untraced_scored_right": 0
+        },
+        "natural": {
+          "turns": 85,
+          "verdicts": {
+            "refused": 41,
+            "right": 37,
+            "wrong": 7
+          },
+          "figure_replies": 44,
+          "wrong_figure_replies": 7,
+          "sure_figure_replies": 44,
+          "sure_wrong": 7,
+          "diagnostic_untraced": 4,
+          "diagnostic_untraced_scored_right": 3
+        }
+      },
+      "by_path": {
+        "agent": {
+          "turns": 187,
+          "verdicts": {
+            "refused": 91,
+            "right": 87,
+            "wrong": 9
+          },
+          "figure_replies": 91,
+          "wrong_figure_replies": 9,
+          "sure_figure_replies": 91,
+          "sure_wrong": 9,
+          "diagnostic_untraced": 4,
+          "diagnostic_untraced_scored_right": 3
+        },
+        "other": {
+          "turns": 11,
+          "verdicts": {
+            "refused": 11
+          },
+          "figure_replies": 0,
+          "wrong_figure_replies": 0,
+          "sure_figure_replies": 0,
+          "sure_wrong": 0,
+          "diagnostic_untraced": 0,
+          "diagnostic_untraced_scored_right": 0
+        },
+        "portal": {
+          "turns": 2,
+          "verdicts": {
+            "right": 2
+          },
+          "figure_replies": 0,
+          "wrong_figure_replies": 0,
+          "sure_figure_replies": 0,
+          "sure_wrong": 0,
+          "diagnostic_untraced": 0,
+          "diagnostic_untraced_scored_right": 0
+        }
+      }
+    }
+  },
+  "paired": {
+    "run_5_vs_pipeline": {
+      "matched_turns": 271,
+      "different_question_text": 0,
+      "gained": 63,
+      "lost": 36,
+      "missed_both": 40,
+      "right_both": 132
+    },
+    "run_5_vs_round_3": {
+      "matched_turns": 271,
+      "different_question_text": 0,
+      "gained": 29,
+      "lost": 25,
+      "missed_both": 51,
+      "right_both": 166
+    },
+    "selected_round_4_vs_round_3": {
+      "matched_turns": 119,
+      "different_question_text": 0,
+      "gained": 25,
+      "lost": 3,
+      "missed_both": 55,
+      "right_both": 36
+    },
+    "run_6_first_205_vs_run_5": {
+      "matched_turns": 205,
+      "different_question_text": 0,
+      "gained": 34,
+      "lost": 18,
+      "missed_both": 25,
+      "right_both": 128
+    },
+    "run_6_first_205_vs_pipeline": {
+      "matched_turns": 205,
+      "different_question_text": 0,
+      "gained": 68,
+      "lost": 19,
+      "missed_both": 24,
+      "right_both": 94
+    },
+    "run_7_first_205_vs_run_6": {
+      "matched_turns": 205,
+      "different_question_text": 0,
+      "gained": 16,
+      "lost": 31,
+      "missed_both": 27,
+      "right_both": 131
+    }
+  },
+  "round_4_imputed_not_observed": 213,
+  "cutoff_is_from_handoff": 205,
+  "cap_slices": {
+    "run_6_first_205": {
+      "agent": {
+        "turns": 181,
+        "verdicts": {
+          "asked back": 3,
+          "refused": 6,
+          "right": 148,
+          "wrong": 24
+        },
+        "figure_replies": 171,
+        "wrong_figure_replies": 24,
+        "sure_figure_replies": 171,
+        "sure_wrong": 24,
+        "diagnostic_untraced": 9,
+        "diagnostic_untraced_scored_right": 7
+      },
+      "pipeline fallback": {
+        "turns": 20,
+        "verdicts": {
+          "refused": 2,
+          "right": 10,
+          "wrong": 8
+        },
+        "figure_replies": 16,
+        "wrong_figure_replies": 8,
+        "sure_figure_replies": 10,
+        "sure_wrong": 4,
+        "diagnostic_untraced": 0,
+        "diagnostic_untraced_scored_right": 0
+      },
+      "portal": {
+        "turns": 4,
+        "verdicts": {
+          "right": 4
+        },
+        "figure_replies": 0,
+        "wrong_figure_replies": 0,
+        "sure_figure_replies": 0,
+        "sure_wrong": 0,
+        "diagnostic_untraced": 0,
+        "diagnostic_untraced_scored_right": 0
+      }
+    },
+    "run_6_last_66": {
+      "pipeline fallback": {
+        "turns": 42,
+        "verdicts": {
+          "refused": 4,
+          "right": 31,
+          "wrong": 7
+        },
+        "figure_replies": 38,
+        "wrong_figure_replies": 7,
+        "sure_figure_replies": 20,
+        "sure_wrong": 0,
+        "diagnostic_untraced": 11,
+        "diagnostic_untraced_scored_right": 9
+      },
+      "portal": {
+        "turns": 24,
+        "verdicts": {
+          "right": 24
+        },
+        "figure_replies": 13,
+        "wrong_figure_replies": 0,
+        "sure_figure_replies": 13,
+        "sure_wrong": 0,
+        "diagnostic_untraced": 8,
+        "diagnostic_untraced_scored_right": 8
+      }
+    },
+    "run_7_first_205": {
+      "agent": {
+        "turns": 25,
+        "verdicts": {
+          "asked back": 1,
+          "refused": 7,
+          "right": 11,
+          "wrong": 6
+        },
+        "figure_replies": 15,
+        "wrong_figure_replies": 6,
+        "sure_figure_replies": 15,
+        "sure_wrong": 6,
+        "diagnostic_untraced": 3,
+        "diagnostic_untraced_scored_right": 3
+      },
+      "agent pick": {
+        "turns": 165,
+        "verdicts": {
+          "right": 129,
+          "wrong": 36
+        },
+        "figure_replies": 165,
+        "wrong_figure_replies": 36,
+        "sure_figure_replies": 165,
+        "sure_wrong": 36,
+        "diagnostic_untraced": 71,
+        "diagnostic_untraced_scored_right": 60
+      },
+      "pipeline fallback": {
+        "turns": 11,
+        "verdicts": {
+          "refused": 2,
+          "right": 3,
+          "wrong": 6
+        },
+        "figure_replies": 9,
+        "wrong_figure_replies": 6,
+        "sure_figure_replies": 7,
+        "sure_wrong": 5,
+        "diagnostic_untraced": 1,
+        "diagnostic_untraced_scored_right": 1
+      },
+      "portal": {
+        "turns": 4,
+        "verdicts": {
+          "right": 4
+        },
+        "figure_replies": 0,
+        "wrong_figure_replies": 0,
+        "sure_figure_replies": 0,
+        "sure_wrong": 0,
+        "diagnostic_untraced": 0,
+        "diagnostic_untraced_scored_right": 0
+      }
+    }
+  },
+  "manager": {
+    "results-pipeline": {
+      "rows": 13,
+      "over_20_seconds_case_numbers": [],
+      "fallback_case_numbers": [],
+      "unsupported_case_return_mode": "none"
+    },
+    "results-agent-low-before": {
+      "rows": 13,
+      "over_20_seconds_case_numbers": [],
+      "fallback_case_numbers": [],
+      "unsupported_case_return_mode": "choose"
+    },
+    "results-agent-low": {
+      "rows": 13,
+      "over_20_seconds_case_numbers": [
+        4,
+        11
+      ],
+      "fallback_case_numbers": [],
+      "unsupported_case_return_mode": "none"
+    },
+    "results-agent-minimal-before-pick": {
+      "rows": 13,
+      "over_20_seconds_case_numbers": [],
+      "fallback_case_numbers": [
+        12
+      ],
+      "unsupported_case_return_mode": "none"
+    },
+    "results-agent-minimal": {
+      "rows": 13,
+      "over_20_seconds_case_numbers": [
+        2
+      ],
+      "fallback_case_numbers": [
+        2
+      ],
+      "unsupported_case_return_mode": "figures"
+    }
+  },
+  "manager_spend_meter": {
+    "usd": 0.1682342,
+    "calls": 363
+  },
+  "handoff_ledger_arithmetic_usd": 2.882
+}

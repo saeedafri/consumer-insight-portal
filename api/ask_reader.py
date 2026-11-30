@@ -203,6 +203,7 @@ def periods(text: str) -> tuple[list[dict], str]:
     # "last 8 weeks" answer (30 Nov 2026); "since the start of 2025" and "from the first survey" stay what they say
     for m in re.finditer(r"\b(all|every|each) (?:(?:the )?(?:past|previous) )?(waves|surveys|weeks|time)\b|\ball wave\b|\ball[- ]time\b|\bover time\b"
                          r"|\b(?:over |across |in )?(?:the )?(?:whole |entire |full )?histor(y|ically)\b"
+                         r"|\bsince (?:the |this )?(?:survey|tracker|tracking) (?:began|started)\b"
                          r"|\b(?:since|from) (?:the )?(?:very )?(?:start|beginning|first)\b(?! of\b)(?!\s+(?:waves?|surveys?|weeks?)\b)", text):
         take(m, {"all": True})
     found.sort(key=lambda f: f[0])

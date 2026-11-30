@@ -1,10 +1,13 @@
 """Checks scripts/ask_score.py, Ask CIP's final-answer scorer, on made-up answers. It must catch a figure that the answer's
 own data does not hold, a wrong survey question, wrong weeks and a missing group. It must pass a right answer, and every
 case in scripts/ask_natural.yml must be well formed. Run with the rest of the suite (pytest from the repo root)."""
+import gzip
+import json
 import sys
 from pathlib import Path
 from types import SimpleNamespace
 
+import pytest
 import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
@@ -73,11 +76,53 @@ def test_an_answer_with_a_table_and_no_chart_is_read_from_its_table():
 
 
 def test_wrong_rates_count_only_the_replies_that_gave_figures(capsys):
-    row = {"set": "natural", "group": "g", "id": "a", "turn": 1, "q": "q", "problems": [], "untraced": [], "understood": "reader", "unsure": False}
+    row = {"set": "natural", "group": "g", "id": "a", "turn": 1, "q": "q", "problems": [], "untraced": [],
+           "understood": "reader", "unsure": False, "route": "pipeline_direct"}
     ask_score.report([{**row, "verdict": "right", "mode": "figures"}, {**row, "verdict": "wrong", "mode": "figures", "problems": ["question: x"]},
                       {**row, "verdict": "right", "mode": "none"}])   # a right refusal is no figure reply
     shown = capsys.readouterr().out
     assert "1 of 2 (50.0%)" in shown and "1 of 2 figure replies given as sure" in shown
+
+
+@pytest.mark.parametrize("agent", [False, True])
+def test_saved_rows_and_report_distinguish_answer_routes(agent, monkeypatch, tmp_path, capsys):
+    from api import main
+
+    cases = [{"id": name, "turns": [{"q": name, "expect": [expect]}]} for name, expect in [
+        ("guide", "page:/sectors"), ("answer", "CSI-US/tracker/Q4#"), ("fallback", "CSI-US/tracker/Q5#")]]
+    portal = {"mode": "none", "understood": "portal", "link": {"to": "/sectors"}}
+    monkeypatch.setattr(ask_score, "load", lambda _: cases)
+    monkeypatch.setattr(ask_score.ask_portal, "answer", lambda question, *_: portal if question == "guide" else None)
+    monkeypatch.setattr(ask_score, "agent_turn", lambda _, question, *args: answer(understood="agent") if question == "answer" else None)
+    monkeypatch.setattr(ask_score.assistant, "ask", lambda *args: answer())
+    monkeypatch.setattr(ask_score.ask_index, "Index", lambda *args: INDEX)
+    monkeypatch.setattr(ask_score.ask_golden, "add_isolated_vectors", lambda _: None)
+    monkeypatch.setattr(main, "read_ask_index", lambda: (INDEX, []))
+    monkeypatch.setenv("CIP_ASK_BUDGET_USD", "0")
+    for module, names in [(ask_score.ask_index, ("LEARNED",)), (ask_score.assistant, ("LEARNED",)),
+                          (ask_score.ask_model, ("SPEND", "READINGS", "call"))]:
+        for name in names:
+            monkeypatch.setattr(module, name, getattr(module, name))
+    (tmp_path / "waves.json.gz").write_bytes(gzip.compress(b"[]"))
+    output = tmp_path / "score.json"
+    arguments = ["ask_score.py", "--published", str(tmp_path), "--sets", "natural", "--out", str(output)]
+    monkeypatch.setattr(sys, "argv", arguments + (["--agent", "mock"] if agent else []))
+
+    assert ask_score.main() == 0
+    rows = json.loads(output.read_text())
+    routes = ["portal_bypass", "agent_served", "pipeline_fallback"] if agent else ["portal_bypass", "pipeline_direct", "pipeline_direct"]
+    assert [r["route"] for r in rows] == routes
+    assert [r["fallback"] for r in rows] == [False, False, agent]
+    assert [r["verdict"] for r in rows] == ["right", "right", "wrong"]
+    assert [json.loads(line) for line in output.with_suffix(".rows.jsonl").read_text().splitlines()] == rows
+    lines = [line.split() for line in capsys.readouterr().out.splitlines()]
+    assert ["all", "3", "2", "1", "0", "0", "1", "of", "2", "(50.0%)"] in lines
+    assert ["portal", "bypass", "1", "1", "0", "0", "0", "0", "of", "0", "(0.0%)"] in lines
+    if agent:
+        assert ["agent", "served", "1", "1", "0", "0", "0", "0", "of", "1", "(0.0%)"] in lines
+        assert ["pipeline", "fallback", "1", "0", "1", "0", "0", "1", "of", "1", "(100.0%)"] in lines
+    else:
+        assert ["pipeline", "direct", "2", "1", "1", "0", "0", "1", "of", "2", "(50.0%)"] in lines
 
 
 def test_the_label_sets_are_well_formed():
