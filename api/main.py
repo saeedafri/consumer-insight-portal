@@ -784,6 +784,11 @@ def agent_mode() -> str:
     return mode if mode in ("off", "shadow", "on") else "off"
 
 
+def agent_model() -> str | None:
+    """The AI agent's model (run_agent): CIP_ASK_AGENT_MODEL, else config/access.yml ask_agent_model, else Ask's own model."""
+    return os.environ.get("CIP_ASK_AGENT_MODEL", "").strip() or access.rules().get("ask_agent_model") or None
+
+
 def read_history(value) -> list[dict]:
     """The page's earlier turns (POST /api/v1/ask "history"), newest last: at most HISTORY_TURNS, each {question, asked_as?,
     key?, headline?, memory?} as trimmed strings of at most TURN_FIELDS letters. It comes from the browser, so anything
@@ -819,14 +824,15 @@ async def run_agent(who: dict, history: list[dict], question: str, weighted: boo
     does). Raises the agent's errors, and TimeoutError past AGENT_SECONDS. It never takes an Ask compute slot, so none is
     held while the model answers: its work is the model's replies and the connector's tools, which take none through /mcp
     either; its in-flight place caps the threads it holds."""
-    if not ask_model.ready() or ASK_IN_FLIGHT.locked() or not access.spend_today(who["email"], "ask_ai"):
+    model = agent_model()
+    if not ask_model.ready(model) or ASK_IN_FLIGHT.locked() or not access.spend_today(who["email"], "ask_ai"):
         return None
     await ASK_IN_FLIGHT.acquire()
     try:
         # ponytail: a timed-out agent's model call finishes in its own thread uncharged, so the monthly cap misses it; give
         # ask_model.call a deadline if the shadow log shows timeouts
-        return await asyncio.wait_for(ask_agent.answer(agent_messages(history, question), who, weighted=weighted, market=market),
-                                      AGENT_SECONDS)
+        return await asyncio.wait_for(ask_agent.answer(agent_messages(history, question), who, model=model, weighted=weighted,
+                                                       market=market), AGENT_SECONDS)
     finally:
         ASK_IN_FLIGHT.release()
 

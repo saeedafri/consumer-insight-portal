@@ -179,5 +179,9 @@ daily_limits:
 # "on" the agent answers, the pipeline when it cannot. CIP_ASK_AGENT overrides it (a staging trial without a config deploy).
 # Quoted: YAML reads a bare off/on as false/true
 ask_agent: "off"
+# the agent's AI model: the bakeoff's winner (scripts/ask_score.py --agent, 30 Nov 2026: gpt-5-mini 87 of 115 held-out
+# follow-up turns, against 65 for Ask's own path; gpt-4o-mini, Ask's default model, did worse than Ask's own path).
+# CIP_ASK_AGENT_MODEL overrides it
+ask_agent_model: gpt-5-mini
 min_audience: 1       # every audience shows its figures, however small (the user's rule, 23 Oct 2026; was 30, a differencing guard)
 max_body_kb: 1024     # request bodies larger than this get 413

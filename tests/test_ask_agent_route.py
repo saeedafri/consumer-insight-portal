@@ -51,7 +51,7 @@ def ask(portal, tmp_path, monkeypatch):
     def post(body: dict, agent=None):
         async def answer(messages, who, *, model=None, weighted=False, market=None):
             chats.append(messages)
-            post.options.append({"weighted": weighted, "market": market})
+            post.options.append({"weighted": weighted, "market": market, "model": model})
             return await agent() if agent else AGENT
         monkeypatch.setattr(ask_agent, "answer", answer)
         status, _, found = call("/api/v1/ask", signed("ana@coresight.com"), "POST", json.dumps(body).encode())
@@ -170,5 +170,8 @@ def test_on_the_agent_reads_its_own_memory_back_and_answers_weighted_and_china_q
     status, found, piped, chats = ask({"question": "And among women?", "history": turns, "weighted": True, "market": "CN"})
     assert status == 200 and found == AGENT and piped == [] and chats[-1][1] == {"role": "assistant", "content": memory}
     assert ask_agent.facts_in(chats[-1]) == [{"tool": "question_results", "survey_ids": [415], "codes": ["q4"]}]
-    assert ask.options[-1] == {"weighted": True, "market": "CN"}   # no longer left to the pipeline
+    assert ask.options[-1] == {"weighted": True, "market": "CN", "model": "gpt-5-mini"}   # no longer left to the pipeline
+    monkeypatch.setenv("CIP_ASK_AGENT_MODEL", "nvidia/nemotron-3.5-super-vl-120b-a12b")   # the environment wins
+    ask({"question": "And among women?", "history": turns})
+    assert ask.options[-1]["model"] == "nvidia/nemotron-3.5-super-vl-120b-a12b"
     assert api.read_history([{"question": "q", "memory": "m" * 5000}]) == [{"question": "q", "memory": "m" * 4000}]
