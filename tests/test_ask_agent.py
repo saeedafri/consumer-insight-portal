@@ -411,5 +411,5 @@ def test_a_period_named_must_be_a_figure_cited():
     plans, KNOWN = figure(37.9, "Spend more than last year"), {"survey_ids": set(), "codes": set()}
     assert any("last year" in p for p in ask_agent.problems_in("Walmart is gaining vs last year: [F1] vs [F2].", [now, first], KNOWN))
     for figures in ([now, year], [now, trend_year]):   # its comparison column, or a trend's wave a year before
-        assert ask_agent.problems_in("Walmart is gaining vs last year: [F1] vs [F2].", figures, KNOWN) == []
+        assert ask_agent.problems_in("Walmart is gaining vs last year: [F1] vs [F2].", figures + [None], KNOWN) == []   # an empty slot too
     assert ask_agent.problems_in("Spend more than last year: [F1].", [plans], KNOWN) == []   # the answer's own words

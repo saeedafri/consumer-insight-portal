@@ -369,7 +369,7 @@ def problems_in(text: str, figures: list, known: dict) -> list[str]:
     # it, its comparison column or a wave that far before the newest cited (days); the answers' own words do not count
     cited = [f for f in (at(r) for m in REFERENCE.finditer(text) for r in (m[1], m[3]) if r) if f]
     days = [date.fromisoformat(d) for f in cited for d in map(str, f["dates"]) if ISO_DAY.fullmatch(d)]
-    words = without([w for f in figures for w in labels_of(f)["answer"]], text)
+    words = without([w for f in figures if f for w in labels_of(f)["answer"]], text)   # a slot may be None
     for period, (low, high) in {"prior week": (4, 16), "last year": (330, 400)}.items():
         backed = any(period in labels_of(f)["period"] for f in cited) or any(low <= (max(days) - d).days <= high for d in days)
         if cited and not backed and any(said(w, words) for w in spoken([period])):

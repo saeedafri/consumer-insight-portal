@@ -81,6 +81,15 @@ Not synced on purpose: cip-staging.env / cip_staging.env (secrets), research not
 
 ## Running now (updated 30 Nov ~13:30 IST)
 
+Started 30 Nov (owner's yes): the 271 scored turns (conversations + natural) on gpt-5-mini, minimal reasoning, with
+the last-round, render and period fixes; cap $0.35 (its own spend file). Output r5/score/bake6-lastround.txt / .json, each
+turn saved to .rows.jsonl as scored. Compare with bake5-confirm (195/271, 41 of 217 figure replies wrong). If it dies:
+```
+CIP_PUBLISH_DIR=/Volumes/cip-cs/published .venv/bin/python scripts/ask_score.py --published /Volumes/cip-cs/published/current/api/v1 \
+  --sets conversations natural --agent gpt-5-mini --cap 0.35 --out r5/score/bake6-lastround.json
+```
+(a rerun spends again: count the rows already in .rows.jsonl and ask the owner first).
+
 Nothing. The review workflow `wf_6d833e98-d6c` finished: 19 verdicts, 5 confirmed real, all 5 fixed (table below).
 
 ## Confirmation run (owner approved; gpt-5-mini, all 271 turns scored as the page shows them; $0.32)
