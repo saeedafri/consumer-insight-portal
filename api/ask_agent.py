@@ -49,6 +49,7 @@ from fastapi.concurrency import run_in_threadpool
 from api import ask_model, ask_portal, mcp
 from api.ask_figures import label_date
 from api.assistant import common_base
+from shared.core import access
 
 # sizes measured on 30 Nov 2026's first 17 answers: rounds past the third were repeat searches, and a 3,000-letter
 # result re-sent each round cost most
@@ -70,9 +71,9 @@ SYSTEM = ("You answer Coresight Research analysts' questions about Coresight's U
           "weekly wave is {newest}.\n"
           "- Every answer comes from the tools: search, then read the figures, before you reply. You always have them: never "
           "say you cannot access the data, never ask whether to look something up, never answer from memory.\n"
-          "- Never type a figure. Tool results show each one with its reference, \"60.0% [F3]\" or \"n=400 [F1]\": write the "
-          "reference where the figure goes (\"Walmart led at [F3]\", \"base [F1]\") and the figure is put in for you. A change "
-          "in points between two shares is [F3-F2] (F3 minus F2). A number you write with %, pts, points or n= is rejected.\n"
+          "- Every figure comes from this turn's tool results: write it exactly as they show it (60.0%, +1.0 pts, n=400) or as "
+          "its reference ([F3]). A change in points between two shares is [F3-F2] (F3 minus F2); a total of two answers of one "
+          "question is [F3+F2] (a net, such as somewhat worse plus much worse). Any other figure is rejected.\n"
           "- Use a survey_id or code only from a tool result or an earlier answer's \"Tools read for this answer\"; write them "
           "as \"survey_id 123\" and \"code Q4\".\n"
           "- References belong to this turn's tool results only: an earlier answer's figures cannot be cited, so call the tool "
@@ -104,14 +105,15 @@ SYSTEM = ("You answer Coresight Research analysts' questions about Coresight's U
           "- Answer in at most 8 short lines of plain text (no markdown, no tables): the figures asked for, then the survey, "
           "wave date(s), code, survey_id and base.")
 RETRY = ("Your answer was not shown: {problems}. Write it again citing only this turn's tool results: every figure only as its "
-         "reference ([F3], a change [F3-F2]), never a number with %, pts or n=, and only survey_ids and codes the tool results "
+         "reference ([F3], a change [F3-F2], a total [F3+F2]), never a number with %, pts or n=, and only survey_ids and codes the tool results "
          "name. If a figure you need is not in this turn's results, call the tool for it first.")
 REFUSAL = "Ask CIP could not answer this reliably. Try asking it another way."
 MEMORY = "\nTools read for this answer: "   # what follows it in an answer's memory: its tool calls' facts, as JSON
 FIGURE = {"share": "{:.1f}%", "base": "n={:,.0f}", "change": "{:+.1f} pts"}   # how each kind of figure is written
-REFERENCE = re.compile(r"\[F(\d+)(?:-F(\d+))?\]")
+REFERENCE = re.compile(r"\[F(\d+)(?:([-+])F(\d+))?\]")   # [F3], a change [F3-F2], a total of two answers [F3+F2]
+ANY_REFERENCE = re.compile(r"\[F[^\]]*\]")   # anything written as a reference: one REFERENCE does not read is refused, never shown
 # a reference as render replaces it, with the "n=" or unit the model wrote around it: the figure carries its own
-PLACED = re.compile(r"(?:\bn\s*=\s*)?\[F(\d+)(?:-F(\d+))?\](?:\s*(?:%|percentage points?\b|pts\b|points?\b))?")
+PLACED = re.compile(r"(?:\bn\s*=\s*)?\[F(\d+)(?:([-+])F(\d+))?\](?:\s*(?:%|percentage points?\b|pts\b|points?\b))?")
 TYPED = re.compile(r"\d+(?:\.\d+)?\s*(?:%|percent\b|pts\b|points?\b)|\b\d[\d,]* (?:out )?of \d[\d,]*\b|\bn\s*=\s*\d", re.I)
 SURVEY_ID = re.compile(r"\bsurvey[ _]?id\s*[:=#]?\s*(\d+)", re.I)
 CODE = re.compile(r"\b(?:qcode|code)\s*[:=]?\s*([A-Za-z][\w#]*\d[\w#]*)", re.I)
@@ -158,7 +160,7 @@ async def answer(messages: list[dict], who: dict, *, model: str | None = None, w
     started, usd, tools, figures, reads, asked = time.perf_counter(), 0.0, [], [], [], set()
     name = model or ask_model.model()
     recent = messages[-HISTORY:]
-    weighted = weighted or bool(recent and WEIGHTED_WORDS.search(recent[-1]["content"] or ""))   # as api/assistant.py answer reads it
+    weighted = weighted or bool(recent and WEIGHTED_WORDS.search(recent[-1]["content"] or "") and access.allows(who, "weighted"))   # as api/assistant.py answer reads it
     newest = await mcp.list_waves(who, "CSI-CN" if market == "CN" else "CSI-US", 1)
     system = SYSTEM.format(today=date.today(), newest=newest[0]["wave_date"] if newest else "not shown") \
         + MARKETS.get(market, MARKETS[None]) + (WEIGHTED if weighted else "")
@@ -193,11 +195,12 @@ async def answer(messages: list[dict], who: dict, *, model: str | None = None, w
     text = await converse(ROUNDS, "required")
     portal = next((r["portal"] for r in reads if (r.get("portal") or {}).get("answer")), None)
     from_portal = portal is not None and text is not None and not REFERENCE.search(text)
+    text = adopt(text, figures) if text is not None else None
     problems = problems_in(text, figures, ids_of(reads + facts_in(recent))) if text is not None and not from_portal else []
     if problems:   # one rewrite, told why, with one round of tools: "no i meant online" cited the last turn's figures,
         # which a rewrite with the tools off could never fetch (30 Nov 2026)
         chat += [{"role": "assistant", "content": text}, {"role": "user", "content": RETRY.format(problems="; ".join(problems[:5]))}]
-        text = await converse(1) or ""
+        text = adopt(await converse(1) or "", figures)
         problems = problems_in(text, figures, ids_of(reads + facts_in(recent))) or ([] if text else ["no rewrite"])
     if from_portal:   # the portal guide's own checked words and page, as the Ask page shows them (api/main.py ask_answer)
         found = ask_portal.reply(portal["answer"], portal["link"])
@@ -333,12 +336,13 @@ def problems_in(text: str, figures: list, known: dict) -> list[str]:
     def at(ref):
         return figures[int(ref) - 1] if ref and 0 < int(ref) <= len(figures) else None
     problems = [f'typed figure "{m.group(0)}"' for m in TYPED.finditer(text)]
+    problems += [f'"{x}" is not a reference ([F3], [F3-F2] or [F3+F2])' for x in ANY_REFERENCE.findall(text) if not REFERENCE.fullmatch(x)]
     for m in REFERENCE.finditer(text):
-        cited = [at(r) for r in m.groups() if r]
+        cited = [at(r) for r in (m[1], m[3]) if r]
         if None in cited:
             problems.append(f"no figure {m.group(0)}")
-        elif m.group(2) and any(f["kind"] != "share" for f in cited):
-            problems.append(f"{m.group(0)} is not a change between two shares")
+        elif m[3] and any(f["kind"] != "share" for f in cited):
+            problems.append(f"{m.group(0)} is not a {'change' if m[2] == '-' else 'total'} of two shares")
     problems += [f"survey_id {s} is in no tool result" for s in SURVEY_ID.findall(text) if s not in known["survey_ids"]]
     problems += [f"code {c} is in no tool result" for c in CODE.findall(text) if c.lower() not in known["codes"]]
     # the rest of the direction word's sentence: its first pair ([new-old], from old to new, to new from old) of one series,
@@ -355,6 +359,28 @@ def problems_in(text: str, figures: list, known: dict) -> list[str]:
         if moved is not None and moved * (1 if word[1] else -1) <= 0:
             problems.append(f'"{word[0]}" does not fit {(pair or reference)[0]}')
     return problems + mislabelled(text, figures)
+
+
+def adopt(text: str, figures: list) -> str:
+    """The model's text with each figure it typed that is exactly one figure of this turn's tool results ("15.8%", "+0.5
+    pts", "n=404") put back as that figure's reference, so the checks and the rendering treat it as cited: gpt-5-mini
+    typed figures it had read, and was refused for it (30 Nov 2026). When several figures have that value, the one the
+    sentence names (its answer or group) is taken; none or more than one named: left typed, so it is refused."""
+    def put(m):
+        typed = m.group(0)
+        kind = "share" if re.search(r"%|percent", typed, re.I) else "change" if re.search(r"pts|point", typed, re.I) else \
+            "base" if typed.lower().startswith("n") else None
+        number = re.search(r"\d[\d,]*(?:\.\d+)?", typed)
+        if kind is None or number is None:
+            return typed
+        value = float(number.group().replace(",", ""))
+        same = [n for n, f in enumerate(figures, 1) if f and f["kind"] == kind and abs(abs(f["value"]) - value) < 0.051]
+        sentence = re.split(r"[.;\n]", text[:m.start()])[-1]
+        named = [n for n in same if any(said(w, sentence) for w in labels_of(figures[n - 1])["answer"] + labels_of(figures[n - 1])["group"])]
+        pick = same if len(same) == 1 else named if len(named) == 1 else []
+        return f"[F{pick[0]}]" if pick else typed
+    # a figure typed beside its own reference ("26.6% [F3]") is one figure, not two
+    return re.sub(r"(\[F\d+(?:[-+]F\d+)?\])(\s*\(?\1\)?)+", r"\1", TYPED.sub(put, text))
 
 
 def labels_of(figure: dict) -> dict[str, list[str]]:
@@ -388,30 +414,34 @@ def without(labels, text: str) -> str:
     return text
 
 
+def spoken(labels) -> list[str]:
+    """Each label with the analysts' words for it (SPOKEN: women for Female, week before for prior week)."""
+    return [w for label in labels for w in (label, *SPOKEN.get(re.sub(r"[\s-]", "", label.lower()), ()))]
+
+
 def mislabelled(text: str, figures: list) -> list[str]:
-    """References under another figure's answer, group, date or period and not their own of that kind: "Among women, the
-    share was [F1]" when F1 is Male's or everyone's, "Amazon led at [F3]" when F3 is Walmart's, "on 16 Nov 2026, [F4]" when
-    F4 is 23 Nov's, "last year [F5]" when F5 is the prior week's. A true number under a false label, which the guard let
-    through until ChatGPT's review (30 Nov 2026). An answer is read from the words since the last reference (a list
-    names one answer each); a group, date or period from the whole sentence before it, so "Among women, Walmart led at
-    [F2], followed by Amazon at [F7]" binds F7 to women too. A figure of everyone has no group, so a group named before it
-    is always wrong (one the tool gave no group, a plan's change, is not judged); an answer, date or period is judged
-    only when the figure has one."""
+    """References led into by another figure's answer, group, date or period and not their own of that kind: "Among women,
+    the share was [F1]" when F1 is Male's or everyone's, "Amazon led at [F3]" when F3 is Walmart's, "on 16 Nov 2026, [F4]"
+    when F4 is 23 Nov's, "last year [F5]" when F5 is the prior week's. A true number under a false label, which the guard
+    let through until ChatGPT's review (30 Nov 2026). Only the words since the last reference lead into one, and the last
+    reference's own labels are taken out of them, so "[F5] of men and [F6] of women" or "up from [F7] the week before and
+    [F8] a year ago" are not refused (the review of 30 Nov 2026 found them refused). What a whole sentence or a heading
+    says of a later figure is shown, not judged: render puts each figure's own group, period or "all adults" beside it."""
     kinds = ("answer", "group", "date", "period")
     words = {kind: list(dict.fromkeys(w for f in figures if f for w in labels_of(f)[kind])) for kind in kinds}
     words["group"] = list(dict.fromkeys([*words["group"], *GROUPS]))   # a group the turn never read is still a group
     words["period"] = list(PERIODS)
-    problems, after = [], 0
+    problems, after, before = [], 0, []
     for m in REFERENCE.finditer(text):
-        cited = [figures[int(r) - 1] for r in m.groups() if r and 0 < int(r) <= len(figures) and figures[int(r) - 1]]
-        lead, after = lead_into(text, m.start(), after), m.end()
-        sentence = without(words["answer"], re.split(r"[.;\n]", text[:m.start()])[-1])
+        cited = [figures[int(r) - 1] for r in (m[1], m[3]) if r and 0 < int(r) <= len(figures) and figures[int(r) - 1]]
+        lead = without(spoken(before), lead_into(text, m.start(), after))   # the last figure's own trailing words are its
+        after, before = m.end(), [w for f in cited for k in kinds for w in labels_of(f)[k]]
         if not cited:
             continue
         own = {kind: {w for f in cited for w in labels_of(f)[kind]} for kind in kinds}
         everyone = all(f.get("group") == "" for f in cited)   # Total, as the tool says, not merely no group given
         for kind in kinds:
-            named = [w for w in words[kind] if said(w, lead if kind == "answer" else sentence)]
+            named = [w for w in words[kind] if said(w, lead if kind == "answer" else without(words["answer"], lead))]
             if named and not own[kind].intersection(named) and (own[kind] or (kind == "group" and everyone)):
                 mine = [w for k in kinds for w in labels_of(cited[0])[k]]
                 problems.append(f"{m[0]} is {' · '.join(mine) or 'everyone'}, not {', '.join(named)}")
@@ -425,19 +455,36 @@ def plain(text: str) -> str:
     return "\n".join(line.strip() for line in lines if line.strip())
 
 
+EVERYONE = ("overall", "all adults", "everyone", "all respondents", "all consumers", "in total")   # words naming a Total figure
+
+
 def render(text: str, figures: list) -> str:
     """The model's checked text with each reference replaced by its figure from the tool result: [F3] → 60.0%, a base →
-    n=400, [F3-F2] → +1.0 pts. A group's share always shows its group unless the sentence names it ("Walmart led at
-    61.0% (Male)"), and a share whose sentence names nothing of it shows its answer too, so a number never stands
-    without its subject."""
+    n=400, [F3-F2] → +1.0 pts, [F3+F2] the two added. Beside a figure goes what its sentence does not say of it: a group's
+    share its group ("Walmart led at 61.0% (Male)"); a share whose sentence names nothing of it, its answer; the prior week's
+    or last year's figure, its period ("52.0% (last year)"); everyone's figure in a passage that names a group, "all adults"
+    ("Among women:\nAmazon: 45.0% (all adults)"). So a number never stands under a subject that is not its own (review of
+    30 Nov 2026)."""
     def put(m):
         first = figures[int(m[1]) - 1]
-        figure = as_text(first["value"] - figures[int(m[2]) - 1]["value"], "change") if m[2] else as_text(first["value"], first["kind"])
+        second = figures[int(m[3]) - 1]["value"] if m[3] else None
+        figure = as_text(first["value"] - second, "change") if m[2] == "-" else as_text(first["value"] + second, "share") if m[2] == "+" \
+            else as_text(first["value"], first["kind"])
         sentence = re.split(r"[.;\n]", text[:m.start()])[-1] + re.split(r"[.;\n]", text[m.end():])[0]
+        passage = re.split(r"\n\s*\n", text[:m.start()])[-1] + sentence   # the heading lines a list item sits under, too
         labels = labels_of(first)
-        bare = not any(said(label, sentence) for label in labels["answer"] + labels["group"])   # names nothing of it
-        unnamed = (labels["answer"] if bare else []) + [g for g in labels["group"] if not said(g, without(labels["answer"], sentence))]
-        return figure if first["kind"] == "base" or not unnamed else f"{figure} ({' · '.join(unnamed)})"
+        if m[2] == "+":   # a total names both its answers: "Much worse + Somewhat worse", never the first alone
+            labels = {**labels, "answer": [" + ".join(labels["answer"] + labels_of(figures[int(m[3]) - 1])["answer"])]}
+        named_groups = without(labels["answer"], passage)
+        if first["kind"] == "base":
+            unnamed = []
+        else:
+            bare = not any(said(label, sentence) for label in labels["answer"] + labels["group"])   # names nothing of it
+            unnamed = (labels["answer"] if bare else []) + [g for g in labels["group"] if not said(g, without(labels["answer"], sentence))]
+        unnamed += [p for p in labels["period"] if not said(p, sentence)]
+        if first.get("group") == "" and any(said(g, named_groups) for g in GROUPS) and not any(said(w, sentence) for w in EVERYONE):
+            unnamed.append("all adults")
+        return figure if not unnamed else f"{figure} ({' · '.join(unnamed)})"
     return PLACED.sub(put, text)
 
 
@@ -446,7 +493,7 @@ async def shaped(text: str, figures: list, who: dict, weighted: bool = False) ->
     each with its newest cited wave, the first source's scope, its table when every figure is from one tool result, the
     cuts read, the weighting), or mode none (nothing cited, or no survey asks it) or choose (it asks which was meant)."""
     from api import main
-    cited = [figures[n - 1] for n in dict.fromkeys(int(r) for m in REFERENCE.finditer(text) for r in m.groups() if r)]
+    cited = [figures[n - 1] for n in dict.fromkeys(int(r) for m in REFERENCE.finditer(text) for r in (m[1], m[3]) if r)]
     written = plain(render(text, figures))
     if not cited or text.startswith("No survey asks this"):
         return no_figures(written, "choose" if not cited and text.rstrip().endswith("?") else "none")
@@ -491,7 +538,10 @@ def source_of(index, read: dict, number: int = 1, wave_date: str = "", waves: in
     arguments = read["arguments"]
     survey_id = int(arguments.get("survey_id") or 0)
     qcode = str(arguments.get("qcode") or "")
-    key = next((k for k, d in index.docs.items() if survey_id in d["surveys"] and qcode.lower() in {c.lower() for c in d["codes"]}), None)
+    try:   # the entry the tools themselves read: asked under that code in that wave first (Q6 is not DS1, 30 Nov 2026)
+        key = mcp.question_key(index, index.waves[survey_id], qcode) if survey_id in index.waves and qcode else None
+    except LookupError:
+        key = None
     doc = index.docs.get(key, {})
     return {"id": f"S{number}", "key": key or "", "qcode": qcode, "question": read.get("question") or doc.get("text", ""),
             "name": doc.get("name", ""), "family": doc.get("family") or arguments.get("family") or "", "survey_id": survey_id,

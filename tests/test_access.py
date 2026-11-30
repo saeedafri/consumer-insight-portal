@@ -1054,7 +1054,7 @@ def test_a_question_waiting_on_openai_frees_its_slot_and_only_a_paid_call_spends
         return None, set()
     monkeypatch.setattr(ask_model.urllib.request, "urlopen", slow_openai)
     monkeypatch.setattr(api, "ask_index", no_index)
-    monkeypatch.setattr(api.assistant, "ask", lambda question, index, shown, scope, quick, *rest: {"quick": quick, "paid": ask_model.reply_json([], "plan", ask_model.SCHEMA, 9) is not None})
+    monkeypatch.setattr(api.assistant, "ask", lambda question, index, shown, scope, quick, *rest, **options: {"quick": quick, "paid": ask_model.reply_json([], "plan", ask_model.SCHEMA, 9) is not None})
     who = access.profile("analyst@coresight.com")
 
     async def both():

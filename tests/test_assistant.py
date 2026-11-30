@@ -1256,6 +1256,9 @@ def test_a_weighted_question_weighs_each_respondent_for_any_group(index, tmp_pat
     found = assistant.answer("What is the Census-weighted share who bought from Amazon in the latest wave?", index, EVERYONE)
     assert found["weighting"] == "weighted" and figure(found, "Amazon") == [66.7]   # (3 + 1) of 6; 42.5% unweighted
     assert found["notes"][-1].startswith("Census-weighted")
+    # the words alone never give weighted figures to who lacks the feature (review, 30 Nov 2026): the page and MCP send weights_allowed
+    plain = assistant.answer("What is the Census-weighted share who bought from Amazon in the latest wave?", index, EVERYONE, weights_allowed=False)
+    assert plain["weighting"] == "unweighted" and figure(plain, "Amazon") == [42.5]
     by_generation = assistant.answer("Amazon in the latest wave by generation", index, EVERYONE, weighted=True)
     assert figure(by_generation, "Amazon") == [100.0, 0.0]   # every weighted Gen Z chose it, no Millennial
     earlier = assistant.answer("Amazon in the first wave", index, EVERYONE, weighted=True)

@@ -24,7 +24,10 @@ TREND = {"qcode": "q4", "codes": ["q4"], "family": "CSI-US", "question": "Which 
 
 
 class FakeIndex:
-    docs = {"CSI-US/tracker/q4": {"surveys": [6, 7], "codes": ["Q4", "q4"], "family": "CSI-US"}}
+    docs = {"CSI-US/tracker/q4": {"surveys": [6, 7], "codes": ["Q4", "q4"], "family": "CSI-US", "study_type": "tracker", "qcode": "q4",
+                                  "last": "2026-11-23", "parts": ["p1"]}}
+    parts = {"p1": {"qcode": "q4", "keep": (6, 7)}}   # api/mcp.py question_key reads these, as on the real index
+    waves = {sid: {"survey_id": sid, "survey_family": "CSI-US", "study_type": "tracker"} for sid in (6, 7)}
     country = {6: "US", 7: "US"}
 
 
@@ -91,7 +94,7 @@ def test_a_figures_answer_has_every_field_the_scorer_reads(model, q4):
 
 
 @pytest.mark.parametrize("wrong, problem", [
-    ("Walmart led with 60.0%.", 'typed figure "60.0%"'),
+    ("Walmart led with 61.0%.", 'typed figure "61.0%"'),   # no figure read is 61.0% (60.0% would become [F2])
     ("Walmart led at [F9].", "no figure [F9]"),
     ("Walmart led at [F2] (survey_id 99).", "survey_id 99 is in no tool result"),
     ("Walmart led at [F2] (code Q99).", "code Q99 is in no tool result"),
@@ -126,8 +129,8 @@ def test_the_first_round_must_call_a_tool(model, q4):
 
 def test_a_second_wrong_answer_is_a_refusal_not_an_unchecked_answer(model, q4):
     asked, replies = model
-    replies += [tool_call("question_results", survey_id=7, qcode="q4"), {"content": "Walmart led with 60.0%."},
-                {"content": "Walmart led with 60.0%, as said."}]
+    replies += [tool_call("question_results", survey_id=7, qcode="q4"), {"content": "Walmart led with 61.0%."},
+                {"content": "Walmart led with 61.0%, as said."}]
     found = asyncio.run(ask_agent.answer(ASK, ANALYST))
     assert len(asked) == 3 and found["mode"] == "none" and "could not answer this reliably" in found["answer"]
     assert found["sources"] == [] and found["table"] is None and found["rejected"]
@@ -290,7 +293,8 @@ def test_a_figure_under_another_figures_group_answer_or_date_is_refused():
     assert ask_agent.problems_in("Among women, the share was [F1].", figures, {"survey_ids": set(), "codes": set()})
     # the variants the check of ChatGPT's claim found still open (30 Nov 2026): a list carries its group, a group the turn
     # never read is still a group, and the prior week is not this year's
-    assert problems("Among women, Walmart led at [F2], followed by Amazon at [F1].")
+    assert ask_agent.render("Among women, Walmart led at [F2], followed by Amazon at [F1].", figures) == \
+        "Among women, Walmart led at 62.0%, followed by Amazon at 58.0% (Male)."   # a later figure shows its own group
     assert ask_agent.mislabelled("Among women, the share was [F1].", [figure(60.0, "Walmart")])   # only everyone's read
     prior = [figure(59.0, "Walmart", day=None, column="prior week")]
     assert ask_agent.mislabelled("Last year Walmart was at [F1].", prior) and not ask_agent.mislabelled("The week before, Walmart was at [F1].", prior)
@@ -336,8 +340,10 @@ def test_the_market_and_weighting_reach_the_agents_instructions(model):
 
 def test_a_question_asking_for_weighted_figures_is_weighted_as_the_pipeline_reads_it(model):
     asked, replies = model
-    asyncio.run(ask_agent.answer([{"role": "user", "content": "Census-weighted share buying online?"}], ANALYST))
+    asyncio.run(ask_agent.answer([{"role": "user", "content": "Census-weighted share buying online?"}], {**ANALYST, "features": [*ANALYST["features"], "weighted"]}))
     assert ask_agent.WEIGHTED in asked[0]["messages"][0]["content"]
+    asyncio.run(ask_agent.answer([{"role": "user", "content": "Census-weighted share buying online?"}], ANALYST))   # no weighted feature
+    assert ask_agent.WEIGHTED not in asked[-1]["messages"][0]["content"]
     asyncio.run(ask_agent.answer([{"role": "user", "content": "unweighted share buying online?"}], ANALYST))
     assert ask_agent.WEIGHTED not in asked[-1]["messages"][0]["content"]
 
@@ -350,3 +356,38 @@ def test_the_prior_week_and_last_year_carry_their_own_waves(model, monkeypatch):
     replies += [tool_call("question_results", survey_id=7, qcode="q4"), {"content": "Walmart led at [F2], against [F3] the week before."}]
     found = asyncio.run(ask_agent.answer(ASK, ANALYST))
     assert found["scope"]["waves"] == 2 and found["scope"]["period"] == "16 Nov 2026 – 23 Nov 2026"
+
+
+def test_a_total_of_two_answers_is_added_by_code_and_an_unknown_reference_is_refused():
+    worse = [figure(15.6, "Much worse"), figure(22.8, "Somewhat worse"), figure(200, "base", kind="base")]   # manager's sample, 30 Nov 2026
+    assert ask_agent.render("[F1+F2] said worse.", worse) == "38.4% (Much worse + Somewhat worse) said worse."
+    assert ask_agent.render("Much worse + Somewhat worse: [F1+F2].", worse) == "Much worse + Somewhat worse: 38.4%."
+    assert not ask_agent.problems_in("Much and somewhat worse together: [F1+F2].", worse, {"survey_ids": set(), "codes": set()})
+    assert ask_agent.problems_in("Total [F1+F3].", worse, {"survey_ids": set(), "codes": set()}) == ["[F1+F3] is not a total of two shares"]
+    assert ask_agent.problems_in("Net [F11+F1+F2].", worse, {"survey_ids": set(), "codes": set()})[0].startswith('"[F11+F1+F2]" is not a reference')
+
+
+def test_a_typed_figure_that_is_exactly_one_read_figure_becomes_its_reference():
+    figures = [figure(15.8, "Walmart"), figure(81.9, "Target"), {**figure(0.5, "Walmart", kind="change"), "column": "change"},
+               figure(15.8, "Amazon", "Female")]
+    assert ask_agent.adopt("Target was 81.9%, up 0.5 pts.", figures) == "Target was [F2], up [F3]."   # gpt-5-mini typed them (30 Nov 2026)
+    assert ask_agent.adopt("Walmart was 15.8%.", figures) == "Walmart was [F1]."   # two figures are 15.8%: the one the sentence names
+    assert ask_agent.adopt("It was 15.8%.", figures) == "It was 15.8%."   # still two, none named: left typed, so refused
+    assert ask_agent.adopt("It was 42.0%.", figures) == "It was 42.0%."   # no such figure: refused, never guessed
+    assert ask_agent.adopt("Target 81.9% [F2] led.", figures) == "Target [F2] led."   # typed beside its reference: one figure
+
+
+def test_correct_sentences_pass_and_the_true_subject_is_shown(model):
+    # the review of 30 Nov 2026: labels after their figure, or named for an earlier one, refused correct sentences
+    men, women, walmart, target = figure(58.0, "Walmart", "Male"), figure(62.0, "Walmart", "Female"), figure(60.0, "Walmart"), figure(40.0, "Target")
+    prior, year = figure(59.0, "Walmart", day="2026-11-16", column="prior week"), figure(52.0, "Walmart", day="2025-11-24", column="last year")
+    first = figure(10.0, "Walmart", day="2025-01-06")
+    figures = [men, women, walmart, target, prior, year, first]
+    for sentence in ("[F1] of men and [F2] of women chose Walmart.", "[F3] chose Walmart and [F4] chose Target.",
+                     "Walmart was at [F3], up from [F5] the week before and [F6] a year ago.",
+                     "Among women, Walmart led at [F2], against [F3] overall.", "Walmart rose from [F7] on 6 Jan 2025 to [F3] on 23 Nov 2026."):
+        assert ask_agent.mislabelled(sentence, figures) == [], sentence
+    assert ask_agent.render("Among women:\n- Walmart: [F2]\n- Walmart overall: [F3]", figures).endswith("Walmart overall: 60.0%")
+    assert ask_agent.render("Among women:\n- Walmart: [F2]\n- Target: [F4]", figures).endswith("Target: 40.0% (all adults)")
+    assert ask_agent.render("Walmart led this week at [F6].", figures) == "Walmart led this week at 52.0% (last year)."
+    assert ask_agent.mislabelled("Among women, the share was [F1].", figures)   # ChatGPT's own case is still refused

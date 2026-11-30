@@ -2353,7 +2353,9 @@
 "aliases": [
 "Categories bought in-store",
 "Store purchase categories",
-"In-store shopping categories"
+"In-store shopping categories",
+"In-store shopping in the past two weeks",
+"Shopping in stores"
 ],
 "asks": [
 "What items have you bought in stores recently?",
@@ -2363,7 +2365,8 @@
 "Which categories are most popular for in-store shopping?",
 "How has your in-store shopping changed recently?",
 "What influences your in-store purchases?",
-"Which categories do you avoid when shopping in-store?"
+"Which categories do you avoid when shopping in-store?",
+"What share of consumers shopped in stores recently?"
 ],
 "name": "In-store purchases categories",
 "phrase": "shopped for {answer} in a store in the past two weeks",
@@ -7085,7 +7088,9 @@
 "aliases": [
 "Categories bought online",
 "Online shopping categories",
-"Ecommerce purchase categories"
+"Ecommerce purchase categories",
+"Online shopping in the past two weeks",
+"Shopping online"
 ],
 "asks": [
 "What items have you bought online recently?",
@@ -7095,7 +7100,8 @@
 "Which online shopping categories are most popular?",
 "How has your online shopping changed recently?",
 "What influences your online purchases?",
-"Which categories do you avoid when shopping online?"
+"Which categories do you avoid when shopping online?",
+"What share of consumers shopped online recently?"
 ],
 "name": "Online purchases categories",
 "phrase": "purchased {answer} online in the past two weeks",
@@ -16042,7 +16048,9 @@
 "aliases": [
 "Expense changes overview",
 "Monthly expense adjustments",
-"Category expense changes"
+"Category expense changes",
+"Spending pressure by category",
+"Rising costs by category"
 ],
 "asks": [
 "What percentage report increased expenses in utilities?",
@@ -16052,7 +16060,9 @@
 "How do expense changes vary by age group?",
 "What are the most common reasons for expense increases?",
 "How do consumers perceive their overall spending changes?",
-"What trends are observed in household expenses?"
+"What trends are observed in household expenses?",
+"Where are household costs rising the most?",
+"Which categories are consumers spending more on as prices rise?"
 ],
 "name": "Changes in expenses by category",
 "phrase": "reported a {answer} in their expenses",
@@ -32242,7 +32252,8 @@
 "How do consumers report changes in shopping due to tariffs?",
 "What actions are shoppers taking to mitigate tariff effects?",
 "How many consumers are aware of tariffs affecting their purchases?",
-"What types of changes are most common among shoppers due to tariffs?"
+"What types of changes are most common among shoppers due to tariffs?",
+"Are consumers changing what they buy because of tariffs?"
 ],
 "name": "Change in shopping behavior for tariffs",
 "phrase": "changed their shopping behavior to avoid tariffs",
@@ -38804,7 +38815,9 @@
 "Economic outlook",
 "Future economic expectations",
 "Economic situation predictions",
-"Outlook on economy"
+"Outlook on economy",
+"Consumer sentiment about the economy",
+"Economic sentiment"
 ],
 "asks": [
 "How do you expect the economy to perform in the next year?",
@@ -38814,7 +38827,8 @@
 "How significant are current events in shaping your economic expectations?",
 "What role does inflation play in your perception of the economy?",
 "How likely are you to change your spending based on economic forecasts?",
-"What influences your overall sentiment about the economy?"
+"What influences your overall sentiment about the economy?",
+"How do consumers feel about the economy?"
 ],
 "name": "Economic outlook for the next year",
 "phrase": "think things will be {answer}",
@@ -43477,7 +43491,9 @@
 "Household financial outlook",
 "Discretionary income expectations",
 "Financial situation predictions",
-"Personal finances outlook"
+"Personal finances outlook",
+"Consumer sentiment about personal finances",
+"Personal finance sentiment"
 ],
 "asks": [
 "How do you expect your discretionary income to change in the future?",
@@ -43490,7 +43506,8 @@
 "What influences your perception of future discretionary income?",
 "How do people feel about their personal finances?",
 "Do consumers expect their finances to get better or worse?",
-"Are people optimistic about their own finances?"
+"Are people optimistic about their own finances?",
+"How do consumers feel about their personal finances?"
 ],
 "name": "Discretionary income outlook",
 "phrase": "think their household situation will be {answer}",

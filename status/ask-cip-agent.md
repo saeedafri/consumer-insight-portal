@@ -17,7 +17,39 @@ fills in every figure (api/ask_agent.py). Today's pipeline (api/assistant.py) st
 (`ask_agent` in config/access.yml, or `CIP_ASK_AGENT`) only when `scripts/ask_score.py` shows it beats today's path on
 every set, at about 95% on natural phrasing and held-out conversations, with no invented or mislabelled figure.
 
+## Manager's 13 sample questions (Ask CIP Sample Questions.docx, 30 Nov 2026; harness r5/manager/run.py)
+
+| Run | Right | Partly | Wrong / no answer | Cost |
+|---|---|---|---|---|
+| Today's pipeline | 2 (#2 food retailers, #13 lipstick refusal) | 4 | 7 | $0 |
+| Agent, gpt-5-mini, before the fixes below | about 3 | 3 | 7 | $0.02 |
+| Agent after them (runs differ: the same question right in one run, wrong in the next) | about 5 (#2, #3 "gaining 66.1% vs 63.8%", #5 "Millennials 26.7%", #7, #13) | 3 | 5 | $0.02 a run |
+
+Sources the manager's answers use: sentiment CS1 (personal finances) + CS2 (economy); spending pressure Q6 (expenses
+changed by category); tariffs TF5 (changed behaviour, 42.6%) then TF6 (how); online vs in-store Q3 vs Q2; Costco Q4 by
+generation; GenAI D31; spend next year HX2/NY2 (event expectations); GLP-1 GP1 monthly.
+
+Fixed (full suite 1,004 passed; synced to cip-stg, owner commits): business terms added to config/ask_semantic.json for
+CS1, CS2, Q6, Q2, Q3, TF5 (general wording, not the manager's sentences, so the 13 stay a fair check); totals of two answers
+[F3+F2] computed by code (nets); any other bracket form refused, never shown ("[F11+F1]" reached the page); a figure the
+model types that is exactly one figure it read becomes that reference and is checked like one (it was refused); a figure
+typed beside its own reference counted once; the source is the entry the tools read (Q6 was recorded as DS1); the
+reasoning effort of gpt-5 models is CIP_ASK_REASONING (minimal by default).
+
+Open, by cause: gpt-5-mini at minimal reasoning is erratic in multi-step lookups (says it has no figures after searching;
+right one run, wrong the next) — next test: CIP_ASK_REASONING=low on the 13, then the 271; the five-part layout the
+manager specifies (cards, chart, follow-up chips) exists only for Ask's own answers — the agent's answers would need to be
+rendered through it (the agent picks the question, period and group; Ask's own code writes the answer); "what changed
+most" needs a biggest-movers summary; "will consumers spend more next year" needs the forecast explanation with event
+choices.
+
 ## Synced to cip-stg (30 Nov ~13:00 IST, working tree only, nothing committed)
+
+Latest (30 Nov, late): 9 more files copied after the review fixes below: api/ask_agent.py, api/assistant.py, api/main.py,
+tests/test_ask_agent.py, tests/test_assistant.py, tests/test_access.py, tests/test_ask_agent_route.py, docs/CHANGELOG.md,
+frontend/src/screens/WhatsNew.tsx, plus this file. Each cip-stg copy was first checked to equal cip-test's HEAD or an
+earlier sync (no staging-only lines). api/ask_model.py is unchanged since the last sync and equals cip-test apart from
+the staging key line. cip-stg: 950 passed, 53 skipped. Not committed: the owner commits and pushes.
 
 30 files copied from cip-test (the Ask CIP code, config, page, tests, docs, scorer and labels); api/ask_model.py took
 cip-test's code with cip-stg's own TEMPORARY_KEY line kept byte for byte (checked by hash, never printed). Before copying,
@@ -30,7 +62,12 @@ Not synced on purpose: cip-staging.env / cip_staging.env (secrets), research not
 
 ## Running now (updated 30 Nov ~13:30 IST)
 
-Nothing. The review workflow `wf_6d833e98-d6c` may still be verifying (resume with Workflow `{scriptPath, resumeFromRunId}`).
+Started 30 Nov (owner's yes): the manager's 13 on gpt-5-mini with `CIP_ASK_REASONING=low`, cap $0.10 (spend in
+r5/manager/spend.json, $0.058 before). Wait 60 s per answer, `seconds` recorded (the page keeps only 20 s). Output
+r5/manager/run-low.log and results-agent-low.json. If it dies, rerun:
+`cd r5/manager && CIP_PUBLISH_DIR=/Volumes/cip-cs/published CIP_ASK_REASONING=low <cip-test>/.venv/bin/python run.py agent`.
+
+Nothing. The review workflow `wf_6d833e98-d6c` finished: 19 verdicts, 5 confirmed real, all 5 fixed (table below).
 
 ## Confirmation run (owner approved; gpt-5-mini, all 271 turns scored as the page shows them; $0.32)
 
@@ -47,10 +84,12 @@ Fixed after it (full suite 1,002 passed; synced to cip-stg): the first round mus
 api/ask_agent.py converse; the NUDGE second chance removed), and SYSTEM says never decline because the wording differs.
 Not yet measured: a run with that fix (~$0.32 for all 271 turns; total test spend so far ~$1.21, past the $1 approval).
 
-## Fixed after the review's first findings (30 Nov; full suite 1,002 passed, type-check clean)
+## Fixed after the review's first findings (30 Nov; full suite 1,005 passed, type-check clean)
 
 | Finding | Fix | Where |
 |---|---|---|
+| "Census-weighted" in the question's words gave weighted figures to people without the weighted feature, on the page and through MCP (pre-existing) | the words switch weighting on only with the feature (`weights_allowed`, part of the answer cache key); the agent reads the words the same way | api/assistant.py answer, ask; api/main.py ask_answer; api/ask_agent.py answer; tests in test_assistant.py, test_ask_agent.py, test_ask_agent_route.py |
+| Correct sentences refused because the previous figure's labels were read as this one's; list headings and prior-week figures shown as current | label check reads only the words leading into each figure, minus the previous figure's labels; the page shows "(all adults)", "(prior week)", "(last year)" and the group beside a figure the sentence does not name | api/ask_agent.py mislabelled, spoken, render |
 | Blocker: the Ask page showed only the first line of an agent answer; markdown showed as ** | every line shown (the rest as a list under the headline; a no-figure answer keeps its line breaks); the agent writes plain text | frontend/src/screens/Ask.tsx Reply; api/ask_agent.py plain, SYSTEM |
 | The bakeoff credited refusals, portal replies and slow answers the page throws away, skipped the portal guide, and replayed other history after them | the scorer answers as the page: portal guide, agent within AGENT_SECONDS, Ask's own path when api/main.py agent_kept says no; rows say `fallback` | scripts/ask_score.py agent_turn and loop; api/main.py agent_kept |
 | The agent was told to say Census-weighted even when figures came back unweighted | each tool result says its weighting; the instruction says never call unweighted ones weighted; the note is set from the results | api/ask_agent.py WEIGHTED, show_results, show_trend |
@@ -151,7 +190,7 @@ Nothing else spends the key; the agent is off.
 
 1. Read the three bake3 outputs; compare with today's pipeline per set; list each agent failure by cause from the JSON
    (`said`, `rejected`, `tools`). Fix root causes, rerun the free models first.
-2. Apply what the review-agent-fixes workflow confirms; rerun the full suite and the type-check.
+2. Done 30 Nov: the review's 5 confirmed findings are fixed; full suite 1,005 passed, type-check clean, synced to cip-stg.
 3. Report the verify-chatgpt-audit verdicts (explain any C10–C12 verdict read after the fix) and the root-cause synthesis.
 4. Known gaps not yet fixed: the agent asks back too often (gpt-5-mini 46 times); agent answers draw no chart; Gemini
    thought signatures; the 20 s route timeout against NVIDIA's 12–17 s turns; follow-ups across a pipeline-answered turn

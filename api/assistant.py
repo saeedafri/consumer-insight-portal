@@ -1541,13 +1541,14 @@ def no_figure(message: str, plan: dict, suggestions=()) -> dict:
 
 
 def answer(question: str, index: Index, visible: set[int], quick: bool = False, key: str | None = None, weighted: bool = False,
-           combined: bool = True, market: str | None = None) -> dict:
+           combined: bool = True, market: str | None = None, weights_allowed: bool = True) -> dict:
     """{answer, chart, table, sources, suggestions, plan, mode, check, tiles, takeaway, next}: mode "figures" when
     answered, "none" when nothing in the surveys matches (then suggestions lists the closest questions, if any). quick:
     the nearest survey question by meaning and the rules, no model (~100 ms); check is then true when the model's reading
     may differ, and the page asks again without quick to have it read (the Ask page shows the quick answer meanwhile).
     key: a follow-up's survey question (follow_ups), answered from it when this person may see it; else ignored. market:
-    the country the page's selector chose (US or CN), unless the question names one; None reads the country from the words."""
+    the country the page's selector chose (US or CN), unless the question names one; None reads the country from the words.
+    weights_allowed: whether this person has the weighted feature; without it "Census-weighted" in the words is ignored."""
     question = index.correct_spelling(" ".join(str(question).split())[:500])   # "walmrt shoppers" is Walmart's
     original = question
     # a question joining survey questions, groups, weeks or a test: its plan, run on each week's respondents
@@ -1586,7 +1587,7 @@ def answer(question: str, index: Index, visible: set[int], quick: bool = False, 
     if re.search(r"\b(?:census|survey|population)[ -]weighted\b|\b(?<!un[- ])(?<!not )weighted (?:[\w-]+ ){0,2}?"   # "the weighted latest started-shopping percentage"
                  r"(?:share|percentage|proportion|averages?|means?|medians?|rates?|estimates?|results?|figures?|counts?|data|by)\b|"
                  r"\b(?<!not )(?<!don't )(?:use|apply) (?:survey |census |population )?(?:weights|weighting)\b", text):
-        weighted = True   # "the Census-weighted share": the weighted figures (weigh), the subject without the weighting words
+        weighted = weighted or weights_allowed   # "the Census-weighted share": the weighted figures (weigh) for who may have them, the subject without the weighting words
         question = re.sub(r"\b(?:census|survey|population)[ -]weighted\b|\bweighted\b|\b(?:use|apply|with) (?:survey |census |population )?"
                           r"(?:weights|weighting)\b|\b(?:census|survey) weights\b", " ", question, flags=re.I)
         plan = ask_reader.read(question)
@@ -2175,7 +2176,8 @@ def twin_of(key: str, index: Index, visible: set[int]) -> str | None:
 
 
 def ask(question: str, index: Index, visible: set[int], scope: str, quick: bool = False, key: str | None = None,
-        previous: str | None = None, previous_key: str | None = None, weighted: bool = False, market: str | None = None) -> dict:
+        previous: str | None = None, previous_key: str | None = None, weighted: bool = False, market: str | None = None,
+        weights_allowed: bool = True) -> dict:
     """answer(), kept per published version (the index), access scope, quick or not, follow-up key and question wording; a question
     the AI check settled is learned, so the same or a close question is answered at once next time, with no AI. An answer from
     keywords alone, before the search vectors are ready (the minutes after a deploy), is not kept: it stayed until the next
@@ -2200,7 +2202,7 @@ def ask(question: str, index: Index, visible: set[int], scope: str, quick: bool 
         if not asked_as and not quick and (LEANS_ON.search(question.lower()) or not set(ask_reader.read(question)["about"].split()) - FOLLOW_FILLER) \
                 and (rewritten := ask_model.rewrite_follow_up(previous, question)):
             question = asked_as = " ".join(rewritten.split())[:500]
-    kept =(id(index), scope, quick, key, weighted, question.lower(), market)
+    kept =(id(index), scope, quick, key, weighted, question.lower(), market, weights_allowed)
     with ANSWERS_LOCK:
         cache = ANSWERS
         if kept in ANSWERS:
@@ -2210,11 +2212,11 @@ def ask(question: str, index: Index, visible: set[int], scope: str, quick: bool 
     # keeps its answers too, or every repeat was worked out again (second review, 15 Nov 2026)
     vectors_ready = index.vectors is not None or getattr(index, "settled", True)
     named = named_country(question)
-    found = answer(question, index, visible, quick, key, weighted, market=None if market == "both" else market)
+    found = answer(question, index, visible, quick, key, weighted, market=None if market == "both" else market, weights_allowed=weights_allowed)
     missed = False   # the AI was needed and could not run (cap, allowance, failed call): shown, not kept for everyone
     if not quick and key is None:   # a refusal the rules gave before any AI: the AI may find its survey question (api/ask_rescue.py)
         rescued = ask_rescue.rescue(question, found, index, visible, lambda text: answer(
-            text, index, visible, False, None, weighted, market=None if market == "both" else market))
+            text, index, visible, False, None, weighted, market=None if market == "both" else market, weights_allowed=weights_allowed))
         missed = rescued is None
         found = rescued or found
         asked_as = found.get("asked_as", asked_as)
@@ -2236,7 +2238,7 @@ def ask(question: str, index: Index, visible: set[int], scope: str, quick: bool 
         found = {**found, "answer": found["answer"].replace("asks this.", f"asks whether people {subject}.", 1)}   # the subject named (01 T17)
     if market in ("US", "CN") and not named and found.get("mode") != "figures":   # this market does not ask it: the other
         other = "CN" if market == "US" else "US"
-        moved = answer(question, index, visible, quick, key, weighted, market=other)
+        moved = answer(question, index, visible, quick, key, weighted, market=other, weights_allowed=weights_allowed)
         if moved.get("mode") == "figures":
             found = {**moved, "notice": f"The {MARKET_NAMES[market]} survey does not ask this, so these are {MARKET_NAMES[other]} results."}
     elif market == "both" and not named and key is None and found.get("mode") == "figures" and found["sources"] \

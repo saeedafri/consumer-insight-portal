@@ -224,9 +224,11 @@ def ready(name: str | None = None) -> bool:
 
 def reply_settings(name: str, tokens: int) -> dict:
     """A request's reply settings for model `name`: gpt-5 models refuse temperature and max_tokens, and count their
-    reasoning in the reply's tokens, so they get a budget large enough for a minimal reasoning and the reply."""
-    return ({"max_completion_tokens": 2000 + tokens, "reasoning_effort": "minimal"} if name.startswith("gpt-5")
-            else {"temperature": 0, "max_tokens": tokens})
+    reasoning in the reply's tokens, so they get a budget large enough for their reasoning and the reply. Their reasoning
+    effort is CIP_ASK_REASONING (minimal by default: low or medium think more, cost more and take longer)."""
+    effort = os.environ.get("CIP_ASK_REASONING", "").strip() or "minimal"
+    return ({"max_completion_tokens": (2000 if effort == "minimal" else 6000) + tokens, "reasoning_effort": effort}
+            if name.startswith("gpt-5") else {"temperature": 0, "max_tokens": tokens})
 
 
 def call(path: str, body: dict, seconds: float = CALL_SECONDS) -> dict:

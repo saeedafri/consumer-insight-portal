@@ -18,6 +18,10 @@ question_trend now covers every wave a question was asked in, under any code or 
 
 Ask CIP has an AI agent that reads the whole conversation and uses the survey tools step by step, as ChatGPT or Claude do through the connector. It never types a figure: each one is filled in from the tools' own results, and a sentence that puts a figure under another group, answer or date (a figure for men called women's) is rewritten once or declined. The page now sends the conversation so far, the agent's memory included, so a follow-up reuses what it read; weighted and China questions are its too. It stays off until it beats Ask's own answers on the labelled questions; a shadow setting compares the two without changing anyone's answers (it spends AI calls), and Ask's own path answers whenever the AI is down, slow or cannot answer reliably.
 
+### Census-weighted figures only for people with Weighted
+
+Writing “Census-weighted” or “weighted” in a question no longer gives weighted figures to someone without the Weighted feature, on the Ask page or through the MCP connector: they get the unweighted figures, as the Weighted switch already did.
+
 ### Ask CIP keeps no refusal made while its AI was down
 
 Ask CIP no longer keeps a “none of our surveys asks this” answer when its AI could not run (daily allowance used up, monthly cap reached or the AI service down), so the next question gets the AI's reading once it works again. New questions such as “Same-store sales of retailers” are no longer taken as corrections of the last one, so they use no AI call. An answer saying a question was not asked in the period you named is final and no longer sent to the AI. Portal questions are matched by meaning as soon as the search model is ready.

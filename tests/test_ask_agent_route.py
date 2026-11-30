@@ -42,9 +42,9 @@ def ask(portal, tmp_path, monkeypatch):
     async def index(who):
         return object(), {415}
 
-    def pipeline(question, index, shown, scope, quick, key, previous, previous_key, weighted, market):
+    def pipeline(question, index, shown, scope, quick, key, previous, previous_key, weighted, market, weights_allowed):
         piped.append({"question": question, "previous": previous, "previous_key": previous_key})
-        weights.append(weighted)
+        weights.append((weighted, weights_allowed))
         return PIPELINE
     weights = []
     monkeypatch.setattr(api, "ask_index", index)
@@ -189,4 +189,4 @@ def test_weighted_figures_go_only_to_who_has_the_weighted_feature(ask, monkeypat
     ask({"question": "Top food retailers?", "weighted": True})
     monkeypatch.setattr(access, "allows", lambda who, feature: True if feature == "weighted" else allows(who, feature))
     ask({"question": "Top food retailers?", "weighted": True})
-    assert ask.weights == [False, True]
+    assert ask.weights == [(False, False), (True, True)]   # "Census-weighted" in the words is ignored too without the feature

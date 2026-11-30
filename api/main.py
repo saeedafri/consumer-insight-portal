@@ -926,7 +926,8 @@ async def ask_answer(who: dict, question: str, quick: bool = False, check: bool 
         ask_model.TURN.allow = lambda: access.spend_today(who["email"], "ask_ai")   # one of the day's AI calls; past it, Ask's own rules
         ask_model.TURN.wait = free_slot
         try:
-            return assistant.ask(question, index, shown, access.scope(who), quick, key, previous, previous_key, weighted, market)
+            return assistant.ask(question, index, shown, access.scope(who), quick, key, previous, previous_key, weighted, market,
+                                 weights_allowed=access.allows(who, "weighted"))
         finally:
             ask_model.TURN.allow = ask_model.TURN.wait = None
     try:
