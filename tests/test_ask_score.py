@@ -88,3 +88,24 @@ def test_the_label_sets_are_well_formed():
             assert turn["q"].strip() and turn["expect"] and turn.get("period", "any") in ("any", "latest", "recent", "all", "year", "two")
             assert all(e == "none" or e.startswith("page:/") or ("/" in e and ":" not in e) for e in turn["expect"]), turn
             assert all(isinstance(g, str) and g.strip() for g in turn.get("group", [])), turn
+
+
+def test_the_bakeoff_keeps_an_agent_answer_only_when_the_page_would_show_it(monkeypatch):
+    from api import ask_agent, main   # review of 30 Nov 2026: refusals and slow answers were credited to the agent
+    import asyncio
+    kept = {"answer": "Walmart led at 60.0%.", "mode": "figures", "understood": "agent"}
+
+    def agent(reply, seconds=0.0):
+        async def answer(messages, who, **options):
+            await asyncio.sleep(seconds)
+            return reply
+        monkeypatch.setattr(ask_agent, "answer", answer)
+    agent(kept)
+    assert ask_score.agent_turn([], "Top food retailers?", {}, "gpt-5-mini", False, "US") == kept
+    agent({**kept, "answer": ask_agent.REFUSAL})
+    assert ask_score.agent_turn([], "Top food retailers?", {}, "gpt-5-mini", False, "US") is None   # the page answers with its own path
+    agent({**kept, "understood": "portal"})
+    assert ask_score.agent_turn([], "How is the data weighted?", {}, "gpt-5-mini", False, "US") is None
+    monkeypatch.setattr(main, "AGENT_SECONDS", 0.01)
+    agent(kept, seconds=0.2)
+    assert ask_score.agent_turn([], "Top food retailers?", {}, "gpt-5-mini", False, "US") is None   # too slow for the page

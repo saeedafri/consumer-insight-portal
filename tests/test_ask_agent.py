@@ -87,7 +87,7 @@ def test_a_figures_answer_has_every_field_the_scorer_reads(model, q4):
     assert found["scope"] == {"country": "US", "period": "23 Nov 2026", "waves": 1, "base": 400}
     assert found["table"] == {"head": ["Answer", "Total", "prior week", "last year"], "rows": [["Walmart", 60.0, 59.0, 58.0]],
                               "bases": [400, 0, 0], "cell_bases": [[400, None, None]]}
-    assert found["plan"] == {"cuts": ["gender", "generation"]} and found["chart"] is None
+    assert found["plan"] == {"cuts": ["gender", "generation"], "groups": []} and found["chart"] is None
 
 
 @pytest.mark.parametrize("wrong, problem", [
@@ -207,7 +207,7 @@ def test_the_loop_stops_at_its_round_limit_and_never_runs_a_call_twice(model, mo
 
 def test_a_trend_shows_its_whole_range_then_its_newest_waves():
     assert ask_agent.show_trend(TREND) == (
-        "q4 (CSI-US): Which retailers have you bought food from?\n60 waves 2025-01-06 to 2026-11-23\n"
+        "q4 (CSI-US, unweighted): Which retailers have you bought food from?\n60 waves 2025-01-06 to 2026-11-23\n"
         "- Walmart: first 2025-01-06 10.0%, latest 2026-11-23 74.0%, highest 2026-11-23 74.0%, lowest 2025-01-06 10.0%; "
         "change +64.0 pts over 60 waves\nby wave: 2026-11-16, 2026-11-23\n- Walmart: -, 74.0%\n"
         "left out (read them with answers): Aldi\nolder waves: end=2026-11-09")
@@ -303,6 +303,10 @@ def test_a_share_no_words_name_shows_its_own_answer_and_group():
     figures = [figure(58.0, "Walmart", "Male"), figure(200, "base", "Male", kind="base")]
     assert ask_agent.render("The share was [F1] (base [F2]).", figures) == "The share was 58.0% (Walmart · Male) (base n=200)."
     assert ask_agent.render("Among men, Walmart was at [F1].", figures) == "Among men, Walmart was at 58.0%."
+    assert ask_agent.render("Walmart was at [F1].", figures) == "Walmart was at 58.0% (Male)."   # a group's figure shows its group
+    clothing = [figure(30.0, "Men's clothing")]   # a group word inside an answer's name is no group (review, 30 Nov 2026)
+    assert not ask_agent.mislabelled("Men's clothing led at [F1].", clothing)
+    assert ask_agent.plain("**Walmart** leads:\n- Amazon second\n### Note") == "Walmart leads:\nAmazon second\nNote"
 
 
 def test_weighted_is_forced_on_every_tool_that_weighs_and_crosstab_is_refused(monkeypatch):

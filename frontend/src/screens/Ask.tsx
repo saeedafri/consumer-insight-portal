@@ -209,11 +209,14 @@ function Reply({ question, answer, folded, onAsk, onMarket }: { question: string
     {answer.link && <p className="small">{answer.link.to.startsWith("/api/")   /* a file to download (the ESP dataset), not a page */
       ? <a href={answer.link.to} download>{answer.link.label}</a> : <Link to={answer.link.to}>{answer.link.label}</Link>}</p>}
     {answer.no_source
-      ? <><p className="ask-headline">{answer.answer}</p>
+      ? <><p className="ask-headline" style={answer.understood === "agent" ? { whiteSpace: "pre-line" } : undefined}>{answer.answer}</p>
         {!!answer.markets?.length && <div className="ask-chips" role="group" aria-label="Choose a market">{answer.markets.map(m =>
           <button key={m.market} type="button" onClick={() => onMarket(m.market)}>{m.label}</button>)}</div>}</>
       : <>
         <p className="ask-headline"><Lead text={layout?.lead || answer.headline || answer.takeaway || answer.answer.split("\n")[1] || ""} /></p>
+        {/* the AI agent answers in a few lines (api/ask_agent.py): the first is the headline above, the rest under it */}
+        {answer.understood === "agent" && answer.answer.includes("\n") && <ul className="ask-points">{answer.answer.split("\n").slice(1).map((line, i) =>
+          <li key={i}><Lead text={line} /></li>)}</ul>}
         {!!answer.read_as?.length && <div className="ask-more"><p className="small muted">Read as</p>
           <div className="tagrow">{answer.read_as.map(r => <span key={r.label} className="tag" title={r.value}>{r.label}: {r.value.length > 70 ? r.value.slice(0, 69) + "…" : r.value}</span>)}</div></div>}
         {layout

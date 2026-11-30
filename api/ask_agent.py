@@ -100,8 +100,8 @@ SYSTEM = ("You answer Coresight Research analysts' questions about Coresight's U
           "week: its prior week; the last 3 months or past couple of months: question_trend from 3 (or 2) months before the "
           "newest wave; the past year: from 12 months before; since the start or all surveys: question_trend over its whole "
           "range; a named year: start and end in that year.\n"
-          "- Answer in at most 8 short lines, no tables: the figures asked for, then the survey, wave date(s), code, "
-          "survey_id and base.")
+          "- Answer in at most 8 short lines of plain text (no markdown, no tables): the figures asked for, then the survey, "
+          "wave date(s), code, survey_id and base.")
 RETRY = ("Your answer was not shown: {problems}. Write it again citing only this turn's tool results: every figure only as its "
          "reference ([F3], a change [F3-F2]), never a number with %, pts or n=, and only survey_ids and codes the tool results "
          "name. If a figure you need is not in this turn's results, call the tool for it first.")
@@ -142,8 +142,8 @@ WEIGHTED_WORDS = re.compile(r"(?<!un)(?<!un-)(?<!not )\bweighted\b", re.I)   # "
 # with no guard), so a reply of any mode renders as Ask's own does (for_page)
 PAGE = {"answer": "", "headline": "", "mode": "none", "sources": [], "suggestions": [], "next": [], "notes": [], "table": None,
         "chart": None, "no_source": True, "check": False, "understood": "agent", "unsure": False, "weighting": "unweighted"}
-WEIGHTED = ("\n- Weighted is on: every figure is Census-weighted (question_results, question_trend and run_plan are asked for "
-            "weighted figures for you; crosstab has none). Say the figures are Census-weighted.")
+WEIGHTED = ("\n- Weighted is on: question_results, question_trend and run_plan are asked for Census-weighted figures for you "
+            "(crosstab has none). Each result says whether its figures came back weighted; never call unweighted ones weighted.")
 MARKETS = {"CN": "\n- The person chose the China survey: answer only from family CSI-CN questions.",
            None: "\n- Answer from the US surveys unless the question names China or Chinese consumers (family CSI-CN)."}
 
@@ -226,7 +226,9 @@ def facts_in(messages: list[dict]) -> list[dict]:
     for message in messages:
         if message["role"] == "assistant" and MEMORY in (message.get("content") or ""):
             with contextlib.suppress(ValueError, TypeError):   # a memory cut short or edited: its ids are not known
-                reads += [read for read in json.loads(message["content"].rsplit(MEMORY, 1)[1]) if isinstance(read, dict)]
+                reads += [read for read in json.loads(message["content"].rsplit(MEMORY, 1)[1]) if isinstance(read, dict)
+                          and all(isinstance(read.get(k, []), list) for k in ("survey_ids", "codes"))
+                          and isinstance(read.get("arguments", {}), dict)]   # it comes back from the browser: a malformed one counts for nothing
     return reads
 
 
@@ -379,6 +381,14 @@ def lead_into(text: str, start: int, after: int) -> str:
     return re.split(r"[.;\n]", text[after:start])[-1]
 
 
+def without(labels, text: str) -> str:
+    """text with every one of these labels taken out, longest first: a group word inside an answer's name ("Men's
+    clothing", "Boomer favourites") names no group."""
+    for label in sorted(labels, key=len, reverse=True):
+        text = re.sub(re.escape(label), " ", text, flags=re.I)
+    return text
+
+
 def mislabelled(text: str, figures: list) -> list[str]:
     """References under another figure's answer, group, date or period and not their own of that kind: "Among women, the
     share was [F1]" when F1 is Male's or everyone's, "Amazon led at [F3]" when F3 is Walmart's, "on 16 Nov 2026, [F4]" when
@@ -396,7 +406,7 @@ def mislabelled(text: str, figures: list) -> list[str]:
     for m in REFERENCE.finditer(text):
         cited = [figures[int(r) - 1] for r in m.groups() if r and 0 < int(r) <= len(figures) and figures[int(r) - 1]]
         lead, after = lead_into(text, m.start(), after), m.end()
-        sentence = re.split(r"[.;\n]", text[:m.start()])[-1]
+        sentence = without(words["answer"], re.split(r"[.;\n]", text[:m.start()])[-1])
         if not cited:
             continue
         own = {kind: {w for f in cited for w in labels_of(f)[kind]} for kind in kinds}
@@ -410,19 +420,25 @@ def mislabelled(text: str, figures: list) -> list[str]:
     return problems
 
 
+def plain(text: str) -> str:
+    """The model's words as the Ask page shows them, plain text: no **bold**, # headings, `code` or list bullets."""
+    lines = (re.sub(r"^\s*(?:#+|[-*•]|\d+[.)])\s+", "", line) for line in text.replace("**", "").replace("__", "").replace("`", "").split("\n"))
+    return "\n".join(line.strip() for line in lines if line.strip())
+
+
 def render(text: str, figures: list) -> str:
     """The model's checked text with each reference replaced by its figure from the tool result: [F3] → 60.0%, a base →
-    n=400, [F3-F2] → +1.0 pts. A share whose sentence names none of its own answer and group gets them beside it,
-    61.0% (Walmart · Male), so a number never stands without its subject."""
+    n=400, [F3-F2] → +1.0 pts. A group's share always shows its group unless the sentence names it ("Walmart led at
+    61.0% (Male)"), and a share whose sentence names nothing of it shows its answer too, so a number never stands
+    without its subject."""
     def put(m):
         first = figures[int(m[1]) - 1]
         figure = as_text(first["value"] - figures[int(m[2]) - 1]["value"], "change") if m[2] else as_text(first["value"], first["kind"])
         sentence = re.split(r"[.;\n]", text[:m.start()])[-1] + re.split(r"[.;\n]", text[m.end():])[0]
         labels = labels_of(first)
-        own = labels["answer"] + labels["group"]   # a date alone names no answer or group
-        if first["kind"] == "base" or not own or any(said(label, sentence) for label in own):
-            return figure
-        return f"{figure} ({' · '.join(own)})"
+        bare = not any(said(label, sentence) for label in labels["answer"] + labels["group"])   # names nothing of it
+        unnamed = (labels["answer"] if bare else []) + [g for g in labels["group"] if not said(g, without(labels["answer"], sentence))]
+        return figure if first["kind"] == "base" or not unnamed else f"{figure} ({' · '.join(unnamed)})"
     return PLACED.sub(put, text)
 
 
@@ -432,7 +448,7 @@ async def shaped(text: str, figures: list, who: dict, weighted: bool = False) ->
     cuts read, the weighting), or mode none (nothing cited, or no survey asks it) or choose (it asks which was meant)."""
     from api import main
     cited = [figures[n - 1] for n in dict.fromkeys(int(r) for m in REFERENCE.finditer(text) for r in m.groups() if r)]
-    written = render(text, figures)
+    written = plain(render(text, figures))
     if not cited or text.startswith("No survey asks this"):
         return no_figures(written, "choose" if not cited and text.rstrip().endswith("?") else "none")
     reads = list({id(f["read"]): f["read"] for f in cited}.values())
@@ -458,7 +474,8 @@ async def shaped(text: str, figures: list, who: dict, weighted: bool = False) ->
             "scope": {"country": index.country.get(sources[0]["survey_id"], "US"),
                       "period": label_date(dates[0]) if len(dates) == 1 else f"{label_date(dates[0])} – {label_date(dates[-1])}" if dates else "",
                       "waves": max([len(dates), *(f["waves"] for f in first)]), "base": common_base(bases)},
-            "table": table_of(reads[0], figures) if len(reads) == 1 else None, "chart": None, "plan": {"cuts": list(dict.fromkeys(cuts))},
+            "table": table_of(reads[0], figures) if len(reads) == 1 else None, "chart": None,
+            "plan": {"cuts": list(dict.fromkeys(cuts)), "groups": sorted({g for f in cited for g in labels_of(f)["group"]})},
             "understood": "agent", "unsure": False, "no_source": False, "weighting": weighting}
 
 
@@ -506,7 +523,9 @@ def show_search(found: dict, cite=as_text) -> str:
 
 def show_results(found: dict, cuts: bool, cite=as_text) -> str:
     """question_results: each group's base and its largest answers' Total %, with the prior week and last year."""
-    lines = [f"{found['qcode']}, {found['title']}, {found['wave_date']} (survey_id {found['survey_id']}): {found['question']}"]
+    weighted = found.get("weighting") not in (None, False, "unweighted")
+    lines = [f"{found['qcode']}, {found['title']}, {found['wave_date']} (survey_id {found['survey_id']}, "
+             f"{'Census-weighted' if weighted else 'unweighted'}): {found['question']}"]
     when = (str(found["wave_date"]),)
     before, year_ago = ((str(found[k]),) if found.get(k) else () for k in ("prior_wave_date", "last_year_wave_date"))
     for group in found["groups"][:ROWS]:
@@ -528,7 +547,7 @@ def show_trend(found: dict, cite=as_text) -> str:
     """question_trend (api/mcp.py fit_trend): over its whole range, each answer's first, latest, highest and lowest share
     and its change first to latest in points (Ask's own arithmetic); then the newest waves one by one, in Total or each
     value of one cut; then the answers left out and where older waves start."""
-    lines = [f"{found['qcode']} ({found['family']}): {found['question']}"]
+    lines = [f"{found['qcode']} ({found['family']}, {'Census-weighted' if found.get('weighting') == 'weighted' else 'unweighted'}): {found['question']}"]
     if "summary" not in found:
         return "\n".join(lines + [found.get("note") or "no waves of it you can see"])
     span, waves = found["range"], found["waves"]

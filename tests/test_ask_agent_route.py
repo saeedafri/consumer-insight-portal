@@ -44,7 +44,9 @@ def ask(portal, tmp_path, monkeypatch):
 
     def pipeline(question, index, shown, scope, quick, key, previous, previous_key, weighted, market):
         piped.append({"question": question, "previous": previous, "previous_key": previous_key})
+        weights.append(weighted)
         return PIPELINE
+    weights = []
     monkeypatch.setattr(api, "ask_index", index)
     monkeypatch.setattr(api.assistant, "ask", pipeline)
 
@@ -57,6 +59,7 @@ def ask(portal, tmp_path, monkeypatch):
         status, _, found = call("/api/v1/ask", signed("ana@coresight.com"), "POST", json.dumps(body).encode())
         return status, json.loads(found), piped, chats
     post.options = []   # the Weighted switch and market each agent call was given
+    post.weights = weights   # and the pipeline's
     return post
 
 
@@ -151,7 +154,8 @@ def test_a_malformed_history_is_dropped_never_refused(ask, monkeypatch):
 
 
 def test_the_switch_is_off_in_config_and_the_environment_overrides_it(monkeypatch):
-    assert yaml.safe_load((REPO_ROOT / "config" / "access.yml").read_text())["ask_agent"] == "off"
+    config = yaml.safe_load((REPO_ROOT / "config" / "access.yml").read_text())
+    assert config["ask_agent"] == "off" and config["ask_agent_model"] == "gpt-5-mini"   # the bakeoff's winner, not Ask's default
     rules = {}
     monkeypatch.setattr(access, "rules", lambda: rules)
     monkeypatch.delenv("CIP_ASK_AGENT", raising=False)
@@ -165,6 +169,7 @@ def test_the_switch_is_off_in_config_and_the_environment_overrides_it(monkeypatc
 
 def test_on_the_agent_reads_its_own_memory_back_and_answers_weighted_and_china_questions(ask, monkeypatch):
     monkeypatch.setenv("CIP_ASK_AGENT", "on")   # ChatGPT's review, 30 Nov 2026: the page's history lost the agent's memory
+    monkeypatch.setitem(access.rules(), "ask_agent_model", "gpt-5-mini")
     memory = "Walmart led at 61.0%." + ask_agent.MEMORY + json.dumps([{"tool": "question_results", "survey_ids": [415], "codes": ["q4"]}])
     turns = [{"question": "Top food retailers?", "key": "CSI-US/tracker/Q4", "headline": "Walmart led at 61.0%.", "memory": memory}]
     status, found, piped, chats = ask({"question": "And among women?", "history": turns, "weighted": True, "market": "CN"})
@@ -175,3 +180,13 @@ def test_on_the_agent_reads_its_own_memory_back_and_answers_weighted_and_china_q
     ask({"question": "And among women?", "history": turns})
     assert ask.options[-1]["model"] == "nvidia/nemotron-3.5-super-vl-120b-a12b"
     assert api.read_history([{"question": "q", "memory": "m" * 5000}]) == [{"question": "q", "memory": "m" * 4000}]
+
+
+def test_weighted_figures_go_only_to_who_has_the_weighted_feature(ask, monkeypatch):
+    monkeypatch.setenv("CIP_ASK_AGENT", "off")   # review of 30 Nov 2026: the page's switch alone gave anyone weighted figures
+    allows = access.allows
+    monkeypatch.setattr(access, "allows", lambda who, feature: False if feature == "weighted" else allows(who, feature))
+    ask({"question": "Top food retailers?", "weighted": True})
+    monkeypatch.setattr(access, "allows", lambda who, feature: True if feature == "weighted" else allows(who, feature))
+    ask({"question": "Top food retailers?", "weighted": True})
+    assert ask.weights == [False, True]

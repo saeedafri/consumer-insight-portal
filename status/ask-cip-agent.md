@@ -17,18 +17,47 @@ fills in every figure (api/ask_agent.py). Today's pipeline (api/assistant.py) st
 (`ask_agent` in config/access.yml, or `CIP_ASK_AGENT`) only when `scripts/ask_score.py` shows it beats today's path on
 every set, at about 95% on natural phrasing and held-out conversations, with no invented or mislabelled figure.
 
-## Running now (updated 30 Nov ~11:20 IST)
+## Synced to cip-stg (30 Nov ~13:00 IST, working tree only, nothing committed)
+
+30 files copied from cip-test (the Ask CIP code, config, page, tests, docs, scorer and labels); api/ask_model.py took
+cip-test's code with cip-stg's own TEMPORARY_KEY line kept byte for byte (checked by hash, never printed). Before copying,
+every cip-stg file was checked to be an older cip-test version (scratchpad r5/sync_check.py); the only staging-only line
+was that key. cip-stg: full suite 947 passed, 53 skipped (the search model is not in cip-stg), frontend type-check clean.
+The agent is off there (`ask_agent: "off"`); staging answers with Ask's own path plus today's fixes. To try the agent on
+staging without a redeploy: app setting `CIP_ASK_AGENT=shadow` (compare silently) or `on`; `CIP_ASK_AGENT_MODEL` picks
+another model; the monthly cap is `CIP_ASK_BUDGET_USD` ($3 default). The owner commits and pushes (branch stg-deploy).
+Not synced on purpose: cip-staging.env / cip_staging.env (secrets), research notes, the ChatGPT outputs/ folder.
+
+## Running now (updated 30 Nov ~12:40 IST)
 
 | Job | How to check | Output | If it died |
 |---|---|---|---|
-| Rerun of the 73 cases gpt-5-mini missed in round 3 (119 turns, paid, cap $0.16), with the fixes below | `ps aux \| grep ask_score.py` | `r5/score/bake4-rerun.{txt,json,rows.jsonl}` | rerun: same command with `--ids $(cat r5/score/rerun-ids.txt) --cap 0.16` |
-| Workflow review-agent-fixes (essential: guards the fixes) | `/workflows`, run `wf_6d833e98-d6c` | its journal | resume with Workflow `{scriptPath, resumeFromRunId: "wf_6d833e98-d6c"}` |
+| Confirmation run, gpt-5-mini on all 271 turns, scored as the page answers (portal guide, agent within 20 s, Ask's own path when the page would not show the agent's answer); owner approved (~$0.33) | `ps aux \| grep ask_score.py`; `wc -l r5/score/bake5-confirm.rows.jsonl` | `r5/score/bake5-confirm.{txt,json,rows.jsonl}` | rerun: `CIP_PUBLISH_DIR=/Volumes/cip-cs/published .venv/bin/python scripts/ask_score.py --published /Volumes/cip-cs/published/current/api/v1 --sets conversations natural --agent gpt-5-mini --cap 0.37 --out r5/score/bake5-confirm.json` |
+| Workflow review-agent-fixes, still verifying | run `wf_6d833e98-d6c` | its journal | resume with Workflow `{scriptPath, resumeFromRunId: "wf_6d833e98-d6c"}` |
 
-Stopped on purpose (30 Nov): ChatGPT-claim workflow after its 26 checks; root-cause workflow in its last checks (its
-remaining stages only checked findings about the old pipeline: tokens, not fixes); Nemotron 3 Ultra (~65 s a turn) and
-Nemotron 3.5 Super (~34 s a turn; held-out conversations 52/115 with 61 refused): free, but too slow and too weak.
+## Fixed after the review's first findings (30 Nov; full suite 1,002 passed, type-check clean)
 
-## Round 3 result (fixed code, 27 Nov publication)
+| Finding | Fix | Where |
+|---|---|---|
+| Blocker: the Ask page showed only the first line of an agent answer; markdown showed as ** | every line shown (the rest as a list under the headline; a no-figure answer keeps its line breaks); the agent writes plain text | frontend/src/screens/Ask.tsx Reply; api/ask_agent.py plain, SYSTEM |
+| The bakeoff credited refusals, portal replies and slow answers the page throws away, skipped the portal guide, and replayed other history after them | the scorer answers as the page: portal guide, agent within AGENT_SECONDS, Ask's own path when api/main.py agent_kept says no; rows say `fallback` | scripts/ask_score.py agent_turn and loop; api/main.py agent_kept |
+| The agent was told to say Census-weighted even when figures came back unweighted | each tool result says its weighting; the instruction says never call unweighted ones weighted; the note is set from the results | api/ask_agent.py WEIGHTED, show_results, show_trend |
+| China trends weighted; a weighted trend's change disagreed with its first and latest | weighted trends on US waves only; a weighted change is the shares' difference | api/mcp.py question_trend, trend_summary |
+| Weighted figures went to accounts without the weighted feature (pre-existing) | weighted only with the feature | api/main.py ask (route) |
+| Group words inside an answer's name refused correct sentences; a group's figure could show as everyone's; the scorer's group check read the agent's whole table | answer names taken out before group words are read; a group's figure always shows its group unless named; the agent reports the groups it cited (plan.groups) and the scorer checks those | api/ask_agent.py without, mislabelled, render, shaped; scripts/ask_score.py check_natural |
+| Browser-sent memory with malformed facts could crash after the spend | only well-formed facts count | api/ask_agent.py facts_in |
+
+## Latest result: round 3 with the 73 missed cases rerun on today's fixes (gpt-5-mini, 27 Nov publication)
+
+| Path | Held-out conversations (115) | Natural (156) | All 271 | Wrong figure replies |
+|---|---|---|---|---|
+| Today's pipeline | 65 | 103 | 168 | 58 of 207 (28%) |
+| Agent, gpt-5-mini | **95** | **118** | **213** | 31 of 218 (14%) |
+
+Rerun: `r5/score/bake4-rerun.json` (119 turns, $0.15). Not yet checked: the cases round 3 got fully right were not rerun on
+the new code, so one full run (~$0.33) must confirm nothing regressed; it would take the bakeoff past the owner's $1.
+
+## Round 3 result, before the rerun fixes (fixed code, 27 Nov publication)
 
 | Path | Held-out conversations (115) | Natural (156) | Wrong figure replies | Cost |
 |---|---|---|---|---|
@@ -41,7 +70,7 @@ data" without calling a tool), wrong weeks 14 (period phrases; "vs last week" fr
 the prior week had no date), wrong question 14 (look-alike questions), refused 9 (typed numbers, a change between a share
 and a base).
 
-Fixes for those, tested (54 affected tests pass): answer-not-ask defaults and period guidance in SYSTEM; a reply with no
+Model setting added: `ask_agent_model: gpt-5-mini` in config/access.yml (or CIP_ASK_AGENT_MODEL), read by api/main.py agent_model and passed by run_agent (it used Ask's default, gpt-4o-mini). Fixes for those, tested (54 affected tests pass): answer-not-ask defaults and period guidance in SYSTEM; a reply with no
 tool call is sent back once to use the tools (NUDGE); question_results returns its prior week's and last year's wave
 dates (api/mcp.py) and the agent cites them with those dates; scorer `--ids` reruns chosen cases.
 
@@ -103,7 +132,7 @@ committed by accident; the owner decides.
 ## Spend (OpenAI key)
 
 Owner's dashboard: about $1.34 for the month when last asked. This work: ~$0.07 earlier rounds, ~$0.39 bakeoff rounds 1–2
-and smoke tests, round 3 capped at $0.35. Approved: $1 for the bakeoff (owner, 30 Nov). NVIDIA and Gemini free: $0.
+and smoke tests, round 3 $0.32, rerun $0.15 (~$0.86 of the $1 approved). Approved: $1 for the bakeoff (owner, 30 Nov). NVIDIA and Gemini free: $0.
 Nothing else spends the key; the agent is off.
 
 ## Next, in order
@@ -115,6 +144,6 @@ Nothing else spends the key; the agent is off.
 4. Known gaps not yet fixed: the agent asks back too often (gpt-5-mini 46 times); agent answers draw no chart; Gemini
    thought signatures; the 20 s route timeout against NVIDIA's 12–17 s turns; follow-ups across a pipeline-answered turn
    carry only the code and family.
-5. Before switching the agent on anywhere: give it the bakeoff winner as its model (a setting such as `ask_agent_model`
-   in config/access.yml; today run_agent passes none, so it would use ask_model.model(), gpt-4o-mini by default).
+5. Done: the agent's model is `ask_agent_model` (gpt-5-mini). Still open before switch-on: a browser check of the Ask page
+   with the agent on (port 8024, never 8000), agent answers without charts, the 95% bar.
 6. Update status/README.md; on the owner's yes, copy the changed files to cip-stg (never commit); the owner deploys.

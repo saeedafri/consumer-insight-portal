@@ -10,6 +10,10 @@ its own table, chart or tiles. The AI is off and blocked, so a run costs nothing
     python scripts/ask_score.py --published /Volumes/cip-cs/published/current/api/v1
     python scripts/ask_score.py --sets natural --agent gpt-5-mini --cap 0.30   # the AI agent instead (spends, capped)
 
+With --agent each turn is answered as the Ask page answers it with the agent on (api/main.py ask_answer): the portal guide
+first, then the agent within AGENT_SECONDS, then Ask's own path whenever the page would not show the agent's answer
+(api/main.py agent_kept), its own history and memory sent through the API's own functions (agent_turn).
+
 The key number is confident-but-wrong: of the answers given as sure (the instant path, no AI check asked for), how many
 are wrong. It decides which question groups may keep an instant answer once the AI agent becomes Ask's core (the LLM
 council of 30 Nov 2026). Sets: natural (scripts/ask_natural.yml: slang, loose periods, follow-ups, the owner's chats),
@@ -139,10 +143,12 @@ def check_natural(turn: dict, found: dict, index) -> list[str]:
     if cut and cut not in ((found.get("plan") or {}).get("cuts") or {}):
         problems.append(f"group: not by {cut}")
     table, chart = found.get("table") or {}, found.get("chart") or {}
-    cuts = (found.get("plan") or {}).get("cuts") or {}   # Ask's own path: {cut: groups}; the agent: the cuts it read
-    shown = " ".join(map(str, [found.get("headline"), found.get("answer"), *table.get("head", []), *(r[0] for r in table.get("rows", [])),
-                               *chart.get("categories", []), *(s.get("name") for s in chart.get("series", [])),
-                               *(cuts.values() if isinstance(cuts, dict) else cuts)]))
+    plan = found.get("plan") or {}
+    cuts = plan.get("cuts") or {}   # Ask's own path: {cut: groups}; the agent: the cuts it read
+    # the agent's table holds every group it read, so only the groups it cited count (plan groups); Ask's own path: all
+    shown = " ".join(map(str, [found.get("headline"), found.get("answer"), *plan["groups"]] if "groups" in plan else [
+        found.get("headline"), found.get("answer"), *table.get("head", []), *(r[0] for r in table.get("rows", [])),
+        *chart.get("categories", []), *(s.get("name") for s in chart.get("series", [])), *(cuts.values() if isinstance(cuts, dict) else cuts)]))
     for group in turn.get("group", []):   # "and among women" must be about women, not merely split by gender
         if not any(re.search(rf"(?<!\w){re.escape(w)}(?!\w)", shown, re.I) for w in GROUP_WORDS.get(group, (group,))):
             problems.append(f"group: not about {group}")
@@ -227,6 +233,8 @@ def report(rows: list[dict]) -> None:
         split[(r["understood"], "unsure" if r["unsure"] else "sure")].append(r["verdict"] == "wrong")
     for (how, sure), wrong in sorted(split.items(), key=lambda x: -len(x[1])):
         print(f"{how:16} {sure:7} {len(wrong):8} {sum(wrong):6} {sum(wrong) / len(wrong):6.1%}")
+    if any(r.get("fallback") for r in rows):   # agent mode: the turns the page would have answered with Ask's own path
+        print(f"Ask's own path answered {sum(bool(r.get('fallback')) for r in rows)} turns the page would not show the agent's answer for")
     sure = [r for r in figured if not r["unsure"]]
     sure_wrong = sum(r["verdict"] == "wrong" for r in sure)
     print(f"\nconfident-but-wrong: {sure_wrong} of {len(sure)} figure replies given as sure ({sure_wrong / len(sure) if sure else 0:.1%}); "
@@ -250,15 +258,20 @@ def agent_turn(replies: list[dict], question: str, who: dict, model: str, weight
     """One question to the AI agent (api/ask_agent.py answer) with the conversation before it, sent as the Ask page sends
     it (frontend/src/screens/Ask.tsx history: the last 8 replies' question, asked_as, key, headline and memory) and read
     as the API reads it (api/main.py read_history and agent_messages), with the case's Weighted switch and market: the
-    bakeoff gives the agent the page's memory, no more. An agent that could not run (the run's cap reached, a model
-    error) is scored as a refusal, never replaced by Ask's own path."""
+    bakeoff gives the agent the page's memory, no more, and the page's time (api/main.py AGENT_SECONDS). None when the page
+    would not show the agent's answer (api/main.py agent_kept: the AI stopped, its refusal, a portal reply, too slow):
+    the page then answers with Ask's own path."""
     from api import main
     history = main.read_history([{"question": r["q"], "asked_as": r.get("asked_as"), "key": (r.get("sources") or [{}])[0].get("key"),
                                   "headline": r.get("headline"), "memory": r.get("memory")} for r in replies[-8:]])
     while time.time() < ask_model.REFUSED["until"]:   # a free tier's rate limit pauses the AI: wait it out, never score it
         time.sleep(5)
-    found = asyncio.run(ask_agent.answer(main.agent_messages(history, question), who, model=model, weighted=weighted, market=market))
-    return found if found.get("answer") else {**found, "understood": "agent: could not run"}
+    asked = ask_agent.answer(main.agent_messages(history, question), who, model=model, weighted=weighted, market=market)
+    try:
+        found = asyncio.run(asyncio.wait_for(asked, main.AGENT_SECONDS))
+    except asyncio.TimeoutError:
+        return None
+    return found if main.agent_kept(found) else None
 
 
 def main() -> int:
@@ -309,16 +322,18 @@ def main() -> int:
                 previous = last and next(v for v in (last.get("asked_as"), last.get("corrected"), last["q"]) if v is not None)
                 previous_key = last and last.get("sources") and last["sources"][0]["key"]
                 started = time.perf_counter()
-                probe = assistant.carry_subject(turn["q"], previous) if previous and not args.agent else None
-                found = None if args.agent else ask_portal.answer(probe or turn["q"], who, lambda: index)
-                if args.agent:
+                # as api/main.py ask_answer: the portal guide first, then the agent (agent mode), then Ask's own path
+                probe = assistant.carry_subject(turn["q"], previous) if previous else None
+                found = ask_portal.answer(probe or turn["q"], who, lambda: index)
+                if found is not None:
+                    found = {**found, "asked_as": probe} if probe else found
+                elif args.agent:
                     time.sleep(args.pause)
                     found = agent_turn(replies, turn["q"], who, args.agent, case.get("weighted", False), case.get("market", "US"))
-                elif found is not None:
-                    found = {**found, "asked_as": probe} if probe else found
-                else:
+                if found is None:   # no agent, or the page would not show its answer: Ask's own path (AI off here; the page's has its AI check)
                     found = ask_portal.hide_tracker(assistant.ask(turn["q"], index, visible, scope, True, None, previous, previous_key or None,
                                                                   case.get("weighted", False), case.get("market", "US")), who)
+                    found = {**found, "fallback": bool(args.agent)}
                 times.append(time.perf_counter() - started)
                 replies.append({**found, "q": turn["q"]})
                 problems = check_hard(turn["hard"], found) if "hard" in turn else \
@@ -331,7 +346,7 @@ def main() -> int:
                              "mode": found.get("mode"), "key": source.get("key"), "link": link_of(found),
                              "period": (found.get("scope") or {}).get("period"), "waves": (found.get("scope") or {}).get("waves"),
                              "said": (found.get("headline") or found.get("answer") or "")[:200], "rejected": found.get("rejected"),
-                             "tools": [t["name"] for t in found.get("tools", [])]})
+                             "tools": [t["name"] for t in found.get("tools", [])], "fallback": found.get("fallback", False)})
                 if args.out:   # each turn as it is scored, so a run that dies (a usage limit, a crash) keeps its turns
                     with args.out.with_suffix(".rows.jsonl").open("a") as kept:
                         kept.write(json.dumps(rows[-1], default=str) + "\n")

@@ -784,6 +784,13 @@ def agent_mode() -> str:
     return mode if mode in ("off", "shadow", "on") else "off"
 
 
+def agent_kept(found: dict | None) -> bool:
+    """Whether the page shows the agent's answer (ask_answer), else the pipeline answers: an answer the agent wrote itself,
+    not empty (the AI stopped mid-way) and not its "could not answer this reliably"; a portal_help reply is left to the
+    portal guide's own path. scripts/ask_score.py applies the same rule, so the bakeoff scores what the page shows."""
+    return bool(found and found.get("understood") == "agent" and found.get("answer") and found["answer"] != ask_agent.REFUSAL)
+
+
 def agent_model() -> str | None:
     """The AI agent's model (run_agent): CIP_ASK_AGENT_MODEL, else config/access.yml ask_agent_model, else Ask's own model."""
     return os.environ.get("CIP_ASK_AGENT_MODEL", "").strip() or access.rules().get("ask_agent_model") or None
@@ -898,8 +905,7 @@ async def ask_answer(who: dict, question: str, quick: bool = False, check: bool 
         except Exception:   # noqa: BLE001 — the agent's error or AGENT_SECONDS passed: the pipeline answers
             log.warning("Ask agent failed; the pipeline answers", exc_info=True)
             found = None
-        # an answer of None is the AI not running mid-way; REFUSAL its "could not answer this reliably"
-        if found and found.get("understood") == "agent" and found.get("answer") and found["answer"] != ask_agent.REFUSAL:
+        if agent_kept(found):
             return found
     try:
         await asyncio.wait_for(ASK_IN_FLIGHT.acquire(), ASK_WAIT)
@@ -1011,7 +1017,8 @@ async def ask(request: Request, later: BackgroundTasks, who: dict = Depends(user
     text = lambda name: body.get(name) if isinstance(body.get(name), str) else None   # noqa: E731
     market = body.get("market") if body.get("market") in ("US", "CN", "both") else None
     answer = await ask_answer(who, question, quick=body.get("quick") is True, check=body.get("check") is True, key=text("key"),
-                              previous=text("previous"), previous_key=text("previous_key"), weighted=body.get("weighted") is True,
+                              previous=text("previous"), previous_key=text("previous_key"),
+                              weighted=body.get("weighted") is True and access.allows(who, "weighted"),   # only for who has them (review, 30 Nov 2026)
                               market=market, history=read_history(body.get("history")), later=later)
     ask_log.record(request, who, question, answer, started, market=market, picked_key=text("key"), correction=body.get("correction") is True)
     return answer

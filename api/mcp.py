@@ -73,7 +73,7 @@ TOOLS = [
          "end": {"type": "string", "description": "last wave date, YYYY-MM-DD"},
          "by": {"type": "string", "enum": list(CUTS)},
          "answers": {"type": "array", "items": {"type": "string"}, "description": "only the answers holding these words"},
-         "weighted": {"type": "boolean", "default": False, "description": "Census-weighted (gender, age, region); waves with no respondent file are left out"}}}},
+         "weighted": {"type": "boolean", "default": False, "description": "Census-weighted (gender, age, region), US waves only; waves without weighted figures are left out"}}}},
     {"name": "crosstab", "description": f"One question in one wave by one demographic cut, or two at once. Cuts: {', '.join(CUTS)}.",
      "inputSchema": {"type": "object", "required": ["survey_id", "qcode", "by"], "properties": {
          "survey_id": {"type": "integer"}, "qcode": {"type": "string"},
@@ -235,7 +235,9 @@ def trend_summary(fig: dict, a: int, c: int) -> dict | None:
     if not at:
         return None
     point = lambda p: [fig["periods"][p]["from"], float(pct[p]), int(fig["bases"][p, c, a])]   # noqa: E731
-    share = lambda p: 100 * fig["people"][p, c, a] / fig["bases"][p, c, a]   # noqa: E731
+    # weighted (api/assistant.py weighted_periods keeps the unweighted as `tested`): its people are rounded estimates, so
+    # the change is the shares' own difference, never one that disagrees with the first and latest it shows
+    share = (lambda p: pct[p]) if "tested" in fig else (lambda p: 100 * fig["people"][p, c, a] / fig["bases"][p, c, a])   # noqa: E731
     return {"first": point(at[0]), "latest": point(at[-1]), "highest": point(max(at, key=lambda p: pct[p])),
             "lowest": point(min(at, key=lambda p: pct[p])), "change": round(float(share(at[-1]) - share(at[0])), 1), "waves": len(at)}
 
@@ -259,7 +261,8 @@ async def question_trend(who: dict, survey_id: int, qcode: str, last: int = PAGE
     if by and fig["columns"][0][0] != by:   # compute falls back to Total for a cut the question has no figures for
         raise LookupError(f"{qcode} has no {by} figures")
     weighting = "unweighted"
-    if weighted and access.allows(who, "weighted") and fig["periods"]:
+    # Census weights are US adults': a China question stays unweighted, as run_plan has it
+    if weighted and access.allows(who, "weighted") and fig["periods"] and index.waves[wave["survey_id"]].get("country", "US") == "US":
         fig, weighting = await run_in_threadpool(assistant.weighted_periods, fig, counts, index)
     words = [str(w).lower() for w in ([answers] if isinstance(answers, str) else answers or [])]
     return await run_in_threadpool(fit_trend, fig, index.docs[key], by, words, max(2, min(int(last), 300)), weighting)
