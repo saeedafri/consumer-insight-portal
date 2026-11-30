@@ -24,6 +24,8 @@ every set, at about 95% on natural phrasing and held-out conversations, with no 
 | Today's pipeline | 2 (#2 food retailers, #13 lipstick refusal) | 4 | 7 | $0 |
 | Agent, gpt-5-mini, before the fixes below | about 3 | 3 | 7 | $0.02 |
 | Agent after them (runs differ: the same question right in one run, wrong in the next) | about 5 (#2, #3 "gaining 66.1% vs 63.8%", #5 "Millennials 26.7%", #7, #13) | 3 | 5 | $0.02 a run |
+| Agent, `CIP_ASK_REASONING=low`, before the last-round fix | 4 | 2 | 7 said "I can't access the survey data… shall I fetch it?" after reading it | $0.031 |
+| Agent, low reasoning, after the last-round fix (30 Nov) | 8 (#2, #3, #5, #6 utilities 56.5%, #7, #9, #12 HX2 37.9% vs 25.6%, #13) | 4 (#1 CS2 only; #4 groceries only and 20.6 s; #8 TF1 not TF5/TF6; #10 right data, garbled text) | 1 (#11) | $0.042 |
 
 Sources the manager's answers use: sentiment CS1 (personal finances) + CS2 (economy); spending pressure Q6 (expenses
 changed by category); tariffs TF5 (changed behaviour, 42.6%) then TF6 (how); online vs in-store Q3 vs Q2; Costco Q4 by
@@ -35,6 +37,13 @@ CS1, CS2, Q6, Q2, Q3, TF5 (general wording, not the manager's sentences, so the 
 model types that is exactly one figure it read becomes that reference and is checked like one (it was refused); a figure
 typed beside its own reference counted once; the source is the entry the tools read (Q6 was recorded as DS1); the
 reasoning effort of gpt-5 models is CIP_ASK_REASONING (minimal by default).
+
+Root cause found 30 Nov: the agent has 3 tool rounds; the reply after them has the tools off (`tool_choice: none`)
+and, untold, gpt-5-mini wrote "I can't access the survey data" with the figures already read (Walmart 66.1% vs 63.8%).
+Fixed: that reply is told to answer from what was read (api/ask_agent.py LAST_ROUND; test in test_ask_agent.py). Low
+reasoning: median ~16 s, 2 of 13 over the page's 20 s, ~$0.0032 a question (minimal ~$0.0015). Rendering faults seen in
+the rerun (results r5/manager/results-agent-low.json): "--11.1 pts" and a figure repeated (#10), "n=404n=404" (#11), long
+answer labels repeated after each figure (#4, #6).
 
 Open, by cause: gpt-5-mini at minimal reasoning is erratic in multi-step lookups (says it has no figures after searching;
 right one run, wrong the next) — next test: CIP_ASK_REASONING=low on the 13, then the 271; the five-part layout the
@@ -61,11 +70,6 @@ another model; the monthly cap is `CIP_ASK_BUDGET_USD` ($3 default). The owner c
 Not synced on purpose: cip-staging.env / cip_staging.env (secrets), research notes, the ChatGPT outputs/ folder.
 
 ## Running now (updated 30 Nov ~13:30 IST)
-
-Started 30 Nov (owner's yes): the manager's 13 on gpt-5-mini with `CIP_ASK_REASONING=low`, cap $0.10 (spend in
-r5/manager/spend.json, $0.058 before). Wait 60 s per answer, `seconds` recorded (the page keeps only 20 s). Output
-r5/manager/run-low.log and results-agent-low.json. If it dies, rerun:
-`cd r5/manager && CIP_PUBLISH_DIR=/Volumes/cip-cs/published CIP_ASK_REASONING=low <cip-test>/.venv/bin/python run.py agent`.
 
 Nothing. The review workflow `wf_6d833e98-d6c` finished: 19 verdicts, 5 confirmed real, all 5 fixed (table below).
 

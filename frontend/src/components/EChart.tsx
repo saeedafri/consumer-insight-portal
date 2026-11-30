@@ -96,15 +96,15 @@ export default function EChart({ option, build, height, onClick, label, onReady 
   const el = useRef<HTMLDivElement>(null);
   const chart = useRef<echarts.ECharts | null>(null);
   const theme = useTheme();
+  // a hidden chart (a Table view on, components/ChartTable.tsx) keeps its last size, so its PNG still downloads
+  const resized = () => !!el.current?.clientWidth && (el.current.clientWidth !== chart.current!.getWidth() || el.current.clientHeight !== chart.current!.getHeight());
   useEffect(() => {
     const c = echarts.init(el.current!, themeName(), { renderer: "canvas" });
     chart.current = c;
     onReady?.(c);
     // only a real change of size redraws: ECharts' resize() jumps to the finished picture, so an extra one (the
     // observer always reports once at the start) would cut short the animation that has just begun
-    const resize = new ResizeObserver(() => {
-      if (el.current && (el.current.clientWidth !== c.getWidth() || el.current.clientHeight !== c.getHeight())) c.resize();
-    });
+    const resize = new ResizeObserver(() => { if (resized()) c.resize(); });
     resize.observe(el.current!);
     return () => { resize.disconnect(); c.dispose(); };
   }, []);
@@ -119,7 +119,7 @@ export default function EChart({ option, build, height, onClick, label, onReady 
     // instead of redrawing, so the change itself is visible. Parts a new chart type does not share are replaced.
     // A new view can have a new height (Bars are as tall as their answers, a Donut 340 px): size the canvas first, so
     // the animation below runs to the end instead of being cut short by the resize that would follow it.
-    if (el.current && (el.current.clientWidth !== c.getWidth() || el.current.clientHeight !== c.getHeight())) c.resize();
+    if (resized()) c.resize();
     c.setOption({ ...common(label), ...option }, { replaceMerge: ["series", "xAxis", "yAxis", "grid", "legend"] });   // only registered components: ECharts asserts on others
   }, [option, label]);
   useEffect(() => {

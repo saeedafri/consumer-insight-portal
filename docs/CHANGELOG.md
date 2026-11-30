@@ -6,6 +6,10 @@ The API and the MCP connector are documented in [API.md](API.md).
 
 ## 30 November 2026
 
+### Every line chart has a Table view
+
+Each line chart now has a Chart / Table switch above it. Table shows the same figures week by week: a column a week, the newest on the right, highlighted and in view, earlier weeks a scroll or a ‹ click away, and a row for each line, its name beside a dot in the line's colour. Hovering a figure gives its base (n), and ⚠ marks one from fewer than 50 people. It is on In store vs online's trend, the trends of Activities & retailers, Spending pressure and Consumer sentiment, the Retailer databank's Week by week, each tracker's headline figures over time, a question's Trends chart (its 4-week average when that is on), the weekly report's sentiment charts and a sector's average spend. The chart's export and PNG are unchanged, in either view.
+
 ### Ask CIP's answers are scored the way an analyst checks them
 
 A new test, scripts/ask_score.py, asks about 1,080 labelled questions the way the Ask page asks them, follow-ups included, and checks each answer's survey question, its weeks, its group (the one named, such as women, not only the kind) and every figure it states. It reports how often an answer given as sure is wrong. It runs free with the AI off, or with the AI agent on a chosen model under a spending cap, so models are compared on the same questions. New labelled sets cover natural wording, slang and typos, and 45 held-out analyst conversations that are never tuned on.
@@ -16,7 +20,7 @@ question_trend now covers every wave a question was asked in, under any code or 
 
 ### Ask CIP's AI agent is built and waits behind a switch
 
-Ask CIP has an AI agent that reads the whole conversation and uses the survey tools step by step, as ChatGPT or Claude do through the connector. It never types a figure: each one is filled in from the tools' own results, and a sentence that puts a figure under another group, answer or date (a figure for men called women's) is rewritten once or declined. The page now sends the conversation so far, the agent's memory included, so a follow-up reuses what it read; weighted and China questions are its too. It stays off until it beats Ask's own answers on the labelled questions; a shadow setting compares the two without changing anyone's answers (it spends AI calls), and Ask's own path answers whenever the AI is down, slow or cannot answer reliably.
+Ask CIP has an AI agent that reads the whole conversation and uses the survey tools step by step, as ChatGPT or Claude do through the connector. It never types a figure: each one is filled in from the tools' own results, and a sentence that puts a figure under another group, answer or date (a figure for men called women's) is rewritten once or declined. The page now sends the conversation so far, the agent's memory included, so a follow-up reuses what it read; weighted and China questions are its too. It stays off until it beats Ask's own answers on the labelled questions; a shadow setting compares the two without changing anyone's answers (it spends AI calls), and Ask's own path answers whenever the AI is down, slow or cannot answer reliably. Once its tool calls are used up it answers from what it read, never saying it cannot reach the data.
 
 ### Census-weighted figures only for people with Weighted
 

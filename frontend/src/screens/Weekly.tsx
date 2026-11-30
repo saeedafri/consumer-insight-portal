@@ -11,6 +11,7 @@
 import { useMemo, useRef } from "react";
 import { useLocation, useSearchParams } from "react-router";
 import { CUT_NAMES, useWeeklyTopic } from "../api";
+import ChartTable from "../components/ChartTable";
 import EChart, { axisText, downloadPng, tooltip, valueText } from "../components/EChart";
 import type { Chart } from "../components/EChart";
 import { Delta } from "../components/Glance";
@@ -190,8 +191,11 @@ export default function Weekly() {
           {groups.map(c => <button key={c[1]} type="button" aria-pressed={c.join(":") === cut} onClick={() => chooseGroup(c.join(":"))}>{groupLabel(c[1])}</button>)}
         </div>}
         {drawn.length
-          ? <EChart height={height - (kind !== "total" ? 92 : 48)} label={`${tab.name}: ${answer} over time, ${groupName}`}
-                    option={lineOption()} build={lineOption} onReady={c => { lineChart.current = c; }} />
+          ? <ChartTable head={tab.answer} dates={drawn.map(w => w[1])} format={v => figureText(answer, v)}
+                        lines={[{ name: answer, color: C.red, values: drawn.map(trendFigure), bases: drawn.map(w => data.base(w[0], cut)) }]}>
+              <EChart height={height - (kind !== "total" ? 136 : 92)} label={`${tab.name}: ${answer} over time, ${groupName}`}
+                      option={lineOption()} build={lineOption} onReady={c => { lineChart.current = c; }} />
+            </ChartTable>
           : <Empty>{groupName} has no answers between these weeks.</Empty>}
         {unanswered > 0 && <p className="muted small">No answers from {groupName} in {unanswered} of these weeks: the line breaks there.</p>}
       </Card>

@@ -134,6 +134,24 @@
         "8024"
       ],
       "port": 8024
+    },
+    {
+      "name": "cip-tables",
+      "runtimeExecutable": "env",
+      "runtimeArgs": [
+        "APP_ENV=LOCAL",
+        "CIP_DEMO_LOGIN=1",
+        "CIP_SESSION_SECRET=local-dev-only-not-a-real-secret",
+        "CIP_WEB_DIR=frontend/out",
+        "CIP_PUBLISH_DIR=data/published/preview",
+        ".venv/bin/python",
+        "-m",
+        "uvicorn",
+        "api.main:app",
+        "--port",
+        "8031"
+      ],
+      "port": 8031
     }
   ]
 }

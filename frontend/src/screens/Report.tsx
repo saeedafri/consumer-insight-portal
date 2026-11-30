@@ -14,6 +14,7 @@ import { useReport } from "../api";
 import type { AppendixRow, ReportTable, WeeklyReport } from "../api";
 import { Card, Empty, ExportButtons, Failure, SkeletonScreen } from "../components/bits";
 import { downloadTable } from "../csv";
+import ChartTable from "../components/ChartTable";
 import EChart, { axisText, tooltip, valueText } from "../components/EChart";
 import { direction, fmtDate } from "../stats";
 import { C, useTheme } from "../theme";
@@ -109,7 +110,10 @@ function Sentiment({ report }: { report: WeeklyReport }) {
           aside={<div className="seg" role="group" aria-label="Averaging">
             <button aria-pressed={!weekly} onClick={() => setWeekly(false)}>Four-week average</button>
             <button aria-pressed={weekly} onClick={() => setWeekly(true)}>Weekly</button></div>}>
-      <EChart option={option} height={320} label={`${report.net_name} over the past year`} />
+      <ChartTable head={report.net_name} dates={report.sentiment[names[0]].dates} format={points} lines={names.map((name, i) => ({ name,
+          color: i === 0 ? "#A3C0CE" : C.red, values: report.sentiment[name].lines.Total[weekly ? "weekly" : "four_week"] }))}>
+        <EChart option={option} height={320} label={`${report.net_name} over the past year`} />
+      </ChartTable>
       {events.length > 0 && <ul className="event-list">{events.map(e => <li key={e.date + e.label}><b>{shortDate(e.date)}</b> {e.label}</li>)}</ul>}
     </Card>
     {Object.keys(report.sentiment[names[0]].lines).length > 1 &&   // income groups: the US report only
@@ -127,7 +131,9 @@ function IncomeChart({ report, name }: { report: WeeklyReport; name: string }) {
     data: data.dates.map((d, k) => [time(d), data.lines[g].four_week[k]]) }))), [data, theme]);
   return <Card title={`${name} by household income`} sub="Net better, four-week rolling average"
                aside={<span className="year-changes">{groups.map(g => <span key={g} className="chip flat" title="Change over a year">{g}: {points(data.lines[g].year_change)} y/y</span>)}</span>}>
-    <EChart option={option} height={260} label={`Net better for ${name.toLowerCase()} by household income`} />
+    <ChartTable head="Household income" dates={data.dates} format={points} lines={groups.map((g, i) => ({ name: g, color: INCOME_COLOURS[i], values: data.lines[g].four_week }))}>
+      <EChart option={option} height={260} label={`Net better for ${name.toLowerCase()} by household income`} />
+    </ChartTable>
   </Card>;
 }
 

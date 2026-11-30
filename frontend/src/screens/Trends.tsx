@@ -6,6 +6,7 @@ import { COLUMNS, CUT_OF, present, useBook, useQuestion, useWaves } from "../api
 import { cellsOf, toTrend, withJoined } from "../question";
 import type { Column, Trend, Wave } from "../api";
 import { Card, copyLink, Empty, Failure, IconLink, Menu, Skeleton, SkeletonScreen, SourceLine, sourceText, ExportButtons , QuestionCode } from "../components/bits";
+import ChartTable from "../components/ChartTable";
 import EChart, { downloadPng, tooltip, valueText } from "../components/EChart";
 import type { Chart } from "../components/EChart";
 import QuestionNav from "../components/QuestionNav";
@@ -133,6 +134,17 @@ function TrendView({ t, column, waveId, from, own: ownVersions }: { t: Trend; co
     p.set("show", labels.join("|"));
     setParams(p, { replace: true });
   };
+  // the mean of this wave and up to three before it, only across weekly waves of the same question version: a gap
+  // (missing or seasonal wave) or a reused code ends the window instead of averaging unlike weeks
+  const smooth = (s: (number | null)[]) => s.map((v, i) => {
+    if (v == null) return null;
+    const win = [v];
+    for (let k = i - 1; k >= 0 && win.length < 4; k--) {
+      if (t.waves[k].version !== t.waves[i].version || new Date(t.waves[k + 1].wave_date).getTime() - new Date(t.waves[k].wave_date).getTime() > WEEKLY_GAP * DAY) break;
+      if (s[k] != null) win.push(s[k]!);
+    }
+    return win.reduce((a, b) => a + b, 0) / win.length;
+  });
   const make = useMemo(() => () => {
     const gapDays = 10;   // weekly tracker: a longer silence is a missing wave, drawn as a gap
     const points = (values: (number | null)[]) => {
@@ -144,17 +156,6 @@ function TrendView({ t, column, waveId, from, own: ownVersions }: { t: Trend; co
       });
       return out;
     };
-    // the mean of this wave and up to three before it, only across weekly waves of the same question version: a gap
-    // (missing or seasonal wave) or a reused code ends the window instead of averaging unlike weeks
-    const smooth = (s: (number | null)[]) => s.map((v, i) => {
-      if (v == null) return null;
-      const win = [v];
-      for (let k = i - 1; k >= 0 && win.length < 4; k--) {
-        if (t.waves[k].version !== t.waves[i].version || new Date(t.waves[k + 1].wave_date).getTime() - new Date(t.waves[k].wave_date).getTime() > WEEKLY_GAP * DAY) break;
-        if (s[k] != null) win.push(s[k]!);
-      }
-      return win.reduce((a, b) => a + b, 0) / win.length;
-    });
     const dense = idx.length > 30;
     const series: object[] = [];
     shown.forEach((s, k) => {
@@ -232,7 +233,12 @@ function TrendView({ t, column, waveId, from, own: ownVersions }: { t: Trend; co
         Version {version} of {t.versions.length} of {t.qcode}: this code was also used for {t.versions.length - 1 === 1 ? "another question" : `${t.versions.length - 1} other questions`} in {elsewhere} wave{elsewhere === 1 ? "" : "s"}, left out here.
         {t.versions.filter((_, i) => i + 1 !== version).slice(0, 3).map((text, i) => <span key={i} style={{ display: "block" }}>· “{text.length > 110 ? text.slice(0, 109) + "…" : text}”</span>)}
       </p>}
-      {shown.length ? <EChart option={option} build={make} height={380} label={`Trend of ${t.qcode}, ${column}`} onReady={c => { chart.current = c; }} />
+      {shown.length ? <ChartTable head={avg ? "Answer (4-week average)" : "Answer"} dates={idx.map(i => t.waves[i].wave_date)} lines={shown.map((s, k) => {
+          const values = avg ? smooth(s.pct) : s.pct;
+          return { name: s.label, color: colourOf(k), values: idx.map(i => values[i]), bases: idx.map(i => s.base[i]) };
+        })}>
+          <EChart option={option} build={make} height={380} label={`Trend of ${t.qcode}, ${column}`} onReady={c => { chart.current = c; }} />
+        </ChartTable>
         : <Empty>Pick at least one answer below.</Empty>}
       {ranked.length > 3 && (
         <div style={{ display: "flex", alignItems: "center", gap: 6, margin: "14px 0 8px", fontSize: 12 }}>

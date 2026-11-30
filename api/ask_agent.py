@@ -107,13 +107,18 @@ SYSTEM = ("You answer Coresight Research analysts' questions about Coresight's U
 RETRY = ("Your answer was not shown: {problems}. Write it again citing only this turn's tool results: every figure only as its "
          "reference ([F3], a change [F3-F2], a total [F3+F2]), never a number with %, pts or n=, and only survey_ids and codes the tool results "
          "name. If a figure you need is not in this turn's results, call the tool for it first.")
+# the last reply has the tools off; untold, gpt-5-mini read that as "I can't access the survey data right now… shall I
+# fetch it?" with Walmart's 66.1% against 63.8% last year already read: 7 of the manager's 13 lost so (30 Nov 2026)
+LAST_ROUND = ("No more tool calls this turn. Answer now from the tool results above, citing their references. If they "
+              "answer only part of the question, answer that part and say in one line what was not read. Never say you "
+              "cannot access the survey data or offer to fetch it: you have read it.")
 REFUSAL = "Ask CIP could not answer this reliably. Try asking it another way."
 MEMORY = "\nTools read for this answer: "   # what follows it in an answer's memory: its tool calls' facts, as JSON
 FIGURE = {"share": "{:.1f}%", "base": "n={:,.0f}", "change": "{:+.1f} pts"}   # how each kind of figure is written
 REFERENCE = re.compile(r"\[F(\d+)(?:([-+])F(\d+))?\]")   # [F3], a change [F3-F2], a total of two answers [F3+F2]
 ANY_REFERENCE = re.compile(r"\[F[^\]]*\]")   # anything written as a reference: one REFERENCE does not read is refused, never shown
 # a reference as render replaces it, with the "n=" or unit the model wrote around it: the figure carries its own
-PLACED = re.compile(r"(?:\bn\s*=\s*)?\[F(\d+)(?:([-+])F(\d+))?\](?:\s*(?:%|percentage points?\b|pts\b|points?\b))?")
+PLACED = re.compile(r"(?:[-+−–]\s*(?=\[F))?(?:\bn\s*=\s*)?\[F(\d+)(?:([-+])F(\d+))?\](?:\s*(?:%|percentage points?\b|pts\b|points?\b))?")
 TYPED = re.compile(r"\d+(?:\.\d+)?\s*(?:%|percent\b|pts\b|points?\b)|\b\d[\d,]* (?:out )?of \d[\d,]*\b|\bn\s*=\s*\d", re.I)
 SURVEY_ID = re.compile(r"\bsurvey[ _]?id\s*[:=#]?\s*(\d+)", re.I)
 CODE = re.compile(r"\b(?:qcode|code)\s*[:=]?\s*([A-Za-z][\w#]*\d[\w#]*)", re.I)
@@ -171,6 +176,8 @@ async def answer(messages: list[dict], who: dict, *, model: str | None = None, w
         first: the first round's tool choice ("required": it must call a tool before it may write anything)."""
         nonlocal usd
         for round_number in range(rounds + 1):
+            if round_number == rounds:
+                chat.append({"role": "system", "content": LAST_ROUND})
             message, cost = await reply(chat, name, first if round_number == 0 else "auto" if round_number < rounds else "none")
             usd += cost
             if message is None:
@@ -464,8 +471,15 @@ def render(text: str, figures: list) -> str:
     share its group ("Walmart led at 61.0% (Male)"); a share whose sentence names nothing of it, its answer; the prior week's
     or last year's figure, its period ("52.0% (last year)"); everyone's figure in a passage that names a group, "all adults"
     ("Among women:\nAmazon: 45.0% (all adults)"). So a number never stands under a subject that is not its own (review of
-    30 Nov 2026)."""
+    30 Nov 2026). A sign typed before a change is dropped (the change has its own), references written back to back are
+    parted by a comma, and the same figure twice in a sentence is shown once ("fallen --11.1 pts … -11.1 pts", 30 Nov)."""
+    shown = set()
+
     def put(m):
+        where = (m[0].lstrip("-+−– "), len(re.split(r"[.;\n]", text[:m.start()])))   # the reference and its sentence
+        if where in shown:
+            return ""
+        shown.add(where)
         first = figures[int(m[1]) - 1]
         second = figures[int(m[3]) - 1]["value"] if m[3] else None
         figure = as_text(first["value"] - second, "change") if m[2] == "-" else as_text(first["value"] + second, "share") if m[2] == "+" \
@@ -484,8 +498,10 @@ def render(text: str, figures: list) -> str:
         unnamed += [p for p in labels["period"] if not said(p, sentence)]
         if first.get("group") == "" and any(said(g, named_groups) for g in GROUPS) and not any(said(w, sentence) for w in EVERYONE):
             unnamed.append("all adults")
-        return figure if not unnamed else f"{figure} ({' · '.join(unnamed)})"
-    return PLACED.sub(put, text)
+        sign = re.match(r"[-+−–]\s*", m[0])
+        lead = sign[0] if sign and m[2] != "-" and first["kind"] != "change" else ""   # "Walmart – 61.0%" keeps its dash
+        return lead + (figure if not unnamed else f"{figure} ({' · '.join(unnamed)})") + (", " if text.startswith("[F", m.end()) else "")
+    return re.sub(r" +([.,;])", r"\1", PLACED.sub(put, text))
 
 
 async def shaped(text: str, figures: list, who: dict, weighted: bool = False) -> dict:

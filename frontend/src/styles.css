@@ -782,6 +782,20 @@ table.data tbody tr:nth-child(n+8), .xt tbody tr:nth-child(n+8), .wave-row:nth-c
 .event-list li { break-inside: avoid; margin-bottom: 4px; }
 .event-list b { color: var(--ink); font-weight: 600; margin-right: 4px; }
 .year-changes { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+/* a line chart's Table view (components/ChartTable.tsx): the line names stay put while the weeks scroll, the newest on
+   a red wash in each line's colour, as the research team's mock-up of 30 Nov 2026 */
+.view-switch { display: flex; justify-content: flex-end; margin-bottom: 8px; }
+.view-switch .seg button { gap: 5px; }
+.week-table th:first-child { position: sticky; left: 0; z-index: 1; background: var(--surface); min-width: 180px; max-width: 260px; }   /* a long answer wraps */
+@media (max-width: 480px) { .week-table th:first-child { min-width: 120px; } }   /* a phone sees two weeks beside the names */
+.week-table thead th:first-child { background: var(--head); z-index: 2; }
+.week-table th i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 8px; }
+.week-table .latest, .week-table tbody tr:hover .latest { background: var(--red-wash); font-weight: 700; }
+/* the line's colour mixed with the ink, so red on the red wash still reads (2.9:1 unmixed in dark, 5:1 mixed) */
+.week-table td.latest { color: color-mix(in srgb, var(--line) 55%, var(--ink)); }
+.week-table-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; font-size: 12px; }
+.week-table-foot .btn { padding: 0 8px; margin-left: 6px; }
+.week-table-foot .btn[aria-disabled="true"] { opacity: 0.45; cursor: default; }   /* not disabled: a pressed button keeps keyboard focus */
 .report-table { font-size: 12.5px; }
 .report-table th, .report-table td { padding: 7px 6px; }
 .report-table td.num, .report-table th.num { font-variant-numeric: tabular-nums; white-space: nowrap; }

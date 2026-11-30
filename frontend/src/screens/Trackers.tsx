@@ -10,6 +10,7 @@ import { useQueries } from "@tanstack/react-query";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { allowed, dashboardQuery, useDashboard, useMe, useWaves } from "../api";
 import type { Dashboard, Metric } from "../api";
+import ChartTable from "../components/ChartTable";
 import EChart, { axisText, tooltip, valueText } from "../components/EChart";
 import Glance from "../components/Glance";
 import { Card, Empty, ExportButtons, Failure, SkeletonScreen } from "../components/bits";
@@ -41,6 +42,7 @@ export default function Trackers() {
   const tiles = [...new Set(history.flatMap(d => Object.keys(d.tiles).filter(k => d.tiles[k])))];
   const label = (k: string) => history.find(d => d.tile_labels?.[k])?.tile_labels?.[k] ?? words(k);
   const colours = [C.red, ...blues(Math.max(1, tiles.length - 1))];
+  const oldestFirst = [...history].reverse();   // the chart's and its table's weeks
   // a week asked of another group than the week it compares with (Holiday's "bought in past 7 days" asked only of those who
   // had started, 28 Sep and 5 Oct 2026: 61.7% then 30.9% of everyone) is drawn hollow, so a step is not read as a change
   const rebased = (m: Metric | null | undefined) => !!m?.flags.some(f => f.startsWith("base_changed"));
@@ -75,6 +77,8 @@ export default function Trackers() {
 
     {tiles.length > 0 && history.length > 1 && <Card title="Headline figures over time" sub={`% of respondents, each week the tracker ran (${history.length} of ${weeks.length} loaded)${
       history.some(d => tiles.some(k => rebased(d.tiles[k]))) ? "; a hollow point was asked of a different group than the week it is compared with" : ""}`}>
+      <ChartTable head="Headline figure" dates={oldestFirst.map(d => d.wave.week_of)} lines={tiles.map((k, i) => ({ name: label(k), color: colours[i],
+        values: oldestFirst.map(d => d.tiles[k]?.pct), bases: oldestFirst.map(d => d.tiles[k]?.base) }))}>
       <EChart height={320} label={`${name}: headline figures over time`}
               option={{
                 tooltip: { ...tooltip(), trigger: "axis", valueFormatter: (v: number | null) => v == null ? "–" : `${v.toFixed(1)}%` },
@@ -84,11 +88,12 @@ export default function Trackers() {
                 yAxis: { type: "value", axisLabel: { ...valueText(), formatter: "{value}%" } },
                 series: tiles.map((k, i) => ({
                   type: "line", name: label(k), color: colours[i], symbol: "circle", symbolSize: 6, lineStyle: { width: i ? 1.8 : 2.5 },
-                  data: [...history].reverse().map(d => {
+                  data: oldestFirst.map(d => {
                     const point = [time(d.wave.week_of), d.tiles[k]?.pct ?? null];
                     return rebased(d.tiles[k]) ? { value: point, symbol: "emptyCircle", symbolSize: 9 } : point;
                   }) })),
               }} />
+      </ChartTable>
     </Card>}
   </div>;
 }

@@ -14,6 +14,7 @@ import { useSearchParams } from "react-router";
 import { RetailViews, ViewSwitch } from "./Retailers";
 import { useSectors } from "../api";
 import type { Sector } from "../api";
+import ChartTable from "../components/ChartTable";
 import EChart, { axisText, tooltip, valueText } from "../components/EChart";
 import { Card, Empty, ExportButtons, Failure, marketOptions, Skeleton } from "../components/bits";
 import { FigureCard } from "../components/Glance";
@@ -168,7 +169,9 @@ function SpendBySector({ sectors, sector, onPick }: { sectors: Sector[]; sector:
         sector's answer bands changed (mass merchants' top band was "More than $200" until April 2024): read it with the median band.</p>
     </Card>
     <Card title={`${sector.name}: average spend`} sub="Each survey the sector ran, estimated from the answer bands; the median band in the hover">
-      {averages.some(v => v != null) ? <EChart height={320} label={`${sector.name}: average spend per survey`} option={option()} build={option} />
+      {averages.some(v => v != null) ? <ChartTable head="Spend" dates={sector.waves.map(w => w.date)} format={dollars}
+          lines={[{ name: "Average spend (est.)", color: C.red, values: averages }]}>
+          <EChart height={320} label={`${sector.name}: average spend per survey`} option={option()} build={option} /></ChartTable>
         : <Empty>{sector.name}'s survey asks no spend question.</Empty>}
     </Card>
   </div>;

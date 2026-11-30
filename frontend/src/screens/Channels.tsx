@@ -17,6 +17,7 @@ import { useMemo, useRef } from "react";
 import { useSearchParams } from "react-router";
 import { CUT_NAMES, isFiller, useQuestion, useWaves } from "../api";
 import type { QuestionFile } from "../api";
+import ChartTable from "../components/ChartTable";
 import EChart, { axisText, downloadPng, tooltip, valueText } from "../components/EChart";
 import type { Chart } from "../components/EChart";
 import { Delta } from "../components/Glance";
@@ -262,8 +263,11 @@ export default function Channels() {
           {groups.map(c => <button key={c[1]} type="button" aria-pressed={c.join(":") === cut} onClick={() => chooseGroup(c.join(":"))}>{groupLabel(c[1])}</button>)}
         </div>}
         {drawn.length
-          ? <EChart height={height - (kind !== "total" ? 92 : 48)} label={`${category}: in store vs online over time, ${groupName}`}
-                    option={lineOption()} build={lineOption} onReady={c => { lineChart.current = c; }} />
+          ? <ChartTable head="Channel" dates={drawn.map(w => w[1])} lines={channels.map(([name, fn, color, style]) => ({ name, color,
+              values: drawn.map(w => figure(fn(w[0], cut, category))), bases: drawn.map(w => (style === "store" ? data.storeBase : data.onlineBase)(w[0], cut)) }))}>
+              <EChart height={height - (kind !== "total" ? 136 : 92)} label={`${category}: in store vs online over time, ${groupName}`}
+                      option={lineOption()} build={lineOption} onReady={c => { lineChart.current = c; }} />
+            </ChartTable>
           : <Empty>{groupName} has no answers between these weeks.</Empty>}
         {unanswered > 0 && <p className="muted small">No answers from {groupName} for this category in {unanswered} of these
           weeks: the lines break there.</p>}

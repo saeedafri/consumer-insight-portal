@@ -15,6 +15,7 @@ import type { ReactNode } from "react";
 import { Link, Navigate, useSearchParams } from "react-router";
 import { isFiller, useRetailers } from "../api";
 import type { RetailMarket, Retailers as Data } from "../api";
+import ChartTable from "../components/ChartTable";
 import EChart from "../components/EChart";
 import { FigureCard } from "../components/Glance";
 import { Card, Empty, ExportButtons, Failure, marketOptions, shortDay, Skeleton } from "../components/bits";
@@ -374,12 +375,14 @@ function Reach({ data, sides, series }: { data: Data; sides: Side[]; series: Ser
             aside={<ExportButtons onExport={format => downloadTable(format, "Retailer shoppers week by week", ["Week", ...trend.map(t => `${t.name} %`)],
               trendWeeks.map((w, i) => [data.weeks[w].date, ...trend.map(t => t.data[i])]),
               ["Shoppers each week, every week each was asked", "Source: Coresight Research US Consumer Survey"])} />}>
-        <EChart label="Shoppers week by week" height={300} option={{
-          tooltip: { trigger: "axis", valueFormatter: (v: unknown) => (v == null ? "not asked" : `${v}%`) },
-          legend: { bottom: 0, type: "scroll" }, grid: { left: 44, right: 16, top: 12, bottom: 48 },
-          xAxis: { type: "category", data: trendWeeks.map(w => fmtDate(data.weeks[w].date)) },
-          yAxis: { type: "value", axisLabel: { formatter: "{value}%" } }, series: trend,
-        }} />
+        <ChartTable head="Retailer" dates={trendWeeks.map(w => data.weeks[w].date)} lines={trend.map(t => ({ name: t.name, color: t.color, values: t.data }))}>
+          <EChart label="Shoppers week by week" height={300} option={{
+            tooltip: { trigger: "axis", valueFormatter: (v: unknown) => (v == null ? "not asked" : `${v}%`) },
+            legend: { bottom: 0, type: "scroll" }, grid: { left: 44, right: 16, top: 12, bottom: 48 },
+            xAxis: { type: "category", data: trendWeeks.map(w => fmtDate(data.weeks[w].date)) },
+            yAxis: { type: "value", axisLabel: { formatter: "{value}%" } }, series: trend,
+          }} />
+        </ChartTable>
       </Card>
     </div>
     {weekly && <Card title="Food, nonfood or both" sub="Of each retailer's shoppers: what they bought there in the past two weeks">

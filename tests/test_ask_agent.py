@@ -204,7 +204,8 @@ def test_the_loop_stops_at_its_round_limit_and_never_runs_a_call_twice(model, mo
     found = asyncio.run(ask_agent.answer([{"role": "user", "content": "Who will win the election?"}], ANALYST))
     assert len(asked) == 3 and [a["tool_choice"] for a in asked] == ["required", "auto", "none"]
     assert found["answer"] == "No survey asks this." and found["mode"] == "none" and len(found["tools"]) == 2
-    assert searched == ["election"] and asked[2]["messages"][-1]["content"] == "Same call as before: its result is above."
+    assert searched == ["election"] and asked[2]["messages"][-2]["content"] == "Same call as before: its result is above."
+    assert asked[2]["messages"][-1] == {"role": "system", "content": ask_agent.LAST_ROUND}   # told to answer, not to say "no access"
 
 
 def test_a_trend_shows_its_whole_range_then_its_newest_waves():
@@ -391,3 +392,13 @@ def test_correct_sentences_pass_and_the_true_subject_is_shown(model):
     assert ask_agent.render("Among women:\n- Walmart: [F2]\n- Target: [F4]", figures).endswith("Target: 40.0% (all adults)")
     assert ask_agent.render("Walmart led this week at [F6].", figures) == "Walmart led this week at 52.0% (last year)."
     assert ask_agent.mislabelled("Among women, the share was [F1].", figures)   # ChatGPT's own case is still refused
+
+
+def test_a_typed_sign_back_to_back_references_and_a_repeat_render_cleanly():
+    # the manager's 13 rerun (30 Nov 2026): "has fallen --11.1 pts … -11.1 pts" and "n=404n=404n=404"
+    figures = [figure(30.7, "About the same"), figure(41.8, "About the same", day="2023-10-02"),
+               figure(404, "Everyone", kind="base"), figure(403, "Everyone", kind="base"), figure(-11.1, "About the same", kind="change")]
+    assert ask_agent.render("About the same has fallen -[F1-F2] since 2023-10-02.", figures) == "About the same has fallen -11.1 pts since 2023-10-02."
+    assert ask_agent.render("About the same has fallen +[F5] since 2023-10-02 -[F5].", figures) == "About the same has fallen -11.1 pts since 2023-10-02."
+    assert ask_agent.render("Bases [F3][F4].", figures) == "Bases n=404, n=403."
+    assert ask_agent.render("About the same – [F1].", figures) == "About the same – 30.7%."   # a dash before a share stays
