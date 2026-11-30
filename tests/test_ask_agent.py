@@ -413,3 +413,30 @@ def test_a_period_named_must_be_a_figure_cited():
     for figures in ([now, year], [now, trend_year]):   # its comparison column, or a trend's wave a year before
         assert ask_agent.problems_in("Walmart is gaining vs last year: [F1] vs [F2].", figures + [None], KNOWN) == []   # an empty slot too
     assert ask_agent.problems_in("Spend more than last year: [F1].", [plans], KNOWN) == []   # the answer's own words
+
+
+def test_a_picked_survey_question_is_answered_by_asks_own_code(model, monkeypatch):
+    # 30 Nov 2026: the agent read "GLP-1 use since the beginning" and cited only the latest week; now it picks the
+    # question and writes it out in full, and Ask's own path writes the answer, its period and chart (draw)
+    asked, replies = model
+    drawn = []
+
+    def ask(question, index, shown, scope, quick, key, previous, previous_key, weighted, market, weights_allowed):
+        drawn.append({"question": question, "quick": quick, "key": key})
+        mode = "none" if "nothing" in question else "figures"
+        return {"answer": "15.8% use a GLP-1 drug (12 Jan 2026 to 16 Nov 2026).", "mode": mode, "understood": "reader",
+                "sources": [{"key": key}], "check": True}
+    monkeypatch.setattr(ask_agent.assistant, "ask", ask)
+    monkeypatch.setattr(ask_agent.access, "scope", lambda who: "*")
+    replies += [tool_call("show_answer", survey_id=7, qcode="Q4", question="GLP-1 use since the survey began")]
+    found = asyncio.run(ask_agent.answer([{"role": "user", "content": "glp1 since the start"}], ANALYST))
+    assert drawn == [{"question": "GLP-1 use since the survey began", "quick": True, "key": "CSI-US/tracker/q4"}]
+    assert (found["understood"], found["asked_as"], found["check"]) == ("agent pick", "GLP-1 use since the survey began", False)
+    assert len(asked) == 1 and main.agent_kept(found)   # the pick ends the turn: no further model reply
+    assert '"tool": "show_answer"' in found["memory"]   # a follow-up can reuse its survey_id and code
+    # no figures there, or a survey this person cannot see: the agent is told and writes the answer itself
+    replies += [tool_call("show_answer", survey_id=7, qcode="Q4", question="nothing here"), {"content": "No survey asks this."}]
+    found = asyncio.run(ask_agent.answer([{"role": "user", "content": "glp1 and nothing else"}], ANALYST))
+    assert found["understood"] == "agent" and "found no figures" in asked[-1]["messages"][-1]["content"]
+    assert asyncio.run(ask_agent.draw('{"survey_id": 99, "qcode": "Q4", "question": "x"}', ANALYST)) is None
+    assert asyncio.run(ask_agent.draw('["not", "an", "object"]', ANALYST)) is None

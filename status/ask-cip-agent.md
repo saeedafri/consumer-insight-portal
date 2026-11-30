@@ -83,6 +83,22 @@ Not synced on purpose: cip-staging.env / cip_staging.env (secrets), research not
 
 Nothing. The review workflow `wf_6d833e98-d6c` finished: 19 verdicts, 5 confirmed real, all 5 fixed (table below).
 
+## Built 30 Nov (not yet measured with the AI): the agent picks, Ask's own code writes
+
+When one survey question answers a question, the agent calls `show_answer(survey_id, qcode, question in full)` and Ask's
+own path answers that question from that survey question (api/ask_agent.py draw → api/assistant.py ask, quick, no AI):
+its figures, period, chart, cards and follow-ups, `understood: "agent pick"`, `asked_as` the written-out question ("Read
+as: …" on the page). No figures there, or a survey the person cannot see: the agent is told and writes the answer itself.
+api/main.py agent_kept keeps "agent pick". The agent's rule teaches the period words Ask's reader reads, checked free on
+real data (r5/manager/words_check.py, since_check.py, phrase_check.py): "in the latest week", "this week vs last week",
+"over the last N months", "over the last 12 months", "since the start" ("since the survey began" fails on Q4), "in 2025",
+"among women", "by generation", "by household income". The reader does not read "past N months" or "past year" on purpose
+(survey wordings say "in the past 12 months"), and has no week-vs-same-week-a-year-ago: the agent writes those itself.
+Free check of draw on the lost period turns (r5/manager/draw_check.py): GLP-1 since the start 20 waves with a line chart,
+economic outlook 145 waves, tariffs TF5 42.6% (the manager's figure), Costco by generation. Test:
+test_a_picked_survey_question_is_answered_by_asks_own_code. Full suite 1,008 passed (one unidentified test failed once in
+a slow 3 m 40 s run, then passed twice), type-check clean, synced to cip-stg. Next: measure it (paid, owner's yes).
+
 ## Run 6: today's fixes on the 271 turns (owner approved; gpt-5-mini minimal; $0.345 cap reached at turn 205)
 
 Output r5/score/bake6-lastround.txt / .json / .rows.jsonl. A first start crashed on turn 2 (the period check read an

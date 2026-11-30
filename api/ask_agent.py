@@ -31,6 +31,12 @@ Fixed after ChatGPT's review (30 Nov 2026), all three found by feeding real agen
 - Weighted and China questions are the agent's too: Census weights forced on the tools that have them (run_tool), and
   the chosen market's survey (answer's market).
 
+The agent picks, Ask's own code writes (30 Nov 2026): when one survey question answers it, the agent calls show_answer
+with that question and the question written out in full (period and group in the words Ask's reader reads), and Ask's
+own path answers it (draw: its figures, chart, cards and follow-ups, understood "agent pick"). On the 271 scored turns the
+agent read the whole range of "GLP-1 use since the beginning" and cited only the latest week, 10 turns lost so; the
+period and group are now Ask's code's, as are the five parts the manager's sample answers show.
+
 Measured 30 Nov 2026 on 42 sampled real, hard and no-survey questions and the user's three chats: right less often than
 Ask's own path on clear questions (24 of 42 against 33), better at saying no survey asks it (10 of 10 against 9), ~5 s and
 ~$0.0007 an answer, against ~0.1 s and almost nothing. So it is not wired in.
@@ -46,7 +52,7 @@ from datetime import date
 from fastapi import HTTPException
 from fastapi.concurrency import run_in_threadpool
 
-from api import ask_model, ask_portal, mcp
+from api import ask_model, ask_portal, assistant, mcp
 from api.ask_figures import label_date
 from api.assistant import common_base
 from shared.core import access
@@ -65,12 +71,23 @@ FACTS = 6              # ids of each kind kept per tool call in the memory a lat
 TOOLS = [{"type": "function", "function": {"name": t["name"], "description": t["description"], "parameters": (
     {**t["inputSchema"], "properties": {**t["inputSchema"]["properties"], "cuts": {
         "type": "boolean", "description": "add gender and generation columns"}}} if t["name"] == "question_results" else t["inputSchema"])}}
-    for t in mcp.TOOLS if t["name"] != "ask"]
+    for t in mcp.TOOLS if t["name"] != "ask"] + [{"type": "function", "function": {
+        "name": "show_answer", "description": "Show Ask's own answer (its figures, chart and follow-ups) from one survey question.",
+        "parameters": {"type": "object", "required": ["survey_id", "qcode", "question"], "properties": {
+            "survey_id": {"type": "integer"}, "qcode": {"type": "string"},
+            "question": {"type": "string", "description": "the question in full: its subject, period and group"}}}}}]
 SYSTEM = ("You answer Coresight Research analysts' questions about Coresight's US consumer surveys: the weekly tracker (family "
           "CSI-US, about 400 adults a week since 2020) and annual and ad hoc studies since 2018. Today is {today}; the newest "
           "weekly wave is {newest}.\n"
           "- Every answer comes from the tools: search, then read the figures, before you reply. You always have them: never "
           "say you cannot access the data, never ask whether to look something up, never answer from memory.\n"
+          "- When one survey question answers it, call show_answer with that question's survey_id and code and the question "
+          "written out in full, follow-ups included: its subject, then its period in exactly these words: \"in the latest "
+          "week\", \"this week vs last week\", \"over the last 3 months\" (any number), \"over the last 12 months\", \"since "
+          "the start\", \"in 2025\"; then any group: \"among women\", \"by generation\", \"by household income\". Ask then "
+          "shows its own answer and chart, and you write nothing more. Write the answer yourself when it is set against a "
+          "year ago (question_results' last-year figure), needs two or more survey questions, run_plan or portal_help, or "
+          "when show_answer says it found no figures.\n"
           "- Every figure comes from this turn's tool results: write it exactly as they show it (60.0%, +1.0 pts, n=400) or as "
           "its reference ([F3]). A change in points between two shares is [F3-F2] (F3 minus F2); a total of two answers of one "
           "question is [F3+F2] (a net, such as somewhat worse plus much worse). Any other figure is rejected.\n"
@@ -162,7 +179,7 @@ async def answer(messages: list[dict], who: dict, *, model: str | None = None, w
     instead of today's (ask_model.route sends gemini-* to Google, vendor/model to NVIDIA). weighted, market: the page's
     Weighted switch and market selector (US, CN, both or None). answer is "" when the AI cannot run (no key, the monthly
     cap, an error): the caller then answers with Ask's own path."""
-    started, usd, tools, figures, reads, asked = time.perf_counter(), 0.0, [], [], [], set()
+    started, usd, tools, figures, reads, asked, picked = time.perf_counter(), 0.0, [], [], [], set(), None
     name = model or ask_model.model()
     recent = messages[-HISTORY:]
     weighted = weighted or bool(recent and WEIGHTED_WORDS.search(recent[-1]["content"] or "") and access.allows(who, "weighted"))   # as api/assistant.py answer reads it
@@ -174,7 +191,7 @@ async def answer(messages: list[dict], who: dict, *, model: str | None = None, w
     async def converse(rounds: int, first: str = "auto") -> str | None:
         """Up to `rounds` rounds of tool calls, then one reply that must answer: the model's text, None when the AI stops.
         first: the first round's tool choice ("required": it must call a tool before it may write anything)."""
-        nonlocal usd
+        nonlocal usd, picked
         for round_number in range(rounds + 1):
             if round_number == rounds:
                 chat.append({"role": "system", "content": LAST_ROUND})
@@ -188,6 +205,15 @@ async def answer(messages: list[dict], who: dict, *, model: str | None = None, w
             chat.append({"role": "assistant", "content": message.get("content"), "tool_calls": calls})
             for call in calls:   # every call gets its reply, or OpenAI refuses the next request
                 tool, arguments = call["function"]["name"], call["function"]["arguments"]
+                if tool == "show_answer":   # Ask's own answer from the agent's pick ends the turn (draw)
+                    picked = await draw(arguments, who, weighted, market)
+                    tools.append({"name": tool, "arguments": arguments, "error": picked is None})
+                    if picked:
+                        reads.append(picked.pop("read"))
+                        return ""
+                    chat.append({"role": "tool", "tool_call_id": call["id"], "content": "Ask found no figures for that question "
+                                 "in that survey question: write the answer yourself from the tool results."})
+                    continue
                 # the same search three times over was 30 Nov 2026's commonest waste; {}: nothing new read, and no error
                 result, read = ("Same call as before: its result is above.", {}) if (tool, arguments) in asked \
                     else await run_tool(tool, arguments, who, figures, weighted)
@@ -197,9 +223,18 @@ async def answer(messages: list[dict], who: dict, *, model: str | None = None, w
                     reads.append(read)
                 chat.append({"role": "tool", "tool_call_id": call["id"], "content": result})
         return None
+    def finish(found: dict) -> dict:
+        """found with its memory (the answer, then the ids its tools read), tools, spend and time, in the page's shape."""
+        facts = [{key: value for key, value in read.items() if key != "portal"} for read in reads]
+        memory = found["answer"] and found["answer"] + (MEMORY + json.dumps(facts, default=str) if facts else "")
+        return for_page({**found, "memory": memory or "", "tools": tools, "usd": round(usd, 6),
+                         "seconds": round(time.perf_counter() - started, 2)})
+
     # every answer is read from the tools first: asked to, gpt-5-mini still wrote "I don't have access to the survey data"
     # or "No survey asks that exact phrasing" without a call, 16 of a run's 25 lost turns (30 Nov 2026); now it cannot
     text = await converse(ROUNDS, "required")
+    if picked:
+        return finish(picked)
     portal = next((r["portal"] for r in reads if (r.get("portal") or {}).get("answer")), None)
     from_portal = portal is not None and text is not None and not REFERENCE.search(text)
     text = adopt(text, figures) if text is not None else None
@@ -208,6 +243,8 @@ async def answer(messages: list[dict], who: dict, *, model: str | None = None, w
         # which a rewrite with the tools off could never fetch (30 Nov 2026)
         chat += [{"role": "assistant", "content": text}, {"role": "user", "content": RETRY.format(problems="; ".join(problems[:5]))}]
         text = adopt(await converse(1) or "", figures)
+        if picked:
+            return finish(picked)
         problems = problems_in(text, figures, ids_of(reads + facts_in(recent))) or ([] if text else ["no rewrite"])
     if from_portal:   # the portal guide's own checked words and page, as the Ask page shows them (api/main.py ask_answer)
         found = ask_portal.reply(portal["answer"], portal["link"])
@@ -217,10 +254,7 @@ async def answer(messages: list[dict], who: dict, *, model: str | None = None, w
         found = {**no_figures(REFUSAL, "none"), "rejected": problems}
     else:
         found = await shaped(text, figures, who, weighted)
-    facts = [{key: value for key, value in read.items() if key != "portal"} for read in reads]
-    memory = found["answer"] and found["answer"] + (MEMORY + json.dumps(facts, default=str) if facts else "")
-    return for_page({**found, "memory": memory or "", "tools": tools, "usd": round(usd, 6),
-                     "seconds": round(time.perf_counter() - started, 2)})
+    return finish(found)
 
 
 def for_page(found: dict) -> dict:
@@ -253,6 +287,33 @@ async def reply(chat: list[dict], name: str, tool_choice: str) -> tuple[dict | N
     used = response["usage"]
     return response["choices"][0]["message"], ask_model.charge(name, used["prompt_tokens"], used["completion_tokens"],
                                                                 (used.get("prompt_tokens_details") or {}).get("cached_tokens") or 0)
+
+
+async def draw(arguments: str, who: dict, weighted: bool = False, market: str | None = None) -> dict | None:
+    """show_answer: Ask's own answer (api/assistant.py ask, quick: its rules and search model, no AI) to the question the
+    agent wrote out in full, from the survey question it picked, with its tool call as a read (a follow-up reuses its
+    ids) and the written-out question as asked_as ("Read as: …" on the page); None when that survey question is not this
+    person's, or Ask finds no figures there. Ask's code then writes the answer, chart and follow-ups, so a period or group
+    no longer rests on what the model chose to cite ("GLP-1 use since the beginning" → "Yes: 15.8%", 30 Nov 2026). Runs in
+    a thread outside Ask's compute slots, as the connector's tools do (~0.1 s)."""
+    from api import main
+    try:
+        given = json.loads(arguments)
+        survey_id, code, question = int(given["survey_id"]), str(given["qcode"]), " ".join(str(given["question"]).split())[:500]
+    except (ValueError, TypeError, LookupError, AttributeError):   # arguments not as the tool asks
+        return None
+    index, shown = await main.ask_index(who)
+    if survey_id not in shown or not question:
+        return None
+    try:
+        key = mcp.question_key(index, index.waves[survey_id], code)
+    except LookupError:   # a code that survey's family never used
+        return None
+    found = ask_portal.hide_tracker(await run_in_threadpool(
+        assistant.ask, question, index, shown, access.scope(who), True, key, None, None, weighted, market,
+        weights_allowed=access.allows(who, "weighted")), who)
+    return {**found, "understood": "agent pick", "check": False, "asked_as": question,
+            "read": {"tool": "show_answer", "arguments": given}} if found.get("mode") == "figures" else None
 
 
 async def run_tool(name: str, arguments: str, who: dict, figures: list, weighted: bool = False) -> tuple[str, dict | None]:
