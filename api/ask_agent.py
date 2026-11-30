@@ -365,6 +365,15 @@ def problems_in(text: str, figures: list, known: dict) -> list[str]:
             moved = change["value"]
         if moved is not None and moved * (1 if word[1] else -1) <= 0:
             problems.append(f'"{word[0]}" does not fit {(pair or reference)[0]}')
+    # "gaining vs last year: 66.1% vs 40.5%" with the 40.5% from Dec 2020 (30 Nov 2026): a period named needs a figure of
+    # it, its comparison column or a wave that far before the newest cited (days); the answers' own words do not count
+    cited = [f for f in (at(r) for m in REFERENCE.finditer(text) for r in (m[1], m[3]) if r) if f]
+    days = [date.fromisoformat(d) for f in cited for d in map(str, f["dates"]) if ISO_DAY.fullmatch(d)]
+    words = without([w for f in figures for w in labels_of(f)["answer"]], text)
+    for period, (low, high) in {"prior week": (4, 16), "last year": (330, 400)}.items():
+        backed = any(period in labels_of(f)["period"] for f in cited) or any(low <= (max(days) - d).days <= high for d in days)
+        if cited and not backed and any(said(w, words) for w in spoken([period])):
+            problems.append(f'"{period}" is named but no figure cited is from {period}')
     return problems + mislabelled(text, figures)
 
 

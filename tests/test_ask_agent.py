@@ -402,3 +402,14 @@ def test_a_typed_sign_back_to_back_references_and_a_repeat_render_cleanly():
     assert ask_agent.render("About the same has fallen +[F5] since 2023-10-02 -[F5].", figures) == "About the same has fallen -11.1 pts since 2023-10-02."
     assert ask_agent.render("Bases [F3][F4].", figures) == "Bases n=404, n=403."
     assert ask_agent.render("About the same – [F1].", figures) == "About the same – 30.7%."   # a dash before a share stays
+
+
+def test_a_period_named_must_be_a_figure_cited():
+    # the manager's 13 at minimal reasoning (30 Nov 2026): "gaining vs last year: 66.1% vs 40.5%", the 40.5% from Dec 2020
+    now, first = figure(66.1, "Walmart"), figure(40.5, "Walmart", day="2020-12-28")
+    year, trend_year = figure(63.8, "Walmart", day="2025-11-24", column="last year"), figure(63.8, "Walmart", day="2025-11-24")
+    plans, KNOWN = figure(37.9, "Spend more than last year"), {"survey_ids": set(), "codes": set()}
+    assert any("last year" in p for p in ask_agent.problems_in("Walmart is gaining vs last year: [F1] vs [F2].", [now, first], KNOWN))
+    for figures in ([now, year], [now, trend_year]):   # its comparison column, or a trend's wave a year before
+        assert ask_agent.problems_in("Walmart is gaining vs last year: [F1] vs [F2].", figures, KNOWN) == []
+    assert ask_agent.problems_in("Spend more than last year: [F1].", [plans], KNOWN) == []   # the answer's own words

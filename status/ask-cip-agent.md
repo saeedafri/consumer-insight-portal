@@ -25,6 +25,7 @@ every set, at about 95% on natural phrasing and held-out conversations, with no 
 | Agent, gpt-5-mini, before the fixes below | about 3 | 3 | 7 | $0.02 |
 | Agent after them (runs differ: the same question right in one run, wrong in the next) | about 5 (#2, #3 "gaining 66.1% vs 63.8%", #5 "Millennials 26.7%", #7, #13) | 3 | 5 | $0.02 a run |
 | Agent, `CIP_ASK_REASONING=low`, before the last-round fix | 4 | 2 | 7 said "I can't access the survey data… shall I fetch it?" after reading it | $0.031 |
+| Agent, minimal reasoning, after the last-round fix (30 Nov; 4–13 s, none over 20 s) | 8 (#2, #4 five categories online vs in-store, #5, #6, #7, #8 TF5 42.6% as the manager, #10 CS1 under $25k, #13) | 2 (#1 CS2 only; #11 Q6 movers) | 3 (#3 "vs last year" with a Dec 2020 figure; #9 asked back; #12 fell back to Ask's own path) | $0.023 |
 | Agent, low reasoning, after the last-round fix (30 Nov) | 8 (#2, #3, #5, #6 utilities 56.5%, #7, #9, #12 HX2 37.9% vs 25.6%, #13) | 4 (#1 CS2 only; #4 groceries only and 20.6 s; #8 TF1 not TF5/TF6; #10 right data, garbled text) | 1 (#11) | $0.042 |
 
 Sources the manager's answers use: sentiment CS1 (personal finances) + CS2 (economy); spending pressure Q6 (expenses
@@ -45,7 +46,12 @@ reasoning: median ~16 s, 2 of 13 over the page's 20 s, ~$0.0032 a question (mini
 the rerun (results r5/manager/results-agent-low.json): "--11.1 pts" and a figure repeated (#10), "n=404n=404" (#11) are
 fixed in api/ask_agent.py render (typed sign before a change dropped, back-to-back references parted by a comma, the
 same figure twice in a sentence shown once; test in test_ask_agent.py), not yet rerun on the 13 (this run's $0.10 cap has
-$0.026 left). Still open: long answer labels repeated after each figure (#4, #6); #1 calls a current figure "prior week".
+$0.026 left). The two runs get 8 right each but not the same 8: 11 of 13 are right in one run or the other, so run-to-run variance,
+not missing data, is now the main loss. Fixed after the minimal run: a period named ("last year", "prior week") must be
+a cited figure of it, its comparison column or a wave that far before (api/ask_agent.py problems_in; test
+test_a_period_named_must_be_a_figure_cited); full suite 1,007 passed; synced to cip-stg. The $0.10 approved for these
+runs is used ($0.155 of the $0.158 cap in r5/manager/spend.json): any further paid run needs the owner's yes.
+Still open: long answer labels repeated after each figure (#4, #6); #1 calls a current figure "prior week".
 Full suite 1,006 passed, type-check clean; cip-stg 951 passed, 53 skipped (synced: api/ask_agent.py,
 tests/test_ask_agent.py, docs/CHANGELOG.md, frontend/src/screens/WhatsNew.tsx, this file).
 
