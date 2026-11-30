@@ -33,13 +33,14 @@ import time
 from contextlib import asynccontextmanager, contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass
+from datetime import datetime, timezone
 from functools import lru_cache
 from typing import Optional
 from pathlib import Path
 
 from collections import OrderedDict, defaultdict
 
-from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
+from fastapi import BackgroundTasks, Depends, FastAPI, HTTPException, Query, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
@@ -51,8 +52,9 @@ from starlette.staticfiles import NotModifiedResponse
 
 from shared.core import access, api_keys, audit
 from shared.core.database import apply_sql, get_engine
+from shared.core.session import sign
 from shared.data import payloads
-from api import ask_log, ask_model, ask_portal, assistant, dashboards, exports, ingest, logs, mcp, metrics, signin, team
+from api import ask_agent, ask_log, ask_model, ask_portal, assistant, dashboards, exports, ingest, logs, mcp, metrics, signin, team
 from api.ask_index import read_json
 from api.search import SearchIndex
 from api.signin import admin, user
@@ -767,12 +769,101 @@ async def ask_index(who: dict):
     return index, {w["survey_id"] for w in waves if access.sees(who, w)}
 
 
+AGENT_SECONDS = 20   # the AI agent's whole answer (~5 s measured, 30 Nov 2026, api/ask_agent.py); past it the pipeline answers
+HISTORY_TURNS = 8   # the page's earlier turns read (Ask.tsx sends as many)
+# letters kept of each field: an agent answer's memory is its text and the ids its tools read (api/ask_agent.py MEMORY),
+# about 1,500 letters for four tool calls; cut past this, its ids are lost and the agent may not name them
+TURN_FIELDS = {"question": 500, "asked_as": 500, "key": 500, "headline": 500, "memory": 4000}
+
+
+def agent_mode() -> str:
+    """off, shadow or on (ask_answer): CIP_ASK_AGENT, so staging can try it without a config deploy, else config/access.yml
+    ask_agent; anything else is off. YAML reads a bare off/on as false/true, so those count too."""
+    mode = os.environ.get("CIP_ASK_AGENT", "").strip().lower() or access.rules().get("ask_agent", "off")
+    mode = {True: "on", False: "off"}.get(mode, mode)
+    return mode if mode in ("off", "shadow", "on") else "off"
+
+
+def read_history(value) -> list[dict]:
+    """The page's earlier turns (POST /api/v1/ask "history"), newest last: at most HISTORY_TURNS, each {question, asked_as?,
+    key?, headline?, memory?} as trimmed strings of at most TURN_FIELDS letters. It comes from the browser, so anything
+    else is dropped, never refused. scripts/ask_score.py sends its turns through it too, so the bakeoff reads what the
+    page sends."""
+    turns = []
+    for turn in value[-HISTORY_TURNS:] if isinstance(value, list) else []:
+        if isinstance(turn, dict) and isinstance(turn.get("question"), str) and turn["question"].strip():
+            turns.append({k: turn[k].strip()[:size] for k, size in TURN_FIELDS.items() if isinstance(turn.get(k), str) and turn[k].strip()})
+    return turns
+
+
+def agent_messages(history: list[dict], question: str) -> list[dict]:
+    """The chat api/ask_agent.py answer reads, oldest first: each earlier turn as the person's words (and how Ask read
+    them), then the reply: the agent's own memory when the agent answered it (its words and the ids its tools read),
+    else Ask's headline with its survey question's code and family as the ids the agent may reuse; then the new
+    question. scripts/ask_score.py builds the bakeoff's chat with it, so the bakeoff has the page's memory, no more."""
+    chat = []
+    for turn in history:
+        read_as = f"\n(read as: {turn['asked_as']})" if turn.get("asked_as", turn["question"]) != turn["question"] else ""
+        chat.append({"role": "user", "content": turn["question"] + read_as})
+        key = turn.get("key", "")   # FAMILY/study/CODE#n (api/ask_index.py)
+        facts = ask_agent.MEMORY + json.dumps([{"tool": "ask", "codes": [key.split("/")[-1].split("#")[0]], "families": [key.split("/")[0]]}]) if key else ""
+        if turn.get("memory") or turn.get("headline") or facts:
+            chat.append({"role": "assistant", "content": turn.get("memory") or turn.get("headline", "") + facts})
+    return chat + [{"role": "user", "content": question}]
+
+
+async def run_agent(who: dict, history: list[dict], question: str, weighted: bool = False, market: str | None = None) -> dict | None:
+    """The AI agent's answer (api/ask_agent.py answer) to the page's question read with its earlier turns, with the page's
+    Weighted switch and market, or None when the AI cannot run now: no key or the monthly cap (ask_model.ready), the
+    person's daily AI allowance (an answer spends one), or every in-flight place taken (it never queues: the pipeline
+    does). Raises the agent's errors, and TimeoutError past AGENT_SECONDS. It never takes an Ask compute slot, so none is
+    held while the model answers: its work is the model's replies and the connector's tools, which take none through /mcp
+    either; its in-flight place caps the threads it holds."""
+    if not ask_model.ready() or ASK_IN_FLIGHT.locked() or not access.spend_today(who["email"], "ask_ai"):
+        return None
+    await ASK_IN_FLIGHT.acquire()
+    try:
+        # ponytail: a timed-out agent's model call finishes in its own thread uncharged, so the monthly cap misses it; give
+        # ask_model.call a deadline if the shadow log shows timeouts
+        return await asyncio.wait_for(ask_agent.answer(agent_messages(history, question), who, weighted=weighted, market=market),
+                                      AGENT_SECONDS)
+    finally:
+        ASK_IN_FLIGHT.release()
+
+
+async def shadow_agent(who: dict, history: list[dict], question: str, piped: dict, weighted: bool = False,
+                       market: str | None = None) -> None:
+    """Shadow mode, a background task of POST /api/v1/ask once the pipeline's answer is sent: the agent answers the same
+    question and one JSON line goes to <ask_model.LOGS>/ask-shadow.jsonl beside the Ask log, the person as a keyed hash
+    (as the audit log's ip_hash). Skipped when the AI cannot run now (run_agent None); the agent's failure is kept in the
+    line as its error, never raised."""
+    started, spent = time.monotonic(), ask_model.spent()["usd"]
+    brief = lambda a: {"key": (a.get("sources") or [{}])[0].get("key"), "mode": a.get("mode"), "headline": (a.get("headline") or "")[:300]}   # noqa: E731
+    try:
+        found = await run_agent(who, history, question, weighted, market)
+    except Exception as exc:   # noqa: BLE001 — a timeout or the agent's error, kept as such: the person has their answer
+        found = {"error": type(exc).__name__}
+    if found is None:
+        return
+    line = {"ts": datetime.now(timezone.utc).isoformat(timespec="seconds"), "who": sign(who["email"])[:22], "question": question,
+            "history": len(history), "pipeline": brief(piped),
+            "agent": {**brief(found), "understood": found.get("understood"), "error": found.get("error")},
+            "seconds": round(time.monotonic() - started, 2),
+            # ponytail: when the agent does not say its own spend, the month's since it started, other calls meanwhile included
+            "usd": found.get("usd", round(ask_model.spent()["usd"] - spent, 6))}
+    await run_in_threadpool(ask_log.append, ask_model.LOGS / "ask-shadow.jsonl", json.dumps(line, default=str))
+
+
 async def ask_answer(who: dict, question: str, quick: bool = False, check: bool = False, key: str | None = None,
-                     previous: str | None = None, previous_key: str | None = None, weighted: bool = False, market: str | None = None) -> dict:
+                     previous: str | None = None, previous_key: str | None = None, weighted: bool = False, market: str | None = None,
+                     history: list[dict] | None = None, later: BackgroundTasks | None = None) -> dict:
     """Ask CIP for the page (POST /api/v1/ask) and the MCP connector's ask tool alike: Ask on the person's menu, their
     per-minute limit (config/access.yml limits.ask), and at most ASK_SLOTS questions computed at once per worker, so a
     burst queues briefly, then "busy", never slows the site. check: an API caller's second pass at a question it asked
-    quick (api/assistant.py answer), counted in its own bucket; the page asks once, without quick (30 Nov 2026)."""
+    quick (api/assistant.py answer), counted in its own bucket; the page asks once, without quick (30 Nov 2026).
+    history, later: the page's earlier turns (read_history) and its background tasks, for the AI agent (agent_mode): on,
+    it answers after the portal guide, else the pipeline as before; shadow, the pipeline answers and the agent runs after
+    (shadow_agent). The MCP connector passes neither, so it never uses the agent."""
     require_feature(who, "ask")
     # a check spends from its own bucket (limits.ask_check): uncounted, a loop of checks could spend the month's AI cap,
     # shared by everyone, in a few hours (security review, 15 Nov 2026)
@@ -792,6 +883,18 @@ async def ask_answer(who: dict, question: str, quick: bool = False, check: bool 
     # everyone else who asks the same (review, 30 Nov 2026); api/ask_model.py reply_json spends the allowance
     if not quick and not access.spend_today(who["email"], "ask_ai", spend=False):
         quick = True
+    # the agent reads a typed question with the page's Weighted switch and market (api/ask_agent.py answer); a chosen survey
+    # question (key) and a quick answer stay with the pipeline
+    mode = agent_mode() if later is not None and key is None and not quick else "off"
+    if mode == "on":
+        try:
+            found = await run_agent(who, history or [], question, weighted, market)
+        except Exception:   # noqa: BLE001 — the agent's error or AGENT_SECONDS passed: the pipeline answers
+            log.warning("Ask agent failed; the pipeline answers", exc_info=True)
+            found = None
+        # an answer of None is the AI not running mid-way; REFUSAL its "could not answer this reliably"
+        if found and found.get("understood") == "agent" and found.get("answer") and found["answer"] != ask_agent.REFUSAL:
+            return found
     try:
         await asyncio.wait_for(ASK_IN_FLIGHT.acquire(), ASK_WAIT)
         try:
@@ -816,10 +919,13 @@ async def ask_answer(who: dict, question: str, quick: bool = False, check: bool 
             ask_model.TURN.allow = ask_model.TURN.wait = None
     try:
         index, shown = await ask_index(who)
-        return ask_portal.hide_tracker(await run_in_threadpool(answer, index, shown), who)
+        found = ask_portal.hide_tracker(await run_in_threadpool(answer, index, shown), who)
     finally:
         ASK_SLOTS.release()
         ASK_IN_FLIGHT.release()
+    if mode == "shadow":
+        later.add_task(shadow_agent, who, history or [], question, found, weighted, market)
+    return found
 
 
 @app.get("/api/v1/ask/suggest")
@@ -881,7 +987,7 @@ async def ask_verified(request: Request, who: dict = Depends(admin)) -> dict:
 
 
 @app.post("/api/v1/ask")
-async def ask(request: Request, who: dict = Depends(user)) -> dict:
+async def ask(request: Request, later: BackgroundTasks, who: dict = Depends(user)) -> dict:
     """A question in plain words, answered from the published survey figures with a chart (api/assistant.py), no
     database. Only from the waves this person may see. {"quick": true}: by meaning and rules alone, in ~100 ms;
     {"check": true}: the same question read by the model, asked after a quick answer that says check; {"key": …}: a
@@ -889,7 +995,10 @@ async def ask(request: Request, who: dict = Depends(user)) -> dict:
     "previous_key": …}: the question the latest answer was for and its source key, so "What about Gen Z?" is read with it;
     {"market": "US" | "CN" | "both"}: the page's market selector (a country the question names wins; Both asks back when
     either survey asks the question); {"correction": true}: the person picked another survey question for the answer
-    ("Also close", "Pick a different survey question"), kept in their Ask log (api/ask_log.py)."""
+    ("Also close", "Pick a different survey question"), kept in their Ask log (api/ask_log.py); {"history": [{question,
+    asked_as?, key?, headline?, memory?}, …]}: the page's earlier turns, newest last (memory: an agent answer's own, sent
+    back as it came), read by the AI agent when config/access.yml ask_agent (or CIP_ASK_AGENT) is on or shadow
+    (ask_answer); a malformed one is dropped (read_history)."""
     started = time.monotonic()
     body = await team.json_body(request)
     question = str(body.get("question") or "")
@@ -897,7 +1006,7 @@ async def ask(request: Request, who: dict = Depends(user)) -> dict:
     market = body.get("market") if body.get("market") in ("US", "CN", "both") else None
     answer = await ask_answer(who, question, quick=body.get("quick") is True, check=body.get("check") is True, key=text("key"),
                               previous=text("previous"), previous_key=text("previous_key"), weighted=body.get("weighted") is True,
-                              market=market)
+                              market=market, history=read_history(body.get("history")), later=later)
     ask_log.record(request, who, question, answer, started, market=market, picked_key=text("key"), correction=body.get("correction") is True)
     return answer
 

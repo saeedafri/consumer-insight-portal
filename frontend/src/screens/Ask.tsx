@@ -329,8 +329,14 @@ export default function Ask() {
     // a typed question goes with the latest answered one, so "What about Gen Z?" is read with it (api/assistant.py follow_on)
     // a databank or portal answer counts too (no survey source): "the top category in that particular sector" (30 Nov 2026)
     const last = key || fresh ? undefined : [...replies].reverse().find(r => r.answer.mode === "figures" || r.answer.understood === "portal");
+    // and the conversation so far (the last 8 turns, oldest first, 500 letters a field, 4,000 for the AI agent's memory of
+    // the ids its tools read), so a follow-up is read in context;
+    // a History question starts a new conversation, so it goes without (api/main.py checks the list)
+    const turns = (fresh ? [] : replies.slice(-8)).map(({ question: said, answer }) => ({
+      question: said.slice(0, 500), asked_as: answer.asked_as?.slice(0, 500),
+      key: answer.sources[0]?.key.slice(0, 500), headline: answer.headline?.slice(0, 500), memory: answer.memory?.slice(0, 4000) }));
     const body = { question, market: chosen ?? (fresh ? null : threadMarket) ?? market, ...(key ? { key } : {}), ...(weighted ? { weighted: true } : {}),
-                   ...(correction ? { correction: true } : {}),
+                   ...(correction ? { correction: true } : {}), history: turns,
                    ...(last ? { previous: last.answer.asked_as ?? last.answer.corrected ?? last.question } : {}),
                    ...(last?.answer.sources.length ? { previous_key: last.answer.sources[0].key } : {}) };
     try {

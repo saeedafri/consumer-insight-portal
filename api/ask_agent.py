@@ -5,11 +5,31 @@ Why: Ask's own path decides with small local models and rules, and the AI sees o
 only when the reader is unsure; it never sees the conversation and never gets a second try. Through the connector a large
 model reads the chat, searches, reads a result, and searches again when the result does not fit.
 
-Who calls it: nothing in the portal yet. A scratch evaluation script calls answer() to measure it against Ask's own path;
-api/main.py and api/assistant.py do not import it. The tools are api/mcp.py's functions (mcp.CALLS) run as `who`, so the
-access rules, errors and figures are exactly the connector's; their results are cut to short text here (show_*) because
-every tool result is sent again on each later round. The model chooses, reads and writes; every figure is a tool's. The
-request, key, monthly cap and spend file are api/ask_model.py's (call, charge, ready).
+Who calls it: nothing in the portal yet. A scratch evaluation script, and scripts/ask_score.py's model bakeoff (answer's
+`model`), call answer() to measure it against Ask's own path. The tools are api/mcp.py's functions (mcp.CALLS) run as
+`who`, so the access rules, errors and figures are exactly the connector's; their results are cut to short text here
+(show_*) because every tool result is sent again on each later round. The request, keys, monthly cap and spend file are
+api/ask_model.py's (call, charge, ready, route).
+
+Hardened after the first measurement (30 Nov 2026), where follow-ups invented survey_ids and figures were typed by the model:
+- The model never types a figure. Each share and base a tool result shows carries a reference ("60.0% [F3]"); the answer
+  writes [F3] (a change in points [F3-F2]) and code puts the figure in (render). An answer with a typed figure, a
+  reference no tool result gave, a survey_id or code no tool result named, or "rose" next to two figures of one series
+  that fell is rejected (problems_in) and rewritten once; a second miss is a refusal, never an unchecked answer.
+- Memory: each answer returns `memory`, its text followed by the tools it called and the ids their results named
+  (facts_of), never a figure. The caller keeps it as that assistant message's content; the next turn shows it and lets
+  the answer name those ids (facts_in), so "and among women" or "since the start" reuses the earlier survey_id and code.
+- It returns api/assistant.py ask()'s answer shape, so scripts/ask_score.py scores it like Ask's own path; a portal_help
+  answer comes back as the Ask page shows it (api/ask_portal.py reply, with its link).
+
+Fixed after ChatGPT's review (30 Nov 2026), all three found by feeding real agent output to the real consumers:
+- Every reply carries every field the Ask page reads (for_page, PAGE): a clarification without `suggestions` crashed it.
+- The page round-trips `memory` (frontend/src/screens/Ask.tsx history → api/main.py agent_messages), and the scorer
+  replays the same history through the same functions, so the bakeoff measures the memory the page really gives.
+- A cited figure must be led into by its own words, never another figure's (mislabelled: "Among women, [F1]" for a Men
+  figure is refused), and a figure no words name shows its own label beside it (render).
+- Weighted and China questions are the agent's too: Census weights forced on the tools that have them (run_tool), and
+  the chosen market's survey (answer's market).
 
 Measured 30 Nov 2026 on 42 sampled real, hard and no-survey questions and the user's three chats: right less often than
 Ask's own path on clear questions (24 of 42 against 33), better at saying no survey asks it (10 of 10 against 9), ~5 s and
@@ -17,26 +37,29 @@ Ask's own path on clear questions (24 of 42 against 33), better at saying no sur
 """
 from __future__ import annotations
 
+import contextlib
 import json
+import re
 import time
 from datetime import date
-from statistics import mean
 
 from fastapi import HTTPException
 from fastapi.concurrency import run_in_threadpool
 
-from api import ask_model, mcp
+from api import ask_model, ask_portal, mcp
+from api.ask_figures import label_date
+from api.assistant import common_base
 
-# sizes measured on 30 Nov 2026's first 17 answers: rounds past the third were repeat searches, a trend of 12 weekly
-# waves was summarised where the analyst named each week, and a 3,000-letter result re-sent each round cost most
+# sizes measured on 30 Nov 2026's first 17 answers: rounds past the third were repeat searches, and a 3,000-letter
+# result re-sent each round cost most
 ROUNDS = 3             # tool rounds; then one last reply must answer from what was read
 CALL_SECONDS = 30      # one model reply: the chat grows each round, so longer than ask_model.CALL_SECONDS
 HISTORY = 8            # the chat's last messages sent: enough for a correction of a correction
 ROWS = 15              # answers shown per question or group, largest first
-SERIES = 12            # a trend over at most this many waves shows each wave; longer ones are summarised
 SEARCH = 6             # search hits shown: ~50 tokens each, re-sent on every later round
 TOOL_CHARACTERS = 2400   # ~600 tokens: the most one tool result adds to every later round
-# `ask` is Ask's own path: agent mode is the model doing that reasoning itself, so it gets the other five tools only.
+FACTS = 6              # ids of each kind kept per tool call in the memory a later turn sees (~150 letters a call)
+# `ask` is Ask's own path: agent mode is the model doing that reasoning itself, so it gets the other tools only.
 # question_results gains `cuts`: gender and generation columns only when asked (they double every row's length)
 TOOLS = [{"type": "function", "function": {"name": t["name"], "description": t["description"], "parameters": (
     {**t["inputSchema"], "properties": {**t["inputSchema"]["properties"], "cuts": {
@@ -45,159 +68,553 @@ TOOLS = [{"type": "function", "function": {"name": t["name"], "description": t["
 SYSTEM = ("You answer Coresight Research analysts' questions about Coresight's US consumer surveys: the weekly tracker (family "
           "CSI-US, about 400 adults a week since 2020) and annual and ad hoc studies since 2018. Today is {today}; the newest "
           "weekly wave is {newest}.\n"
-          "- Every figure must come from a tool result: never estimate or invent one. Use a survey_id only from a tool result "
-          "or the chat.\n"
+          "- Every answer comes from the tools: search, then read the figures, before you reply. You always have them: never "
+          "say you cannot access the data, never ask whether to look something up, never answer from memory.\n"
+          "- Never type a figure. Tool results show each one with its reference, \"60.0% [F3]\" or \"n=400 [F1]\": write the "
+          "reference where the figure goes (\"Walmart led at [F3]\", \"base [F1]\") and the figure is put in for you. A change "
+          "in points between two shares is [F3-F2] (F3 minus F2). A number you write with %, pts, points or n= is rejected.\n"
+          "- Use a survey_id or code only from a tool result or an earlier answer's \"Tools read for this answer\"; write them "
+          "as \"survey_id 123\" and \"code Q4\".\n"
+          "- References belong to this turn's tool results only: an earlier answer's figures cannot be cited, so call the tool "
+          "again for them in every turn.\n"
           "- Read the whole chat: a follow-up or correction changes the previous question only as it says (\"not just 2022, all "
-          "surveys\" means every wave of the same question).\n"
+          "surveys\" means every wave of the same question; \"and among women\" the same question by gender). Reuse the earlier "
+          "answer's survey_id and code, and call the tool again for its figures.\n"
           "- search_questions takes the topic's plain words (\"food retailers\", not \"top food retailers\"). Then read the "
           "question that fits best, even in other words, with question_results (one wave), question_trend (several waves: "
-          "last=8 for 8 weeks, 300 for all surveys or from the start) or crosstab. Never repeat a search; if a result does "
+          "first, latest and change over every wave, start and end for a period, last=8 for the 8 newest one by one) or "
+          "crosstab. Never repeat a search; if a result does "
           "not fit, try other words or another question.\n"
           "- Prefer the weekly tracker and its newest waves unless a study, year or period is named.\n"
           "- Only after searching, if no listed question is about the subject, start with \"No survey asks this.\" and name "
           "the closest questions.\n"
-          "- Answer in at most 8 short lines, no tables: the figures asked for, then the survey, wave date(s), question code, "
-          "survey_id and base (n).")
+          "- A question joining several survey questions for the same people (either/both, among people who…, a funnel): "
+          "run_plan, its waves dates from list_waves.\n"
+          "- A question about the portal itself (methodology, weighting, significance, What's new, the databanks, Forsta "
+          "checks): portal_help. Its answer and page are shown as they are, so then reply in one short line with no figures.\n"
+          "- Answer rather than ask back whenever a sensible reading exists, and say in a few words how you read it: the weekly "
+          "tracker's newest waves; a better/worse scale as its net (somewhat + much); income by the survey's own income bands; "
+          "a retailer as the share who bought from it. Ask back (one short question ending in \"?\", no figures) only when the "
+          "question names something no survey asks, or two things it names conflict.\n"
+          "- Periods: latest, now, this week: question_results (the newest wave, with its prior week and last year); vs last "
+          "week: its prior week; the last 3 months or past couple of months: question_trend from 3 (or 2) months before the "
+          "newest wave; the past year: from 12 months before; since the start or all surveys: question_trend over its whole "
+          "range; a named year: start and end in that year.\n"
+          "- Answer in at most 8 short lines, no tables: the figures asked for, then the survey, wave date(s), code, "
+          "survey_id and base.")
+RETRY = ("Your answer was not shown: {problems}. Write it again citing only this turn's tool results: every figure only as its "
+         "reference ([F3], a change [F3-F2]), never a number with %, pts or n=, and only survey_ids and codes the tool results "
+         "name. If a figure you need is not in this turn's results, call the tool for it first.")
+REFUSAL = "Ask CIP could not answer this reliably. Try asking it another way."
+NUDGE = ("Answer with the tools: search, then read the figures, using the usual readings (the newest weekly waves, a scale's "
+         "net, the survey's own income bands) instead of asking.")
+MEMORY = "\nTools read for this answer: "   # what follows it in an answer's memory: its tool calls' facts, as JSON
+FIGURE = {"share": "{:.1f}%", "base": "n={:,.0f}", "change": "{:+.1f} pts"}   # how each kind of figure is written
+REFERENCE = re.compile(r"\[F(\d+)(?:-F(\d+))?\]")
+# a reference as render replaces it, with the "n=" or unit the model wrote around it: the figure carries its own
+PLACED = re.compile(r"(?:\bn\s*=\s*)?\[F(\d+)(?:-F(\d+))?\](?:\s*(?:%|percentage points?\b|pts\b|points?\b))?")
+TYPED = re.compile(r"\d+(?:\.\d+)?\s*(?:%|percent\b|pts\b|points?\b)|\b\d[\d,]* (?:out )?of \d[\d,]*\b|\bn\s*=\s*\d", re.I)
+SURVEY_ID = re.compile(r"\bsurvey[ _]?id\s*[:=#]?\s*(\d+)", re.I)
+CODE = re.compile(r"\b(?:qcode|code)\s*[:=]?\s*([A-Za-z][\w#]*\d[\w#]*)", re.I)
+DIRECTION = re.compile(r"\b(?:(up|rose|risen|rising|increased?|increases|increasing)|down|fell|fallen|falling|decreased?|decreases|decreasing)\b", re.I)
+PAIR = re.compile(r"\[F(\d+)-F(\d+)\]|from \[F(\d+)\] to \[F(\d+)\]|to \[F(\d+)\] from \[F(\d+)\]")
+SHARES = {"pct", "share", "Total", "average", "prior_week", "last_year"}   # names api/mcp.py gives a share (show_any)
+BASES = {"base_n", "base", "qualified_n", "prior_base", "last_year_base"}   # and a base
+FACT_NAMES = {"survey_id": "survey_ids", "latest_survey_id": "survey_ids", "qcode": "codes", "codes": "codes",
+              "family": "families", "wave_date": "waves"}   # a tool result's field → the kind of id it is (facts_of)
+# the words analysts use for the groups the published cuts name otherwise (etl/serving.py CUTS: Male, GenZ, Boomer…)
+SPOKEN = {"male": ("men", "man", "males"), "female": ("women", "woman", "females"),
+          "genz": ("gen z", "gen-z", "generation z", "zoomers"), "millennial": ("millennials", "gen y"),
+          "genx": ("gen x", "gen-x", "generation x"), "boomer": ("boomers", "baby boomers", "baby boomer")}
+# every group the published cuts name (the question files' "cuts", etl/serving.py CUBE_DIMS; income bands left out as no
+# sentence names them so), so a sentence naming a group the turn never read is still caught
+GROUPS = ("Male", "Female", "Non-binary / third gender", "GenZ", "Millennial", "GenX", "Boomer", "Northeast", "Midwest",
+          "South", "West", "Urban", "Suburban", "Rural", "18-29", "30-44", "45-60", "Over 60")
+PERIODS = ("prior week", "last year")   # question_results' comparison columns: a figure of the week before or a year before
+SPOKEN.update({"priorweek": ("previous week", "week before", "last week", "a week earlier"),
+               "lastyear": ("a year ago", "year earlier", "year before")})
+# labels too common to bind a figure to: they name no group, answer or wave of their own
+COMMON = {"total", "everyone", "first", "latest", "highest", "lowest", "change", "base", "yes", "no", "none", "other", "all", "any"}
+ISO_DAY = re.compile(r"\d{4}-\d{2}-\d{2}")
+DAY = re.compile(r"\d{1,2} \w{3} \d{4}")   # a wave date as an answer writes it (api/ask_figures.py label_date)
+WEIGHTED_WORDS = re.compile(r"(?<!un)(?<!un-)(?<!not )\bweighted\b", re.I)   # "the Census-weighted share", never "unweighted"
+# every field the Ask page reads (frontend/src/api.ts Answer; Ask.tsx Reply reads answer, headline, sources and suggestions
+# with no guard), so a reply of any mode renders as Ask's own does (for_page)
+PAGE = {"answer": "", "headline": "", "mode": "none", "sources": [], "suggestions": [], "next": [], "notes": [], "table": None,
+        "chart": None, "no_source": True, "check": False, "understood": "agent", "unsure": False, "weighting": "unweighted"}
+WEIGHTED = ("\n- Weighted is on: every figure is Census-weighted (question_results, question_trend and run_plan are asked for "
+            "weighted figures for you; crosstab has none). Say the figures are Census-weighted.")
+MARKETS = {"CN": "\n- The person chose the China survey: answer only from family CSI-CN questions.",
+           None: "\n- Answer from the US surveys unless the question names China or Chinese consumers (family CSI-CN)."}
 
 
-async def answer(messages: list[dict], who: dict) -> dict:
-    """The answer to the chat's last message ({role, content} list, oldest first), read with the chat before it:
-    {answer, sources [{key, qcode, family}], tools [{name, arguments, error}], usd, seconds}. answer is None when the AI
-    cannot run (no key, the monthly cap, an error): the caller then answers with Ask's own path."""
-    started, usd, tools, read, asked = time.perf_counter(), 0.0, [], [], set()
-    newest = await mcp.list_waves(who, "CSI-US", 1)
-    chat = [{"role": "system", "content": SYSTEM.format(today=date.today(), newest=newest[0]["wave_date"] if newest else "not shown")},
-            *messages[-HISTORY:]]
-    text = None
-    for round_number in range(ROUNDS + 1):
-        if not ask_model.ready():
-            break
-        # ponytail: gpt-4o-mini's settings; a gpt-5 model refuses temperature and max_tokens (see ask_model.reply_json)
-        body = {"model": ask_model.model(), "temperature": 0, "max_tokens": 500, "messages": chat, "tools": TOOLS,
-                "tool_choice": "auto" if round_number < ROUNDS else "none"}
-        try:
-            reply = await run_in_threadpool(ask_model.call, "chat/completions", body, CALL_SECONDS)
-        except Exception:   # noqa: BLE001 — network, timeout, refusal: Ask's own path answers
-            break
-        used = reply["usage"]
-        usd += ask_model.charge(body["model"], used["prompt_tokens"], used["completion_tokens"],
-                                (used.get("prompt_tokens_details") or {}).get("cached_tokens") or 0)
-        message = reply["choices"][0]["message"]
-        calls = message.get("tool_calls") or []
-        if not calls:
-            text = message.get("content")
-            break
-        chat.append({"role": "assistant", "content": message.get("content"), "tool_calls": calls})
-        for call in calls:   # every call gets its reply, or OpenAI refuses the next request
-            name, arguments = call["function"]["name"], call["function"]["arguments"]
-            if (name, arguments) in asked:   # the same search three times over was 30 Nov 2026's commonest waste
-                result, source = "Same call as before: its result is above.", None
-            else:
-                asked.add((name, arguments))
-                result, source = await run_tool(name, arguments, who)
-            tools.append({"name": name, "arguments": arguments, "error": source is False})
-            if source and source not in read:
-                read.append(source)
-            chat.append({"role": "tool", "tool_call_id": call["id"], "content": result})
-    sources = [found for survey_id, qcode in read if (found := await source_of(who, survey_id, qcode))]
-    return {"answer": text, "sources": sources, "tools": tools, "usd": round(usd, 6),
-            "seconds": round(time.perf_counter() - started, 2)}
+async def answer(messages: list[dict], who: dict, *, model: str | None = None, weighted: bool = False,
+                 market: str | None = None) -> dict:
+    """The answer to the chat's last message ({role, content} list, oldest first; an assistant message's content is the
+    `memory` its answer returned, api/main.py agent_messages), read with the chat before it, in the Ask page's answer
+    shape (shaped, for_page), plus memory, tools [{name, arguments, error}], usd and seconds. model: a model to try
+    instead of today's (ask_model.route sends gemini-* to Google, vendor/model to NVIDIA). weighted, market: the page's
+    Weighted switch and market selector (US, CN, both or None). answer is "" when the AI cannot run (no key, the monthly
+    cap, an error): the caller then answers with Ask's own path."""
+    started, usd, tools, figures, reads, asked = time.perf_counter(), 0.0, [], [], [], set()
+    name = model or ask_model.model()
+    recent = messages[-HISTORY:]
+    weighted = weighted or bool(recent and WEIGHTED_WORDS.search(recent[-1]["content"] or ""))   # as api/assistant.py answer reads it
+    newest = await mcp.list_waves(who, "CSI-CN" if market == "CN" else "CSI-US", 1)
+    system = SYSTEM.format(today=date.today(), newest=newest[0]["wave_date"] if newest else "not shown") \
+        + MARKETS.get(market, MARKETS[None]) + (WEIGHTED if weighted else "")
+    chat = [{"role": "system", "content": system}, *({"role": m["role"], "content": m["content"] or ""} for m in recent)]
+
+    async def converse(rounds: int) -> str | None:
+        """Up to `rounds` rounds of tool calls, then one reply that must answer: the model's text, None when the AI stops."""
+        nonlocal usd
+        for round_number in range(rounds + 1):
+            message, cost = await reply(chat, name, "auto" if round_number < rounds else "none")
+            usd += cost
+            if message is None:
+                return None
+            calls = message.get("tool_calls") or []
+            if not calls:
+                return message.get("content")
+            chat.append({"role": "assistant", "content": message.get("content"), "tool_calls": calls})
+            for call in calls:   # every call gets its reply, or OpenAI refuses the next request
+                tool, arguments = call["function"]["name"], call["function"]["arguments"]
+                # the same search three times over was 30 Nov 2026's commonest waste; {}: nothing new read, and no error
+                result, read = ("Same call as before: its result is above.", {}) if (tool, arguments) in asked \
+                    else await run_tool(tool, arguments, who, figures, weighted)
+                asked.add((tool, arguments))
+                tools.append({"name": tool, "arguments": arguments, "error": read is None})
+                if read:
+                    reads.append(read)
+                chat.append({"role": "tool", "tool_call_id": call["id"], "content": result})
+        return None
+    text = await converse(ROUNDS)
+    if not tools and text is not None:   # answered or asked back with no tool at all ("I don't have access…", 30 Nov 2026)
+        chat += [{"role": "assistant", "content": text}, {"role": "user", "content": NUDGE}]
+        text = await converse(ROUNDS)
+    portal = next((r["portal"] for r in reads if (r.get("portal") or {}).get("answer")), None)
+    from_portal = portal is not None and text is not None and not REFERENCE.search(text)
+    problems = problems_in(text, figures, ids_of(reads + facts_in(recent))) if text is not None and not from_portal else []
+    if problems:   # one rewrite, told why, with one round of tools: "no i meant online" cited the last turn's figures,
+        # which a rewrite with the tools off could never fetch (30 Nov 2026)
+        chat += [{"role": "assistant", "content": text}, {"role": "user", "content": RETRY.format(problems="; ".join(problems[:5]))}]
+        text = await converse(1) or ""
+        problems = problems_in(text, figures, ids_of(reads + facts_in(recent))) or ([] if text else ["no rewrite"])
+    if from_portal:   # the portal guide's own checked words and page, as the Ask page shows them (api/main.py ask_answer)
+        found = ask_portal.reply(portal["answer"], portal["link"])
+    elif text is None:
+        found = no_figures(None, "none")
+    elif problems:
+        found = {**no_figures(REFUSAL, "none"), "rejected": problems}
+    else:
+        found = await shaped(text, figures, who, weighted)
+    facts = [{key: value for key, value in read.items() if key != "portal"} for read in reads]
+    memory = found["answer"] and found["answer"] + (MEMORY + json.dumps(facts, default=str) if facts else "")
+    return for_page({**found, "memory": memory or "", "tools": tools, "usd": round(usd, 6),
+                     "seconds": round(time.perf_counter() - started, 2)})
 
 
-async def run_tool(name: str, arguments: str, who: dict) -> tuple[str, tuple | bool | None]:
-    """One tool call as api/mcp.py's tools/call runs it (the same function, the same access errors), cut to text; and
-    what it read: (survey_id, qcode) for a question's figures, None for a search or a wave list, False for an error."""
+def for_page(found: dict) -> dict:
+    """found with every field the Ask page reads (PAGE), its own values kept: a reply of any mode renders on the page and
+    reads in the scorer exactly like Ask's own answer."""
+    return {**PAGE, **{key: value for key, value in found.items() if value is not None or key in ("table", "chart", "link")}}
+
+
+def facts_in(messages: list[dict]) -> list[dict]:
+    """The tool calls earlier answers read, from the memory each answer's message keeps after MEMORY."""
+    reads = []
+    for message in messages:
+        if message["role"] == "assistant" and MEMORY in (message.get("content") or ""):
+            with contextlib.suppress(ValueError, TypeError):   # a memory cut short or edited: its ids are not known
+                reads += [read for read in json.loads(message["content"].rsplit(MEMORY, 1)[1]) if isinstance(read, dict)]
+    return reads
+
+
+async def reply(chat: list[dict], name: str, tool_choice: str) -> tuple[dict | None, float]:
+    """One reply of model `name` to the chat and its price; None when the AI cannot run (no key, the cap, a network error)."""
+    if not ask_model.ready(name):
+        return None, 0.0
+    body = {"model": name, **ask_model.reply_settings(name, 500), "messages": chat, "tools": TOOLS, "tool_choice": tool_choice}
+    try:
+        response = await run_in_threadpool(ask_model.call, "chat/completions", body, CALL_SECONDS)
+    except Exception:   # noqa: BLE001 — network, timeout, refusal: Ask's own path answers
+        return None, 0.0
+    used = response["usage"]
+    return response["choices"][0]["message"], ask_model.charge(name, used["prompt_tokens"], used["completion_tokens"],
+                                                                (used.get("prompt_tokens_details") or {}).get("cached_tokens") or 0)
+
+
+async def run_tool(name: str, arguments: str, who: dict, figures: list, weighted: bool = False) -> tuple[str, dict | None]:
+    """One tool call as api/mcp.py's tools/call runs it (the same function, the same access errors), cut to text whose
+    figures are added to `figures` with their references; and what it read (the tool, its arguments, facts_of its
+    result, its weighting), None for an error. weighted: the page's Weighted switch (or the question asking for weighted
+    figures), set on every tool that weighs, so an answer never mixes weighted and unweighted figures and the model never
+    weighs on its own (30 Nov 2026: it did, so its figures differed from the page's); crosstab cannot weigh, so it is
+    refused when weighted."""
     try:
         args = json.loads(arguments or "{}")
         cuts = bool(args.pop("cuts", False))
-        if name not in SHOW:
+        if name == "ask" or name not in mcp.CALLS:
             raise LookupError(f"unknown tool {name}")
+        if weighted and name == "crosstab":
+            return ("crosstab has no Census-weighted figures: for gender or generation read question_results with cuts=true, "
+                    "for another cut question_trend with by"), None
+        if name in ("question_results", "question_trend"):   # the page's switch or the question's words, never the model's choice
+            args["weighted"] = weighted
+        if name == "run_plan" and isinstance(args.get("plan"), dict):
+            args["plan"] = {**args["plan"], "weighted": weighted}
         found = await mcp.CALLS[name](who, **args)
     except HTTPException as exc:   # not visible, not found, not entitled: the model reads why, as through the connector
-        return str(exc.detail), False
+        return str(exc.detail), None
     except (TypeError, ValueError, LookupError, AttributeError) as exc:   # AttributeError: arguments not a JSON object
-        return f"Bad arguments: {exc}", False
-    text = show_results(found, cuts) if name == "question_results" else SHOW[name](found)
-    if len(text) > TOOL_CHARACTERS:
-        text = text[:TOOL_CHARACTERS] + "\n(cut)"
-    return text, ((int(args["survey_id"]), found["qcode"]) if "survey_id" in args else None)
+        return f"Bad arguments: {exc}", None
+    read = {"tool": name, "arguments": {**args, "cuts": True} if cuts else args, **facts_of(found),
+            **({"question": found["question"]} if isinstance(found, dict) and found.get("question") else {}),
+            **({"weighting": found["weighting"]} if isinstance(found, dict) and found.get("weighting") else {}),
+            **({"portal": found} if name == "portal_help" else {})}   # answer() returns its words as they are
+    start = len(figures)
+
+    def cite(value, kind, row="", column="", dates=(), base=None, waves=None, group=None) -> str:
+        """Add one figure the model may cite (waves: how many it spans, when more than its dates; group: the demographic
+        group it is of, Male or Male/GenZ, "" for everyone, None when the tool does not say); its text with its reference,
+        60.0% [F3]."""
+        if value is None:
+            return "-"
+        figures.append({"value": float(value), "kind": kind, "row": str(row), "column": str(column), "dates": tuple(dates),
+                        "waves": waves or len(dates), "base": base, "read": read, "qcode": str(args.get("qcode", "")).lower(),
+                        "group": None if group is None else str(group)})
+        return f"{as_text(value, kind)} [F{len(figures)}]"
+    try:
+        text = show_results(found, cuts, cite) if name == "question_results" else SHOW.get(name, show_any)(found, cite)
+    except (KeyError, TypeError, ValueError, AttributeError, IndexError):   # api/mcp.py changed this tool's output
+        del figures[start:]
+        text = show_any(found, cite)
+    if len(text) > TOOL_CHARACTERS:   # never half a reference left at the cut
+        text = re.sub(r"\[F?\d*$", "", text[:TOOL_CHARACTERS]) + "\n(cut)"
+    for number in range(start + 1, len(figures) + 1):   # a figure cut off is one the model never saw: not citable
+        if f"[F{number}]" not in text:
+            figures[number - 1] = None
+    return text, read
 
 
-async def source_of(who: dict, survey_id: int, qcode: str) -> dict | None:
-    """The Ask index entry (api/ask_index.py) a figure was read from: its key, as Ask's own sources name it."""
+def facts_of(found) -> dict:
+    """The ids a tool result names anywhere in it (api/mcp.py's outputs change, so it is walked, not read by field): a few
+    survey_ids, codes and families, and its waves' dates (first, last and how many past two); never a figure."""
+    named: dict[str, dict] = {}
+
+    def walk(value, field=""):
+        if isinstance(value, dict):
+            for key, item in value.items():
+                walk(item, key)
+        elif isinstance(value, list):
+            for item in value:
+                walk(item, field)
+        elif field in FACT_NAMES and value not in (None, ""):
+            named.setdefault(FACT_NAMES[field], {})[str(value) if field == "wave_date" else value] = None
+    walk(found)
+    facts = {kind: list(values)[:FACTS] for kind, values in named.items() if kind != "waves"}
+    if waves := sorted(named.get("waves", {})):
+        facts["waves"] = [waves[0], waves[-1], len(waves)] if len(waves) > 2 else waves
+    return facts
+
+
+def ids_of(reads: list[dict]) -> dict:
+    """What an answer may name: the survey_ids and codes this chat's tool results named (this turn's reads and the
+    earlier turns' facts), with the survey_id and code each call was given (it ran, so they exist)."""
+    return {"survey_ids": {str(s) for r in reads for s in [*r.get("survey_ids", []), r.get("arguments", {}).get("survey_id")] if s is not None},
+            "codes": {str(c).lower() for r in reads for c in [*r.get("codes", []), r.get("arguments", {}).get("qcode")] if c}}
+
+
+def problems_in(text: str, figures: list, known: dict) -> list[str]:
+    """Why the model's answer may not be shown ([] when it may), each in a few words for its one rewrite: a figure it typed,
+    a reference no tool result gave, a change not between two shares, a survey_id or code no tool result named, or
+    up/down said of two figures of one series that move the other way (answer)."""
+    def at(ref):
+        return figures[int(ref) - 1] if ref and 0 < int(ref) <= len(figures) else None
+    problems = [f'typed figure "{m.group(0)}"' for m in TYPED.finditer(text)]
+    for m in REFERENCE.finditer(text):
+        cited = [at(r) for r in m.groups() if r]
+        if None in cited:
+            problems.append(f"no figure {m.group(0)}")
+        elif m.group(2) and any(f["kind"] != "share" for f in cited):
+            problems.append(f"{m.group(0)} is not a change between two shares")
+    problems += [f"survey_id {s} is in no tool result" for s in SURVEY_ID.findall(text) if s not in known["survey_ids"]]
+    problems += [f"code {c} is in no tool result" for c in CODE.findall(text) if c.lower() not in known["codes"]]
+    # the rest of the direction word's sentence: its first pair ([new-old], from old to new, to new from old) of one series,
+    # else its first reference when that is a change a tool worked out (question_trend's first to latest)
+    for word in DIRECTION.finditer(text):
+        rest, moved = re.split(r"[.;\n]", text[word.end():], maxsplit=1)[0], None
+        if pair := PAIR.search(rest):
+            newer, older = (pair[1], pair[2]) if pair[1] else (pair[4], pair[3]) if pair[3] else (pair[5], pair[6])
+            new, old = at(newer), at(older)
+            if new and old and (new["qcode"], new["row"]) == (old["qcode"], old["row"]):
+                moved = new["value"] - old["value"]
+        elif (reference := REFERENCE.search(rest)) and (change := at(reference[1])) and change["kind"] == "change":
+            moved = change["value"]
+        if moved is not None and moved * (1 if word[1] else -1) <= 0:
+            problems.append(f'"{word[0]}" does not fit {(pair or reference)[0]}')
+    return problems + mislabelled(text, figures)
+
+
+def labels_of(figure: dict) -> dict[str, list[str]]:
+    """A figure's own words by kind: its answer (its row without its group), its group (Male, or Male and GenZ for a pair;
+    none for everyone), its waves' dates as an answer writes them (23 Nov 2026) and its period when it is the prior week
+    or last year, never the generic ones (Total, latest, change, Yes…)."""
+    groups = [g.strip() for g in (figure.get("group") or "").split("/") if g.strip()]
+    answers = [p.strip() for p in figure["row"].split(" · ") if p.strip() and p.strip() not in groups]
+    dates = [label_date(str(d)) for d in figure["dates"] if ISO_DAY.fullmatch(str(d))]
+    periods = [figure["column"]] if figure["column"] in PERIODS else []
+    return {kind: list(dict.fromkeys(w for w in words if w.lower() not in COMMON))
+            for kind, words in (("answer", answers), ("group", groups), ("date", dates), ("period", periods))}
+
+
+def said(label: str, text: str) -> bool:
+    """Whether text names the label, in its own words or the analysts' (SPOKEN: women for Female, gen z for GenZ)."""
+    words = (label.lower(), *SPOKEN.get(re.sub(r"[\s-]", "", label.lower()), ()))
+    return any(re.search(rf"(?<!\w){re.escape(w)}(?!\w)", text.lower()) for w in words)
+
+
+def lead_into(text: str, start: int, after: int) -> str:
+    """The words leading into a reference at `start`: since the last reference (`after`) or the sentence's start."""
+    return re.split(r"[.;\n]", text[after:start])[-1]
+
+
+def mislabelled(text: str, figures: list) -> list[str]:
+    """References under another figure's answer, group, date or period and not their own of that kind: "Among women, the
+    share was [F1]" when F1 is Male's or everyone's, "Amazon led at [F3]" when F3 is Walmart's, "on 16 Nov 2026, [F4]" when
+    F4 is 23 Nov's, "last year [F5]" when F5 is the prior week's. A true number under a false label, which the guard let
+    through until ChatGPT's review (30 Nov 2026). An answer is read from the words since the last reference (a list
+    names one answer each); a group, date or period from the whole sentence before it, so "Among women, Walmart led at
+    [F2], followed by Amazon at [F7]" binds F7 to women too. A figure of everyone has no group, so a group named before it
+    is always wrong (one the tool gave no group, a plan's change, is not judged); an answer, date or period is judged
+    only when the figure has one."""
+    kinds = ("answer", "group", "date", "period")
+    words = {kind: list(dict.fromkeys(w for f in figures if f for w in labels_of(f)[kind])) for kind in kinds}
+    words["group"] = list(dict.fromkeys([*words["group"], *GROUPS]))   # a group the turn never read is still a group
+    words["period"] = list(PERIODS)
+    problems, after = [], 0
+    for m in REFERENCE.finditer(text):
+        cited = [figures[int(r) - 1] for r in m.groups() if r and 0 < int(r) <= len(figures) and figures[int(r) - 1]]
+        lead, after = lead_into(text, m.start(), after), m.end()
+        sentence = re.split(r"[.;\n]", text[:m.start()])[-1]
+        if not cited:
+            continue
+        own = {kind: {w for f in cited for w in labels_of(f)[kind]} for kind in kinds}
+        everyone = all(f.get("group") == "" for f in cited)   # Total, as the tool says, not merely no group given
+        for kind in kinds:
+            named = [w for w in words[kind] if said(w, lead if kind == "answer" else sentence)]
+            if named and not own[kind].intersection(named) and (own[kind] or (kind == "group" and everyone)):
+                mine = [w for k in kinds for w in labels_of(cited[0])[k]]
+                problems.append(f"{m[0]} is {' · '.join(mine) or 'everyone'}, not {', '.join(named)}")
+                break
+    return problems
+
+
+def render(text: str, figures: list) -> str:
+    """The model's checked text with each reference replaced by its figure from the tool result: [F3] → 60.0%, a base →
+    n=400, [F3-F2] → +1.0 pts. A share whose sentence names none of its own answer and group gets them beside it,
+    61.0% (Walmart · Male), so a number never stands without its subject."""
+    def put(m):
+        first = figures[int(m[1]) - 1]
+        figure = as_text(first["value"] - figures[int(m[2]) - 1]["value"], "change") if m[2] else as_text(first["value"], first["kind"])
+        sentence = re.split(r"[.;\n]", text[:m.start()])[-1] + re.split(r"[.;\n]", text[m.end():])[0]
+        labels = labels_of(first)
+        own = labels["answer"] + labels["group"]   # a date alone names no answer or group
+        if first["kind"] == "base" or not own or any(said(label, sentence) for label in own):
+            return figure
+        return f"{figure} ({' · '.join(own)})"
+    return PLACED.sub(put, text)
+
+
+async def shaped(text: str, figures: list, who: dict, weighted: bool = False) -> dict:
+    """The checked text in the Ask page's answer shape: figures (references put in, the sources in the order first cited,
+    each with its newest cited wave, the first source's scope, its table when every figure is from one tool result, the
+    cuts read, the weighting), or mode none (nothing cited, or no survey asks it) or choose (it asks which was meant)."""
     from api import main
+    cited = [figures[n - 1] for n in dict.fromkeys(int(r) for m in REFERENCE.finditer(text) for r in m.groups() if r)]
+    written = render(text, figures)
+    if not cited or text.startswith("No survey asks this"):
+        return no_figures(written, "choose" if not cited and text.rstrip().endswith("?") else "none")
+    reads = list({id(f["read"]): f["read"] for f in cited}.values())
     index, _ = await main.ask_index(who)
+    sources = []
+    for number, read in enumerate(reads, 1):
+        mine = [f for f in cited if f["read"] is read]
+        days = sorted({d for f in mine for d in f["dates"] if ISO_DAY.fullmatch(str(d))})
+        sources.append(source_of(index, read, number, days[-1] if days else "", max([len(days), *(f["waves"] for f in mine)])))
+    first = [f for f in cited if f["read"] is reads[0]]
+    dates = sorted({d for f in first for d in f["dates"] if ISO_DAY.fullmatch(str(d))})
+    bases = {f["base"] for f in first if f["kind"] == "share"} | {f["value"] for f in first if f["kind"] == "base"}
+    cuts = []
+    for read in reads:   # crosstab's `by` (two cuts, or one), a `cut`, or question_results' gender and generation columns
+        arguments = read["arguments"]
+        by = arguments.get("by") or arguments.get("cut") or (["gender", "generation"] if arguments.get("cuts") else [])
+        cuts += [by] if isinstance(by, str) else by
+    # weighted only when every figure read is (api/mcp.py says so per result), as Ask's own answers note it
+    weighting = "weighted" if all(read.get("weighting") not in (None, False, "unweighted") for read in reads) else "unweighted"
+    notes = ["Census-weighted figures (gender, age, region): counts of people are weighted estimates." if weighting == "weighted"
+             else "Unweighted figures: these waves have no respondent file to weight."] if weighted else []
+    return {"mode": "figures", "headline": written.split("\n")[0], "answer": written, "sources": sources, "notes": notes,
+            "scope": {"country": index.country.get(sources[0]["survey_id"], "US"),
+                      "period": label_date(dates[0]) if len(dates) == 1 else f"{label_date(dates[0])} – {label_date(dates[-1])}" if dates else "",
+                      "waves": max([len(dates), *(f["waves"] for f in first)]), "base": common_base(bases)},
+            "table": table_of(reads[0], figures) if len(reads) == 1 else None, "chart": None, "plan": {"cuts": list(dict.fromkeys(cuts))},
+            "understood": "agent", "unsure": False, "no_source": False, "weighting": weighting}
+
+
+def no_figures(text: str | None, mode: str) -> dict:
+    """An answer without figures in api/assistant.py ask()'s shape: none (a refusal) or choose (an ask-back)."""
+    return {"mode": mode, "headline": (text or "").split("\n")[0], "answer": text, "sources": [], "table": None, "chart": None,
+            "understood": "agent", "unsure": False, "no_source": True}
+
+
+def source_of(index, read: dict, number: int = 1, wave_date: str = "", waves: int = 1) -> dict:
+    """A tool call's source as Ask's own sources name it (api/assistant.py answer): the Ask index entry (api/ask_index.py)
+    holding its survey and code, its survey_id, wording, short name, newest cited wave and how many waves it spans, and
+    its page; key "" and no page for a source no index entry holds (a plan over several questions)."""
+    arguments = read["arguments"]
+    survey_id = int(arguments.get("survey_id") or 0)
+    qcode = str(arguments.get("qcode") or "")
     key = next((k for k, d in index.docs.items() if survey_id in d["surveys"] and qcode.lower() in {c.lower() for c in d["codes"]}), None)
-    return {"key": key, "qcode": qcode, "family": index.docs[key]["family"]} if key else None
+    doc = index.docs.get(key, {})
+    return {"id": f"S{number}", "key": key or "", "qcode": qcode, "question": read.get("question") or doc.get("text", ""),
+            "name": doc.get("name", ""), "family": doc.get("family") or arguments.get("family") or "", "survey_id": survey_id,
+            "wave_date": wave_date, "waves": waves,
+            "link": f"/w/{survey_id}/{'trends' if waves > 1 else 'questions'}/{qcode}" if survey_id and qcode else ""}
 
 
-def show_search(found: dict) -> str:
+def table_of(read: dict, figures: list) -> dict:
+    """Every share one tool result showed, laid out as api/assistant.py figure_table: a row per answer, a column per wave,
+    group or comparison, each cell's base, and each column's base when one applies."""
+    cells = {(f["row"], f["column"]): f for f in figures if f and f["read"] is read and f["kind"] == "share"}
+    rows, columns = list(dict.fromkeys(r for r, _ in cells)), list(dict.fromkeys(c for _, c in cells))
+    cell_bases = [[cells[r, c]["base"] if (r, c) in cells else None for c in columns] for r in rows]
+    return {"head": ["Answer", *columns], "rows": [[r, *(cells[r, c]["value"] if (r, c) in cells else None for c in columns)] for r in rows],
+            "bases": [common_base(column) for column in zip(*cell_bases)], "cell_bases": cell_bases}
+
+
+def as_text(value, kind: str, *details, **named) -> str:
+    """A figure as text, with no reference: render's, and the cite show_* use when called on their own (tests, a script)."""
+    return "-" if value is None else FIGURE[kind].format(value)
+
+
+def show_search(found: dict, cite=as_text) -> str:
     """search_questions' hits, one line each: code, survey, waves, the survey_id to read, wording."""
     return "\n".join(f"{r['qcode']} | {r['family']} {r['study_type']} | {r['waves']} waves {r['first_asked']} to {r['last_asked']} | "
                      f"survey_id {r['latest_survey_id']} | {r['question'][:160]}" for r in found["results"][:SEARCH]) or "No survey question matches."
 
 
-def show_results(found: dict, cuts: bool) -> str:
+def show_results(found: dict, cuts: bool, cite=as_text) -> str:
     """question_results: each group's base and its largest answers' Total %, with the prior week and last year."""
     lines = [f"{found['qcode']}, {found['title']}, {found['wave_date']} (survey_id {found['survey_id']}): {found['question']}"]
+    when = (str(found["wave_date"]),)
+    before, year_ago = ((str(found[k]),) if found.get(k) else () for k in ("prior_wave_date", "last_year_wave_date"))
     for group in found["groups"][:ROWS]:
         columns = [c for c in group["bases"] if c != "Total"] if cuts else []
-        lines.append(f"{group['group'] or 'Everyone'}: base n={group['base_n']}" + "".join(f", {c} n={group['bases'][c]}" for c in columns))
+        name = group["group"] or "Everyone"
+        lines.append(f"{name}: base {cite(group['base_n'], 'base', name, 'Total', when, group='')}"
+                     + "".join(f", {c} {cite(group['bases'][c], 'base', name, c, when, group=c)}" for c in columns))
         for row in sorted(group["rows"], key=lambda r: -(r.get("Total") or 0))[:ROWS]:
-            lines.append(f"- {row['answer']}: {row.get('Total')}%" + "".join(f", {c} {row.get(c)}%" for c in columns)
-                         + f" (prior week {row['prior_week']}%, last year {row['last_year']}%"
+            label = f"{group['group']} · {row['answer']}" if group["group"] else row["answer"]
+            lines.append(f"- {row['answer']}: {cite(row.get('Total'), 'share', label, 'Total', when, group['base_n'], group='')}"
+                         + "".join(f", {c} {cite(row.get(c), 'share', label, c, when, group['bases'][c], group=c)}" for c in columns)
+                         + f" (prior week {cite(row['prior_week'], 'share', label, 'prior week', before, row.get('prior_base'), group='')}, "
+                         f"last year {cite(row['last_year'], 'share', label, 'last year', year_ago, row.get('last_year_base'), group='')}"
                          + (", significant vs prior week" if row["significant_vs_prior"] else "") + ")")
     return "\n".join(lines)
 
 
-def show_trend(found: dict) -> str:
-    """question_trend: each answer's average weekly share (the mean of each wave's share: waves of ~400 adults, close to
-    the pooled share), with each wave's Total % over a few waves, else the first, latest and yearly averages."""
-    answers = found["answers"]
-    dates = sorted({p["wave_date"] for points in answers.values() for p in points})
-    if not dates:
-        return f"{found['qcode']}: no waves of it you can see"
-    bases = [p["base_n"] for points in answers.values() for p in points]
-    lines = [f"{found['qcode']} ({found['family']}): {found['question']}",
-             f"{len(dates)} waves {dates[0]} to {dates[-1]}, base n {min(bases)}-{max(bases)}"]
-    ranked = sorted(answers.items(), key=lambda item: -mean(p["pct"] for p in item[1]))[:ROWS]
-    if len(dates) <= SERIES:
-        lines.append("waves: " + ", ".join(dates))
-        for label, points in ranked:
-            at = {p["wave_date"]: p["pct"] for p in points}
-            lines.append(f"- {label}: {mean(at.values()):.1f}% average; by wave " + ", ".join(str(at.get(d, "-")) for d in dates))
-        return "\n".join(lines)
-    for label, points in ranked:
-        years: dict[str, list[float]] = {}
-        for p in points:
-            years.setdefault(p["wave_date"][:4], []).append(p["pct"])
-        # the average first: the model quoted the latest wave's figure as "all surveys" when it came first (30 Nov 2026)
-        lines.append(f"- {label}: {mean(p['pct'] for p in points):.1f}% average of {len(points)} waves (by year "
-                     + ", ".join(f"{y} {mean(v):.1f}" for y, v in sorted(years.items()))
-                     + f"; first {points[0]['wave_date']} {points[0]['pct']}; latest {points[-1]['wave_date']} {points[-1]['pct']})")
+def show_trend(found: dict, cite=as_text) -> str:
+    """question_trend (api/mcp.py fit_trend): over its whole range, each answer's first, latest, highest and lowest share
+    and its change first to latest in points (Ask's own arithmetic); then the newest waves one by one, in Total or each
+    value of one cut; then the answers left out and where older waves start."""
+    lines = [f"{found['qcode']} ({found['family']}): {found['question']}"]
+    if "summary" not in found:
+        return "\n".join(lines + [found.get("note") or "no waves of it you can see"])
+    span, waves = found["range"], found["waves"]
+    lines.append(f"{span['waves']} waves {span['from']} to {span['to']}" + (f", by {found['by']}" if found.get("by") else ""))
+    for name, columns in found["summary"].items():
+        for column, s in columns.items():
+            row = name if column == "Total" else f"{name} · {column}"
+            cut = "" if column == "Total" else column
+            lines.append(f"- {row}: " + ", ".join(f"{end} {s[end][0]} {cite(s[end][1], 'share', row, end, (s[end][0],), s[end][2], group=cut)}"
+                                                   for end in ("first", "latest", "highest", "lowest"))
+                         + f"; change {cite(s['change'], 'change', row, 'change', (s['first'][0], s['latest'][0]), None, s['waves'], group=cut)}"
+                         f" over {s['waves']} waves")
+    lines.append("by wave: " + ", ".join(waves))
+    for name, columns in found["series"].items():
+        for column, shares in columns.items():
+            row = name if column == "Total" else f"{name} · {column}"
+            lines.append(f"- {row}: " + ", ".join(cite(share, "share", row, wave, (wave,), found["bases"][column][i],
+                                                        group="" if column == "Total" else column)
+                                                   for i, (wave, share) in enumerate(zip(waves, shares))))
+    if found.get("left_out"):
+        lines.append("left out (read them with answers): " + ", ".join(found["left_out"]))
+    if found.get("older_end"):
+        lines.append(f"older waves: end={found['older_end']}")
     return "\n".join(lines)
 
 
-def show_crosstab(found: dict) -> str:
+def show_crosstab(found: dict, cite=as_text) -> str:
     """crosstab: the bases of each pair of groups once, then each answer's % in every pair, most chosen answers first."""
     at = {c: i for i, c in enumerate(found["columns"])}
     bases, cells, people = {}, {}, {}
     for row in found["rows"]:
-        pair = f"{row[at['v1']]}/{row[at['v2']]}"
+        pair = "/".join(str(row[at[c]]) for c in ("v1", "v2") if c in at)   # one cut: no v2
         label = " · ".join(str(x) for x in (row[at["item_label"]], row[at["option_label"]]) if x)
         bases[pair] = row[at["base_n"]]
-        cells.setdefault(label, []).append(f"{pair} {row[at['pct']]:.1f}")
+        cells.setdefault(label, []).append((pair, row[at["pct"]]))
         people[label] = people.get(label, 0) + (row[at["n"]] or 0)
-    lines = [f"{found['qcode']} by {' and '.join(found['by'])}; bases: " + ", ".join(f"{p} {b}" for p, b in bases.items())]
-    lines += [f"- {label}: " + ", ".join(cells[label]) for label in sorted(cells, key=lambda k: -people[k])[:ROWS]]
+    lines = [f"{found['qcode']} by {' and '.join(found['by'])}; bases: " + ", ".join(f"{p} {cite(b, 'base', 'base', p, group=p)}" for p, b in bases.items())]
+    lines += [f"- {label}: " + ", ".join(f"{pair} {cite(pct, 'share', label, pair, (), bases[pair], group=pair)}" for pair, pct in cells[label])
+              for label in sorted(cells, key=lambda k: -people[k])[:ROWS]]
     return "\n".join(lines)
 
 
-def show_waves(found: list[dict]) -> str:
+def show_waves(found: list[dict], cite=as_text) -> str:
     """list_waves: one line a wave."""
-    return "\n".join(f"survey_id {w['survey_id']} | {w['wave_date']} | {w['survey_family']} {w['study_type']} | n={w['qualified_n']} | "
-                     f"{w['title']}" for w in found) or "No waves."
+    return "\n".join(f"survey_id {w['survey_id']} | {w['wave_date']} | {w['survey_family']} {w['study_type']} | "
+                     f"{cite(w['qualified_n'], 'base', w['title'], w['wave_date'], (str(w['wave_date']),))} | {w['title']}" for w in found) or "No waves."
 
 
-SHOW = {"search_questions": show_search, "question_results": show_results, "question_trend": show_trend,
-        "crosstab": show_crosstab, "list_waves": show_waves}
+def show_any(found, cite=as_text) -> str:
+    """Any tool result as compact JSON, each share and base under a name api/mcp.py uses cited: a new tool, or one whose
+    output changed under its show_*. Any other number stays bare, so the model cannot cite it and an answer needing it is
+    refused, never guessed."""
+    def walk(value, field="", row="", dates=()):
+        if isinstance(value, dict):
+            row = str(value.get("answer") or value.get("label") or row)
+            dates = (value["wave_date"],) if isinstance(value.get("wave_date"), str) else dates
+            return {key: walk(item, key, row, dates) for key, item in value.items()}
+        if isinstance(value, list):
+            return [walk(item, field, row, dates) for item in value]
+        kind = "share" if field in SHARES else "base" if field in BASES else None
+        return cite(value, kind, row, field, dates) if kind and isinstance(value, (int, float)) and not isinstance(value, bool) else value
+    return json.dumps(walk(found), separators=(",", ":"), default=str)
+
+
+def show_portal(found: dict, cite=as_text) -> str:
+    """portal_help: the Ask page's own answer about the portal and the page to open; a survey question has none."""
+    if not found.get("answer"):
+        return "Not a question about the portal: read the surveys with search_questions."
+    link = found.get("link") or {}
+    return found["answer"] + (f"\nPage: {link.get('label')} ({link.get('to')})" if link else "")
+
+
+def show_plan(found: dict, cite=as_text) -> str:
+    """run_plan (api/ask_engine.py run): one line a row, its wave (or pooled), group and answer, share and base; a test's
+    change in points and its p; how many rows did not fit."""
+    lines = [f"{found['family']}, {found['weighting']}"]
+    for r in found["rows"]:
+        row = " · ".join(str(x) for x in (r.get("group"), r["label"]) if x)
+        if "points" in r:
+            lines.append(f"- {row}: {cite(r['points'], 'change', row, 'change', group=r.get('group'))} (p {r['p']})")
+            continue
+        dates = () if r["when"] == "pooled" else (r["when"],)
+        lines.append(f"- {r['when']} {row}: {cite(r['pct'], 'share', row, r['when'], dates, r['base'], group=r.get('group'))}, "
+                     f"base {cite(r['base'], 'base', row, r['when'], dates, group=r.get('group'))}")
+    return "\n".join(lines + ([f"{found['left_out']} rows left out"] if found.get("left_out") else []))
+
+
+SHOW = {"search_questions": show_search, "question_trend": show_trend, "crosstab": show_crosstab, "list_waves": show_waves,
+        "portal_help": show_portal, "run_plan": show_plan}

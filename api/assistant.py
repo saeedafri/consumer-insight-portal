@@ -214,8 +214,10 @@ FOLLOW_FILLER = {"same", "only", "just", "also", "then", "now", "ok", "okay", "s
 CORRECTION = re.compile(r"^\s*(?:no|nope|sorry)\b[,.!]*|\bi (?:said|meant|mean)\b|\b(?:actually|rather)\b|\bnot (?:just |only )?"
                         r"(?:for |in )?(?:the )?(?:last |past |previous )?(?:\d+|one|two|three|four|five|six|eight|ten|twelve) (?:waves?|weeks?|months?|years?|surveys?)\b")
 # words that make a message lean on the question before it, for the AI to write out in full when the rules cannot (ask)
-# an explicit correction of the last question; bare "this/that/it" pointers are carry_subject's and follow_on's, for free
-LEANS_ON = re.compile(r"\b(?:not just|i said|i meant|instead|actually|rather)\b|^(?:no|nope|same)\b")
+# an explicit correction of the last question; bare "this/that/it" pointers are carry_subject's and follow_on's, for free.
+# Not "instead", "rather" or "same-store"/"same-day": "Same-store sales of retailers" and "Do people prefer buying online
+# instead of in store?" are new questions, and each paid for a rewrite (review of 30 Nov 2026)
+LEANS_ON = re.compile(r"\b(?:not just|i said|i meant|actually)\b|^(?:no|nope|same)(?![\w-])")
 
 
 # a follow-up pointing back at the last answer's subject: "that particular sector", "spending on this" (an analyst's own
@@ -2004,14 +2006,8 @@ def answer(question: str, index: Index, visible: set[int], quick: bool = False, 
                 return no_figure("A requested group or answer has no reportable figures in one of the periods. Try a single period or ask for all respondents.", plan, suggestions)
     if np.isnan(fig["pct"]).all():
         return no_figure("The survey question matches, but there are no reportable figures for the requested period. Try another period.", plan, suggestions)
-    weighting = "unweighted"
-    shares = weigh(fig, counts, index) if weighted else None
-    kept = [p for p in range(len(fig["periods"])) if shares is not None and not np.isnan(shares[p]).all()]
-    if kept:   # the periods with weighted figures; the people said are the weighted share of each base, and
-        # significance stays on the unweighted figures (etl/weighting.py)
-        fig = {**fig, "periods": [fig["periods"][p] for p in kept], "tested": fig["pct"][kept], "pct": shares[kept],
-               "bases": fig["bases"][kept], "people": np.round(shares[kept] * fig["bases"][kept] / 100)}
-        weighting = "weighted"
+    # the periods with weighted figures, significance still on the unweighted ones (weighted_periods)
+    fig, weighting = weighted_periods(fig, counts, index) if weighted else (fig, "unweighted")
     periods = [p for p in fig["periods"] if p["waves"]]
     first, last = periods[0], periods[-1]
     source_wave = last["waves"][-1]
@@ -2215,9 +2211,12 @@ def ask(question: str, index: Index, visible: set[int], scope: str, quick: bool 
     vectors_ready = index.vectors is not None or getattr(index, "settled", True)
     named = named_country(question)
     found = answer(question, index, visible, quick, key, weighted, market=None if market == "both" else market)
+    missed = False   # the AI was needed and could not run (cap, allowance, failed call): shown, not kept for everyone
     if not quick and key is None:   # a refusal the rules gave before any AI: the AI may find its survey question (api/ask_rescue.py)
-        found = ask_rescue.rescue(question, found, index, visible, lambda text: answer(
+        rescued = ask_rescue.rescue(question, found, index, visible, lambda text: answer(
             text, index, visible, False, None, weighted, market=None if market == "both" else market))
+        missed = rescued is None
+        found = rescued or found
         asked_as = found.get("asked_as", asked_as)
     if quick and not found.get("check") and ask_model.ready() and ask_plan.MAY_JOIN.search(question):
         found = {**found, "check": True}   # a question joining things: the page asks the AI to write its plan (ask_plan.ai_plan)
@@ -2262,10 +2261,22 @@ def ask(question: str, index: Index, visible: set[int], scope: str, quick: bool 
         found = {**found, "asked_as": asked_as}
     if found.get("understood") == "model" and found.get("mode") == "figures":
         learn(found["verify"], index)
-    if vectors_ready:
+    if vectors_ready and not missed:
         with ANSWERS_LOCK:
             if cache is ANSWERS:
                 ANSWERS[kept] = found
                 while len(ANSWERS) > KEEP_ANSWERS:
                     ANSWERS.popitem(last=False)
     return found
+
+
+def weighted_periods(fig: dict, counts: dict, index: Index) -> tuple[dict, str]:
+    """fig Census-weighted as answer() weighs it (weigh): only the periods with weighted figures, the people as the weighted
+    share of each base, and the unweighted shares kept as `tested` (significance stays on them, etl/weighting.py); fig
+    unchanged and "unweighted" when no period has a respondent file. Called by answer() and api/mcp.py question_trend."""
+    shares = weigh(fig, counts, index)
+    kept = [p for p in range(len(fig["periods"])) if not np.isnan(shares[p]).all()]
+    if not kept:
+        return fig, "unweighted"
+    return ({**fig, "periods": [fig["periods"][p] for p in kept], "tested": fig["pct"][kept], "pct": shares[kept],
+             "bases": fig["bases"][kept], "people": np.round(shares[kept] * fig["bases"][kept] / 100)}, "weighted")

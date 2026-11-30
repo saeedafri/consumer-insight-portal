@@ -3,7 +3,7 @@
 Who calls it: api/assistant.py ask, on the page's own ask (quick=False; the MCP connector's too), right after answer()
 returns. answer() refuses on several paths before the AI is ever consulted: nothing close in meaning, a subject word no
 survey question uses ("None of our surveys asks this…"), too few words matched ("No survey question matches this well
-enough…"), a study not asked in the period named. With a key those answers were the same as without one (the user,
+enough…"). With a key those answers were the same as without one (the user,
 30 Nov 2026: "Even if I spend on the API I get the same result as without").
 
 rescue() shows the AI the question and the closest survey questions; the AI picks one that asks the same thing in other
@@ -11,7 +11,9 @@ words and restates the question in its words ("where ppl buy makeup" → "Where 
 says none does. answer() is then asked the restated question once, and its answer replaces the refusal only when it has
 figures. The AI never writes a figure, a truly unasked question stays refused (the AI is told so, and answer()'s own
 checks run on the second ask), one rescue a question with no loop, and every reply is kept in api/ask_model.py's
-readings, so a repeat costs nothing.
+readings, so a repeat costs nothing. When the AI cannot run (the monthly cap, a refused key, the person's daily
+allowance spent, a failed call), rescue() says so and ask() does not keep the refusal, so it is not shown to everyone
+until the next publish once the AI works again.
 """
 from __future__ import annotations
 
@@ -22,9 +24,10 @@ import re
 from api import ask_model
 from api.ask_index import stems
 
-# the refusals the AI may rescue: no survey question found, or the one found was not asked in the period named. Not the
-# deliberate ones (a follow-up alone, the same people in two weeks, a cause, three groups at once): no rewording fixes those
-RESCUABLE = re.compile(r"^None of our surveys asks this|^No survey question matches|did not ask this in (?:the period|one of the periods) you named")
+# the refusals the AI may rescue: no survey question found. Not the deliberate ones (a follow-up alone, the same people
+# in two weeks, a cause, three groups at once) nor "did not ask this in the period you named": that one found its survey
+# question, and the AI picked it again for a wasted call (review of 30 Nov 2026)
+RESCUABLE = re.compile(r"^None of our surveys asks this|^No survey question matches")
 # what the AI reads, sized for cost: ~700 tokens in and ~30 out, ~$0.00013 a call on gpt-4o-mini (6 candidates with 10
 # whole answers each read ~850 tokens and wrote the long wording back, ~$0.00022; 30 Nov 2026)
 CANDIDATES = 5   # survey questions: answer()'s closest (up to 4), then the nearest by meaning
@@ -44,9 +47,10 @@ def refused(found: dict) -> bool:
     return found.get("mode") == "none" and found.get("understood") != "portal" and bool(RESCUABLE.search(str(found.get("answer", ""))))
 
 
-def rescue(question: str, found: dict, index, visible: set[int], retry) -> dict:
+def rescue(question: str, found: dict, index, visible: set[int], retry) -> dict | None:
     """found, or the answer to the question as the AI reads it when found is a refusal (refused) and the AI says a survey
-    question asks it. retry(text): answer() once more for the AI's wording (api/assistant.py ask builds it)."""
+    question asks it; None when found is a refusal the AI was needed for and could not read (api/assistant.py ask shows
+    found then, but does not keep it). retry(text): answer() once more for the AI's wording (ask builds it)."""
     if not refused(found):
         return found
     plan = found.get("plan") or {}
@@ -67,11 +71,10 @@ def rescue(question: str, found: dict, index, visible: set[int], retry) -> dict:
     memo = hashlib.sha256(json.dumps([ask_model.model(), SYSTEM, SCHEMA, ask_model.strip_waves(prompt)], separators=(",", ":")).encode()).hexdigest()
     reading = ask_model.readings().get(memo)
     if reading is None:
-        if not ask_model.ready():
-            return found
-        replied = ask_model.reply_json([{"role": "system", "content": SYSTEM}, {"role": "user", "content": prompt}], "rescue", SCHEMA, 400)
-        if replied is None:
-            return found
+        replied = ask_model.ready() and ask_model.reply_json(
+            [{"role": "system", "content": SYSTEM}, {"role": "user", "content": prompt}], "rescue", SCHEMA, 400)
+        if not replied:   # with no key the AI is off and the refusal final: kept, or AI-off servers work every repeat out again
+            return None if ask_model.key_name() else found
         reading = replied[0]
         ask_model.keep_reading(memo, reading)
     pick = reading.get("pick")

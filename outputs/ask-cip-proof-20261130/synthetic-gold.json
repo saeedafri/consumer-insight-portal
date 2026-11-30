@@ -1,0 +1,130 @@
+[
+  {
+    "id": "A1",
+    "op": "share",
+    "refs": [
+      "a"
+    ],
+    "value": 33.3
+  },
+  {
+    "id": "A2",
+    "op": "share",
+    "refs": [
+      "b"
+    ],
+    "value": 36.0
+  },
+  {
+    "id": "A3",
+    "op": "change",
+    "refs": [
+      "b",
+      "a"
+    ],
+    "value": 2.7
+  },
+  {
+    "id": "A4",
+    "op": "share",
+    "refs": [
+      "d"
+    ],
+    "value": 56.4
+  },
+  {
+    "id": "A5",
+    "op": "count",
+    "refs": [
+      "d"
+    ],
+    "value": 224
+  },
+  {
+    "id": "B1",
+    "op": "share",
+    "refs": [
+      "f"
+    ],
+    "value": 44.8
+  },
+  {
+    "id": "B2",
+    "op": "share",
+    "refs": [
+      "g"
+    ],
+    "value": 73.0
+  },
+  {
+    "id": "B3",
+    "op": "change",
+    "refs": [
+      "g",
+      "n"
+    ],
+    "value": 2.5
+  },
+  {
+    "id": "B4",
+    "op": "unavailable",
+    "refs": [],
+    "value": null
+  },
+  {
+    "id": "C1",
+    "op": "count",
+    "refs": [
+      "h"
+    ],
+    "value": 175
+  },
+  {
+    "id": "C2",
+    "op": "share",
+    "refs": [
+      "i"
+    ],
+    "value": 48.3
+  },
+  {
+    "id": "C3",
+    "op": "share",
+    "refs": [
+      "j"
+    ],
+    "value": 39.4
+  },
+  {
+    "id": "C4",
+    "op": "change",
+    "refs": [
+      "j",
+      "m"
+    ],
+    "value": 2.3
+  },
+  {
+    "id": "C5",
+    "op": "change",
+    "refs": [
+      "i",
+      "l"
+    ],
+    "value": 5.8
+  },
+  {
+    "id": "D1",
+    "op": "clarify",
+    "refs": [],
+    "value": null
+  },
+  {
+    "id": "D2",
+    "op": "share",
+    "refs": [
+      "b"
+    ],
+    "value": 36.0
+  }
+]

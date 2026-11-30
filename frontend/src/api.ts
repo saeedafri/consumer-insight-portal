@@ -308,6 +308,7 @@ export interface Answer { answer: string; no_source: boolean; mode: "figures" | 
                           notice?: string;   // said above the answer: "The China survey does not ask this, so these are US results."
                           corrected?: string;   // the question as answered, its spelling put right (api/assistant.py ask)
                           asked_as?: string; weighting?: string;   // "weighted" when Census-weighted figures answered
+                          memory?: string;   // the AI agent's answer and the ids its tools read, sent back in history (api/ask_agent.py)
                           overview?: { name: string; text: string; qcode: string; link: string }[] }   // "Summarize this week": a line per question (assistant.py overview)   // a typed follow-up read with the question before it (assistant.py follow_on)
 /** This person's own recent Ask questions, newest first, and questions suggested from them (GET /api/v1/ask/history, read from the access log). */
 export const useAskHistory = () => useQuery({ queryKey: ["ask-history"], queryFn: () => get<{ questions: { question: string; asked_at: string }[]; suggestions?: { question: string; key: string }[] }>("/api/v1/ask/history"), retry: false });

@@ -50,6 +50,7 @@ for _live_setting in (
     "GEMINI_API_KEY",
     "GOOGLE_API_KEY",
     "NVIDIA-API",
+    "NVIDIA_API",
     "NVIDIA_API_KEY",
     "NVIDIA_KEY",
     "STG_DB_HOST",

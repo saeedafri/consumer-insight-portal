@@ -275,10 +275,14 @@ def catalog_vectors(texts: tuple[str, ...]) -> np.ndarray | None:
     """The catalog's vectors from the local search model, kept in memory until the catalog changes (a publish changes the
     sectors): 61 × 384 numbers, 94 KB, made in ~0.6 s. Built by api/main.py warm_ask at start, else the first question
     nearest() reaches; the lock makes the other wait for that build, never run a second. Not in the survey vectors' file:
-    add_vectors prunes it to the survey questions at each publish. None without the search model."""
+    add_vectors prunes it to the survey questions at each publish. None without the search model, tried again next time:
+    kept, a model still loading at the first question left the catalog without vectors until a restart."""
     with CATALOG_LOCK:
         if CATALOG["texts"] != texts:
-            CATALOG.update(texts=texts, vectors=ask_model.embed([ask_model.as_survey_question(t) for t in texts]))
+            vectors = ask_model.embed([ask_model.as_survey_question(t) for t in texts])
+            if vectors is None:
+                return None
+            CATALOG.update(texts=texts, vectors=vectors)
         return CATALOG["vectors"]
 
 

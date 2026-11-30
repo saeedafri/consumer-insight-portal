@@ -72,7 +72,9 @@ GEMINI_URL, GEMINI_MODEL = "https://generativelanguage.googleapis.com/v1beta/ope
 # $ per million tokens: in, out, in already cached by OpenAI (a prompt that starts the same as a recent one; 90% off on
 # gpt-5, 75% on gpt-4.1, 50% on gpt-4o). OpenAI's price list, checked 29 Nov 2026
 PRICES = {"gpt-4o-mini": (0.15, 0.60, 0.075), "gpt-5-nano": (0.05, 0.40, 0.005), "gpt-5-mini": (0.25, 2.00, 0.025),
-          "gpt-4.1-nano": (0.10, 0.40, 0.025), "gpt-4.1-mini": (0.40, 1.60, 0.10), NVIDIA_MODEL: (0.0, 0.0, 0.0), GEMINI_MODEL: (0.0, 0.0, 0.0)}
+          "gpt-4.1-nano": (0.10, 0.40, 0.025), "gpt-4.1-mini": (0.40, 1.60, 0.10), NVIDIA_MODEL: (0.0, 0.0, 0.0), GEMINI_MODEL: (0.0, 0.0, 0.0),
+          # api/ask_agent.py's bakeoff (route): Google's paid-tier price, cached tokens costed as uncached so the cap stays a cap
+          "gemini-2.5-flash-lite": (0.10, 0.40, 0.10)}
 CALL_SECONDS = 10   # the whole wait for a reading; gpt-5's reasoning adds a second or two over gpt-4o-mini's ~1 s
 AI_ANSWERS = 25     # answers the AI reads per candidate, those the question names first: 98 questions have more, one 140
 AI_CHARACTERS = 12000   # ~3,000 tokens of candidates a call at most; past it the lowest candidates are left out
@@ -113,7 +115,7 @@ SYSTEM = ("You map an analyst's question about Coresight's US consumer surveys t
 
 KEY_NAMES = ("OPENAPI_KEY", "OPENAI_API_KEY", "OPEN_API_KEY", "OPENAI_KEY")   # the setting under any of its usual names
 # with no OpenAI key, NVIDIA's API (OpenAI's request format) under the key the user keeps in .env, never in code
-NVIDIA_NAMES = ("NVIDIA_API_KEY", "NVIDIA-API", "NVIDIA_KEY")
+NVIDIA_NAMES = ("NVIDIA_API_KEY", "NVIDIA-API", "NVIDIA_API", "NVIDIA_KEY")
 GEMINI_NAMES = ("GEMINI_API_KEY", "GOOGLE_API_KEY")   # Google AI Studio's key, chosen by CIP_ASK_PROVIDER=gemini
 # TEMPORARY, staging test only (the user, 29 Nov 2026: IT cannot set the Azure app settings now). An OpenAI key pasted between
 # the quotes wins over every environment variable, staging's old OPENAPI_KEY included. Remove it, and revoke the key at
@@ -186,7 +188,8 @@ def spent() -> dict:
 
 def charge(name: str, tokens_in: int, tokens_out: int, cached: int = 0) -> float:
     """Add one call's price to the month's spend (cached: the tokens in that OpenAI had cached); the price, in dollars."""
-    price_in, price_out, price_cached = PRICES.get(name, (1.0, 4.0, 1.0))   # an unknown model is costed high: the cap stays a cap
+    # an unknown model is costed high, so the cap stays a cap; NVIDIA's catalog ("vendor/model") is free on its key
+    price_in, price_out, price_cached = PRICES.get(name, (0.0, 0.0, 0.0) if "/" in name else (1.0, 4.0, 1.0))
     usd = ((tokens_in - cached) * price_in + cached * price_cached + tokens_out * price_out) / 1e6
     with LOCK:
         now = spent()
@@ -199,23 +202,45 @@ def charge(name: str, tokens_in: int, tokens_out: int, cached: int = 0) -> float
     return usd
 
 
-def ready() -> bool:
-    """A key, this month's spend under the cap, and no refusal from OpenAI in the last PAUSE_SECONDS."""
-    # the money cap is OpenAI's: NVIDIA's calls cost nothing, and a month's OpenAI spend must not switch them off
-    return bool(key()) and (nvidia() or gemini() or spent()["usd"] < budget()) and time.time() >= REFUSED["until"]
+def route(name: str | None = None) -> tuple[str, str]:
+    """The endpoint and key a request for model `name` goes to: today's provider's (key_name), or, for a gemini-* model that
+    api/ask_agent.py's bakeoff names while today's provider is another, Google's OpenAI-format endpoint with GEMINI_API_KEY."""
+    if name and name.startswith("gemini-") and not gemini():
+        return GEMINI_URL, os.environ.get("GEMINI_API_KEY", "").strip()
+    if name and "/" in name and not nvidia():   # an NVIDIA catalog model ("z-ai/glm-5.2") named for the bakeoff: its own key
+        return NVIDIA_URL, next((os.environ[n].strip() for wanted in NVIDIA_NAMES for n in os.environ
+                                 if n.upper() == wanted and os.environ[n].strip()), "")
+    return NVIDIA_URL if nvidia() else GEMINI_URL if gemini() else "https://api.openai.com/v1", key()
+
+
+def ready(name: str | None = None) -> bool:
+    """A key for model `name` (route; None: today's model), this month's spend under the cap, and no refusal in the last
+    PAUSE_SECONDS."""
+    # the money cap is OpenAI's: NVIDIA's and today's free-tier Gemini calls cost nothing, and a month's OpenAI spend must
+    # not switch them off; a gemini-* model named for the bakeoff is priced (PRICES), so the cap holds it too
+    url, secret = route(name)
+    return bool(secret) and (url == NVIDIA_URL or gemini() or spent()["usd"] < budget()) and time.time() >= REFUSED["until"]
+
+
+def reply_settings(name: str, tokens: int) -> dict:
+    """A request's reply settings for model `name`: gpt-5 models refuse temperature and max_tokens, and count their
+    reasoning in the reply's tokens, so they get a budget large enough for a minimal reasoning and the reply."""
+    return ({"max_completion_tokens": 2000 + tokens, "reasoning_effort": "minimal"} if name.startswith("gpt-5")
+            else {"temperature": 0, "max_tokens": tokens})
 
 
 def call(path: str, body: dict, seconds: float = CALL_SECONDS) -> dict:
     """One OpenAI request (plan here, etl/ask_semantic.py send); a refusal of the key pauses every caller (ready)."""
     if TESTING and urllib.request.urlopen is REAL_URLOPEN:   # a test's request must never reach a real, paid AI (see LOGS)
         raise RuntimeError("Ask model: no real AI call under pytest; fake urllib.request.urlopen or ask_model.call")
-    if nvidia() and path == "chat/completions":   # its models think first: off, or a 160-token reply is cut before the answer
+    url, secret = route(body.get("model"))
+    if url == NVIDIA_URL and path == "chat/completions":   # its models think first: off, or a 160-token reply is cut before the answer
         body = {**body, "chat_template_kwargs": {"enable_thinking": False}}
     if gemini() and path == "chat/completions":   # Flash's thinking spent the 160 tokens and replied "Her" (23 Nov 2026);
         body = {**body, "reasoning_effort": "low"}  # "minimal" is refused by 3.8 Flash
-    url = NVIDIA_URL if nvidia() else GEMINI_URL if gemini() else "https://api.openai.com/v1"
+    # a gemini-* model named for the bakeoff (route) gets the body as sent: 2.5 Flash-Lite thinks only when asked
     request = urllib.request.Request(f"{url}/{path}", data=json.dumps(body).encode(),
-                                     headers={"Authorization": f"Bearer {key()}", "Content-Type": "application/json"})
+                                     headers={"Authorization": f"Bearer {secret}", "Content-Type": "application/json"})
     # no CPU is used while OpenAI answers (1-14 s): holding the slot then left a third person "busy" (Gemini's review, 30 Nov 2026)
     wait = getattr(TURN, "wait", None)
     resume = wait() if wait else None
@@ -443,16 +468,13 @@ def reply_json(messages: list[dict], name: str, schema: dict, tokens: int) -> tu
     """The model's strict-JSON reply to messages and its price, or None on any failure (network, timeout, refusal, a reply
     cut short): the caller's rules answer then. plan() and write_plan() send through it."""
     model_name = model()
-    # gpt-5 models refuse temperature and max_tokens, and count their reasoning in the reply's tokens: a budget large
-    # enough for a minimal reasoning and the reply. Others: `tokens` (plan: 400; 80 cut off a reply naming several
-    # answers, 11 Nov; 160 cut 14 of 147 once the AI read 25 answers a candidate, 29 Nov). Only the tokens written are paid
-    settings = ({"max_completion_tokens": 2000 + tokens, "reasoning_effort": "minimal"} if model_name.startswith("gpt-5")
-                else {"temperature": 0, "max_tokens": tokens})
+    # `tokens` (plan: 400; 80 cut off a reply naming several answers, 11 Nov; 160 cut 14 of 147 once the AI read 25
+    # answers a candidate, 29 Nov). Only the tokens written are paid
     allow = getattr(TURN, "allow", None)   # only a call spends the day's allowance: repeats come from the readings, free
     if allow and not allow():
         return None
     try:
-        reply = call("chat/completions", {"model": model_name, **settings, "messages": messages,
+        reply = call("chat/completions", {"model": model_name, **reply_settings(model_name, tokens), "messages": messages,
                                           "response_format": {"type": "json_schema", "json_schema": {"name": name, "strict": True, "schema": schema}}})
         used = reply["usage"]
         cached = (used.get("prompt_tokens_details") or {}).get("cached_tokens") or 0

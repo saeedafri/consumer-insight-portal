@@ -1,0 +1,16 @@
+{
+  "content": "[\n  {\n    \"id\": \"A1\",\n    \"op\": \"share\",\n    \"refs\": [\n      \"a\"\n    ],\n    \"value\": 33.3\n  },\n  {\n    \"id\": \"A2\",\n    \"op\": \"share\",\n    \"refs\": [\n      \"b\"\n    ],\n    \"value\": 36.0\n  },\n  {\n    \"id\": \"A3\",\n    \"op\": \"change\",\n    \"refs\": [\n      \"b\",\n      \"a\"\n    ],\n    \"value\": 2.7\n  },\n  {\n    \"id\": \"A4\",\n    \"op\": \"share\",\n    \"refs\": [\n      \"d\"\n    ],\n    \"value\": 56.4\n  },\n  {\n    \"id\": \"A5\",\n    \"op\": \"count\",\n    \"refs\": [\n      \"d\"\n    ],\n    \"value\": 224\n  },\n  {\n    \"id\": \"B1\",\n    \"op\": \"share\",\n    \"refs\": [\n      \"f\"\n    ],\n    \"value\": 44.8\n  },\n  {\n    \"id\": \"B2\",\n    \"op\": \"share\",\n    \"refs\": [\n      \"g\"\n    ],\n    \"value\": 73.0\n  },\n  {\n    \"id\": \"B3\",\n    \"op\": \"change\",\n    \"refs\": [\n      \"g\",\n      \"n\"\n    ],\n    \"value\": 2.4\n  },\n  {\n    \"id\": \"B4\",\n    \"op\": \"unavailable\",\n    \"refs\": [],\n    \"value\": null\n  },\n  {\n    \"id\": \"C1\",\n    \"op\": \"count\",\n    \"refs\": [\n      \"h\"\n    ],\n    \"value\": 175\n  },\n  {\n    \"id\": \"C2\",\n    \"op\": \"share\",\n    \"refs\": [\n      \"i\"\n    ],\n    \"value\": 48.3\n  },\n  {\n    \"id\": \"C3\",\n    \"op\": \"share\",\n    \"refs\": [\n      \"j\"\n    ],\n    \"value\": 39.4\n  },\n  {\n    \"id\": \"C4\",\n    \"op\": \"change\",\n    \"refs\": [\n      \"j\",\n      \"m\"\n    ],\n    \"value\": 2.4\n  },\n  {\n    \"id\": \"C5\",\n    \"op\": \"change\",\n    \"refs\": [\n      \"i\",\n      \"l\"\n    ],\n    \"value\": 5.8\n  },\n  {\n    \"id\": \"D1\",\n    \"op\": \"clarify\",\n    \"refs\": [],\n    \"value\": null\n  },\n  {\n    \"id\": \"D2\",\n    \"op\": \"share\",\n    \"refs\": [\n      \"b\"\n    ],\n    \"value\": 36.0\n  }\n]",
+  "usage": {
+    "promptTokenCount": 1106,
+    "candidatesTokenCount": 746,
+    "totalTokenCount": 1852,
+    "promptTokensDetails": [
+      {
+        "modality": "TEXT",
+        "tokenCount": 1106
+      }
+    ],
+    "serviceTier": "standard"
+  },
+  "model": "gemini-3.5-flash-lite"
+}

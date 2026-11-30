@@ -174,5 +174,10 @@ limits:
 # Per signed-in person, per worker: requests allowed a day
 daily_limits:
   ask_ai: 200          # AI calls (a reading or a plan; repeats are free) from the page or the MCP connector; past it, Ask's own rules answer
+# Ask CIP's AI agent (api/ask_agent.py) on the Ask page (api/main.py ask_answer): "off" Ask's own pipeline answers; "shadow"
+# the pipeline answers and the agent answers the same question after the reply is sent, both kept in logs/ask-shadow.jsonl;
+# "on" the agent answers, the pipeline when it cannot. CIP_ASK_AGENT overrides it (a staging trial without a config deploy).
+# Quoted: YAML reads a bare off/on as false/true
+ask_agent: "off"
 min_audience: 1       # every audience shows its figures, however small (the user's rule, 23 Oct 2026; was 30, a differencing guard)
 max_body_kb: 1024     # request bodies larger than this get 413

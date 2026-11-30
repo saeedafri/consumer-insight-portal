@@ -1,0 +1,5486 @@
+{
+  "recorded_utc": "2026-11-30T03:01:10.432692+00:00",
+  "repo_head": "3a0b81d95a2b6d733b496fad1db32ebcce99585d",
+  "checkout_inputs": {
+    "api/ask_engine.py": "9926780973029e2b2073d6ad01f132906457513a524365e3072d4899c98d0e8a",
+    "api/assistant.py": "7b91cd53adbafa8e03378653b2e742a951b51c59684687731b2e767059403a89",
+    "scripts/ask_score.py": "539961c2d934219b28ee0463cf0847d901e0198ef47a098a5e6540f4575ad291"
+  },
+  "publication": "/Users/mohdsaeedafri/All-Code-Base/cip-test/data/published/preview/.build-20261128T095025127021Z/api/v1",
+  "publication_wave_index_sha256": "624524fe62f7d1e035c1ad400309894bd3efcb8488980ae46c5db93906dd0efb",
+  "baseline_path": "/private/tmp/cip-proof-plan-20261130/baseline.json",
+  "baseline_sha256": "35ec9a64627697458942377dcb698047f5308d962906d944f5ff1d437f3e1a46",
+  "prior_baseline_path": "/private/tmp/cip-ask-audit.a9H41B/scores.json",
+  "prior_baseline_differences": [],
+  "case_files": {
+    "hard": {
+      "path": "/Users/mohdsaeedafri/All-Code-Base/cip-test/scripts/ask_hard.yml",
+      "sha256": "d37d91981cd1143e9bd29904370b518cadd52581c4cf578fe19d2796b5ad6193"
+    },
+    "heldout": {
+      "path": "/Users/mohdsaeedafri/All-Code-Base/cip-test/scripts/ask_heldout.yml",
+      "sha256": "e61cb316bc59945bdd4923fea44aac77f3ddc8a253baf77a8d9a8d0ed6518a5f"
+    },
+    "heldout2": {
+      "path": "/Users/mohdsaeedafri/All-Code-Base/cip-test/scripts/ask_heldout2.yml",
+      "sha256": "df86ddde35fb3bbda56b6eb9f407f17784914a25a23a442841d378f0420f2a23"
+    }
+  },
+  "oracle_comparison_fields": [
+    "when",
+    "group",
+    "label",
+    "pct",
+    "n",
+    "base",
+    "points",
+    "p"
+  ],
+  "label_origin": "Checked-in expect rows generated from raw Forsta Excel by scripts/ask_hard_truth.py",
+  "fresh_excel_recount": null,
+  "baseline_definition": "AI-off Ask CIP replay scored by scripts/ask_hard.score using figure membership and source overlap; not exact cell equality",
+  "comparison_scope": "Supplied plans skip question interpretation/retrieval and answer formatting. Refusals have no supplied plan.",
+  "candidate_recall_scope": "Local combined planner's catalog code recall, including aliases and non-demographic codes from filters and groups. It does not verify options, wave-level availability, the final paid prompt, or the branch taken by the offline baseline.",
+  "overall": {
+    "cases": 192,
+    "baseline_right_all": 126,
+    "planned_cases": 185,
+    "baseline_right_on_plans": 120,
+    "supplied_plans_exact": 185,
+    "expected_rows": 468,
+    "paired": {
+      "both_pass": 120,
+      "baseline_only": 0,
+      "supplied_plan_only": 65,
+      "neither_pass": 0
+    },
+    "baseline_plan_misses": {
+      "question": 14,
+      "figures": 34,
+      "no answer": 17
+    },
+    "refusal_cases": 7,
+    "baseline_correct_on_refusals": 6,
+    "refusal_verdicts": {
+      "right": 6,
+      "wrong": 1
+    },
+    "candidate_recall_all_plans": {
+      "measured_cases": 184,
+      "candidate_union_has_all_codes": 184,
+      "planner_top_k_has_all_codes": 181,
+      "passes_paid_plan_trigger": 116,
+      "no_candidate_union": [],
+      "missing_in_top_k": [
+        "H016",
+        "H078",
+        "X023"
+      ]
+    },
+    "candidate_recall_baseline_misses": {
+      "measured_cases": 65,
+      "candidate_union_has_all_codes": 65,
+      "planner_top_k_has_all_codes": 64,
+      "passes_paid_plan_trigger": 46,
+      "no_candidate_union": [],
+      "missing_in_top_k": [
+        "H016"
+      ]
+    }
+  },
+  "by_set": {
+    "hard": {
+      "cases": 132,
+      "baseline_right_all": 88,
+      "planned_cases": 127,
+      "baseline_right_on_plans": 83,
+      "supplied_plans_exact": 127,
+      "expected_rows": 334,
+      "paired": {
+        "both_pass": 83,
+        "baseline_only": 0,
+        "supplied_plan_only": 44,
+        "neither_pass": 0
+      },
+      "baseline_plan_misses": {
+        "question": 11,
+        "figures": 20,
+        "no answer": 13
+      },
+      "refusal_cases": 5,
+      "baseline_correct_on_refusals": 5,
+      "refusal_verdicts": {
+        "right": 5
+      },
+      "candidate_recall_all_plans": {
+        "measured_cases": 126,
+        "candidate_union_has_all_codes": 126,
+        "planner_top_k_has_all_codes": 124,
+        "passes_paid_plan_trigger": 75,
+        "no_candidate_union": [],
+        "missing_in_top_k": [
+          "H016",
+          "H078"
+        ]
+      },
+      "candidate_recall_baseline_misses": {
+        "measured_cases": 44,
+        "candidate_union_has_all_codes": 44,
+        "planner_top_k_has_all_codes": 43,
+        "passes_paid_plan_trigger": 30,
+        "no_candidate_union": [],
+        "missing_in_top_k": [
+          "H016"
+        ]
+      }
+    },
+    "heldout": {
+      "cases": 30,
+      "baseline_right_all": 21,
+      "planned_cases": 29,
+      "baseline_right_on_plans": 21,
+      "supplied_plans_exact": 29,
+      "expected_rows": 62,
+      "paired": {
+        "both_pass": 21,
+        "baseline_only": 0,
+        "supplied_plan_only": 8,
+        "neither_pass": 0
+      },
+      "baseline_plan_misses": {
+        "no answer": 1,
+        "figures": 6,
+        "question": 1
+      },
+      "refusal_cases": 1,
+      "baseline_correct_on_refusals": 0,
+      "refusal_verdicts": {
+        "wrong": 1
+      },
+      "candidate_recall_all_plans": {
+        "measured_cases": 29,
+        "candidate_union_has_all_codes": 29,
+        "planner_top_k_has_all_codes": 28,
+        "passes_paid_plan_trigger": 20,
+        "no_candidate_union": [],
+        "missing_in_top_k": [
+          "X023"
+        ]
+      },
+      "candidate_recall_baseline_misses": {
+        "measured_cases": 8,
+        "candidate_union_has_all_codes": 8,
+        "planner_top_k_has_all_codes": 8,
+        "passes_paid_plan_trigger": 7,
+        "no_candidate_union": [],
+        "missing_in_top_k": []
+      }
+    },
+    "heldout2": {
+      "cases": 30,
+      "baseline_right_all": 17,
+      "planned_cases": 29,
+      "baseline_right_on_plans": 16,
+      "supplied_plans_exact": 29,
+      "expected_rows": 72,
+      "paired": {
+        "both_pass": 16,
+        "baseline_only": 0,
+        "supplied_plan_only": 13,
+        "neither_pass": 0
+      },
+      "baseline_plan_misses": {
+        "question": 2,
+        "no answer": 3,
+        "figures": 8
+      },
+      "refusal_cases": 1,
+      "baseline_correct_on_refusals": 1,
+      "refusal_verdicts": {
+        "right": 1
+      },
+      "candidate_recall_all_plans": {
+        "measured_cases": 29,
+        "candidate_union_has_all_codes": 29,
+        "planner_top_k_has_all_codes": 29,
+        "passes_paid_plan_trigger": 21,
+        "no_candidate_union": [],
+        "missing_in_top_k": []
+      },
+      "candidate_recall_baseline_misses": {
+        "measured_cases": 13,
+        "candidate_union_has_all_codes": 13,
+        "planner_top_k_has_all_codes": 13,
+        "passes_paid_plan_trigger": 9,
+        "no_candidate_union": [],
+        "missing_in_top_k": []
+      }
+    }
+  },
+  "records": [
+    {
+      "set": "hard",
+      "id": "H001",
+      "question": "What share had started holiday shopping in each survey from 26 Oct to 16 Nov?",
+      "supplied_plan": true,
+      "baseline_verdict": "right",
+      "baseline_problems": [],
+      "baseline_source": "CSI-US/tracker/XM3",
+      "baseline_path": "named",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 4,
+      "actual_rows": 4,
+      "elapsed_ms": 3.7452,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "XM3"
+        ],
+        "candidate_count": 15,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": false
+      }
+    },
+    {
+      "set": "hard",
+      "id": "H002",
+      "question": "What share made a holiday purchase in the last seven days in each survey from 26 Oct to 16 Nov?",
+      "supplied_plan": true,
+      "baseline_verdict": "right",
+      "baseline_problems": [],
+      "baseline_source": "CSI-US/tracker/XM1",
+      "baseline_path": "named",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 4,
+      "actual_rows": 4,
+      "elapsed_ms": 0.2332,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "XM1"
+        ],
+        "candidate_count": 15,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": false
+      }
+    },
+    {
+      "set": "hard",
+      "id": "H003",
+      "question": "What is the breakdown of holiday-shopping status in the 16 Nov survey?",
+      "supplied_plan": true,
+      "baseline_verdict": "right",
+      "baseline_problems": [],
+      "baseline_source": "CSI-US/tracker/XM3",
+      "baseline_path": "reader",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 4,
+      "actual_rows": 4,
+      "elapsed_ms": 0.1906,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "XM3"
+        ],
+        "candidate_count": 12,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": false
+      }
+    },
+    {
+      "set": "hard",
+      "id": "H004",
+      "question": "Which retailers were most used by holiday purchasers in the 16 Nov survey?",
+      "supplied_plan": true,
+      "baseline_verdict": "right",
+      "baseline_problems": [],
+      "baseline_source": "CSI-US/tracker/XM2",
+      "baseline_path": "reader",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 5,
+      "actual_rows": 5,
+      "elapsed_ms": 0.6448,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "XM1",
+          "XM2"
+        ],
+        "candidate_count": 12,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": false
+      }
+    },
+    {
+      "set": "hard",
+      "id": "H005",
+      "question": "How did the share cutting spending elsewhere because of higher gasoline prices change over each survey from 26 Oct to 16 Nov?",
+      "supplied_plan": true,
+      "baseline_verdict": "right",
+      "baseline_problems": [],
+      "baseline_source": "CSI-US/tracker/D14#3",
+      "baseline_path": "reader",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 4,
+      "actual_rows": 4,
+      "elapsed_ms": 0.2593,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "D14"
+        ],
+        "candidate_count": 25,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": false
+      }
+    },
+    {
+      "set": "hard",
+      "id": "H006",
+      "question": "How did the share expecting their household finances to get better compare across each survey from 26 Oct to 16 Nov?",
+      "supplied_plan": true,
+      "baseline_verdict": "wrong",
+      "baseline_problems": [
+        "question: CS2"
+      ],
+      "baseline_source": "CSI-US/tracker/CS2",
+      "baseline_path": "reader",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 4,
+      "actual_rows": 4,
+      "elapsed_ms": 0.2613,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "CS1"
+        ],
+        "candidate_count": 14,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": false
+      }
+    },
+    {
+      "set": "hard",
+      "id": "H007",
+      "question": "On 26 Oct, how many people bought from off-price retailers, dollar stores, or both?",
+      "supplied_plan": true,
+      "baseline_verdict": "wrong",
+      "baseline_problems": [
+        "question: O2"
+      ],
+      "baseline_source": "CSI-US/tracker/O2",
+      "baseline_path": "reader",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 1,
+      "actual_rows": 1,
+      "elapsed_ms": 0.1481,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "DS1",
+          "O1"
+        ],
+        "candidate_count": 31,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": false
+      }
+    },
+    {
+      "set": "hard",
+      "id": "H008",
+      "question": "On 26 Oct, what share bought from either an off-price retailer or a dollar store, counting each person once?",
+      "supplied_plan": true,
+      "baseline_verdict": "right",
+      "baseline_problems": [],
+      "baseline_source": "CSI-US/tracker/DS1#1",
+      "baseline_path": "plan",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 1,
+      "actual_rows": 1,
+      "elapsed_ms": 0.129,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "DS1",
+          "O1"
+        ],
+        "candidate_count": 37,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": true
+      }
+    },
+    {
+      "set": "hard",
+      "id": "H009",
+      "question": "Among people who left a store without buying in the 9 Nov survey, what were the leading reasons?",
+      "supplied_plan": true,
+      "baseline_verdict": "right",
+      "baseline_problems": [],
+      "baseline_source": "CSI-US/tracker/EH2#1",
+      "baseline_path": "plan",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 3,
+      "actual_rows": 3,
+      "elapsed_ms": 0.2511,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "EH1",
+          "EH2"
+        ],
+        "candidate_count": 27,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": true
+      }
+    },
+    {
+      "set": "hard",
+      "id": "H010",
+      "question": "How much did started holiday shopping change from 9 Nov to 16 Nov, and is it significant?",
+      "supplied_plan": true,
+      "baseline_verdict": "right",
+      "baseline_problems": [],
+      "baseline_source": "CSI-US/tracker/XM3",
+      "baseline_path": "plan",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 3,
+      "actual_rows": 3,
+      "elapsed_ms": 0.1761,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "XM3"
+        ],
+        "candidate_count": 25,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": true
+      }
+    },
+    {
+      "set": "hard",
+      "id": "H011",
+      "question": "How do Walmart and Amazon compare among holiday purchasers across each survey from 26 Oct to 16 Nov? Walmart first.",
+      "supplied_plan": true,
+      "baseline_verdict": "right",
+      "baseline_problems": [],
+      "baseline_source": "CSI-US/tracker/XM2",
+      "baseline_path": "plan",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 4,
+      "actual_rows": 4,
+      "elapsed_ms": 0.5787,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "XM1",
+          "XM2"
+        ],
+        "candidate_count": 34,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": true
+      }
+    },
+    {
+      "set": "hard",
+      "id": "H012",
+      "question": "And Amazon's share among holiday purchasers in each survey from 26 Oct to 16 Nov?",
+      "supplied_plan": true,
+      "baseline_verdict": "right",
+      "baseline_problems": [],
+      "baseline_source": "CSI-US/tracker/XM2",
+      "baseline_path": "reader",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 4,
+      "actual_rows": 4,
+      "elapsed_ms": 0.3393,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "XM1",
+          "XM2"
+        ],
+        "candidate_count": 26,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": true
+      }
+    },
+    {
+      "set": "hard",
+      "id": "H013",
+      "question": "What share of all respondents bought holiday gifts at Walmart on 26 Oct versus 16 Nov?",
+      "supplied_plan": true,
+      "baseline_verdict": "wrong",
+      "baseline_problems": [
+        "figures: 0% of the expected figures shown"
+      ],
+      "baseline_source": "CSI-US/tracker/XM2",
+      "baseline_path": "reader",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 2,
+      "actual_rows": 2,
+      "elapsed_ms": 0.1735,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "XM2"
+        ],
+        "candidate_count": 21,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": false
+      }
+    },
+    {
+      "set": "hard",
+      "id": "H014",
+      "question": "How did started holiday shopping differ for households under $50,000, $50,000-$99,999 and $100,000 or more on 16 Nov?",
+      "supplied_plan": true,
+      "baseline_verdict": "right",
+      "baseline_problems": [],
+      "baseline_source": "CSI-US/tracker/XM3",
+      "baseline_path": "reader",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 3,
+      "actual_rows": 3,
+      "elapsed_ms": 0.2747,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "XM3"
+        ],
+        "candidate_count": 27,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": false
+      }
+    },
+    {
+      "set": "hard",
+      "id": "H015",
+      "question": "Started holiday shopping for ages 18-34 versus 55 and older, on 16 Nov?",
+      "supplied_plan": true,
+      "baseline_verdict": "right",
+      "baseline_problems": [],
+      "baseline_source": "CSI-US/tracker/XM3",
+      "baseline_path": "plan",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 2,
+      "actual_rows": 2,
+      "elapsed_ms": 0.57,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "XM3"
+        ],
+        "candidate_count": 31,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": true
+      }
+    },
+    {
+      "set": "hard",
+      "id": "H016",
+      "question": "How many unique respondents bought clothing, footwear or fashion accessories in store or online, each survey from 26 Oct to 16 Nov?",
+      "supplied_plan": true,
+      "baseline_verdict": "wrong",
+      "baseline_problems": [
+        "figures: 0% of the expected figures shown"
+      ],
+      "baseline_source": "CSI-US/tracker/Q3#1",
+      "baseline_path": "reader",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 4,
+      "actual_rows": 4,
+      "elapsed_ms": 0.3978,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "Q2",
+          "Q3"
+        ],
+        "candidate_count": 41,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [
+          "Q3"
+        ],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": false
+      }
+    },
+    {
+      "set": "hard",
+      "id": "H017",
+      "question": "In-store grocery purchasing in each survey from 26 Oct to 16 Nov?",
+      "supplied_plan": true,
+      "baseline_verdict": "right",
+      "baseline_problems": [],
+      "baseline_source": "CSI-US/tracker/Q2#1",
+      "baseline_path": "reader",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 4,
+      "actual_rows": 4,
+      "elapsed_ms": 0.256,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "Q2"
+        ],
+        "candidate_count": 17,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": false
+      }
+    },
+    {
+      "set": "hard",
+      "id": "H018",
+      "question": "Online grocery purchasing in each survey from 26 Oct to 16 Nov?",
+      "supplied_plan": true,
+      "baseline_verdict": "right",
+      "baseline_problems": [],
+      "baseline_source": "CSI-US/tracker/Q3#1",
+      "baseline_path": "reader",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 4,
+      "actual_rows": 4,
+      "elapsed_ms": 0.2556,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "Q3"
+        ],
+        "candidate_count": 16,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": false
+      }
+    },
+    {
+      "set": "hard",
+      "id": "H019",
+      "question": "How does recent AI-tool use compare across each survey from 26 Oct to 16 Nov?",
+      "supplied_plan": true,
+      "baseline_verdict": "right",
+      "baseline_problems": [],
+      "baseline_source": "CSI-US/tracker/D28",
+      "baseline_path": "named",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 4,
+      "actual_rows": 4,
+      "elapsed_ms": 0.2692,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "D28"
+        ],
+        "candidate_count": 14,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": false
+      }
+    },
+    {
+      "set": "hard",
+      "id": "H020",
+      "question": "Among recent AI users, what share have used GenAI to shop in each survey from 26 Oct to 16 Nov?",
+      "supplied_plan": true,
+      "baseline_verdict": "right",
+      "baseline_problems": [],
+      "baseline_source": "CSI-US/tracker/D31",
+      "baseline_path": "plan",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 4,
+      "actual_rows": 4,
+      "elapsed_ms": 0.3292,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "D28",
+          "D31"
+        ],
+        "candidate_count": 18,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": true
+      }
+    },
+    {
+      "set": "hard",
+      "id": "H021",
+      "question": "Among GenAI shoppers, what share bought inside an AI platform, and how satisfied were those buyers with the purchase, each survey from 26 Oct to 16 Nov?",
+      "supplied_plan": true,
+      "baseline_verdict": "wrong",
+      "baseline_problems": [
+        "figures: 33% of the expected figures shown"
+      ],
+      "baseline_source": "CSI-US/tracker/D33",
+      "baseline_path": "plan",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 12,
+      "actual_rows": 12,
+      "elapsed_ms": 0.4028,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "D31",
+          "D33",
+          "D35"
+        ],
+        "candidate_count": 43,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": true
+      }
+    },
+    {
+      "set": "hard",
+      "id": "H022",
+      "question": "Pooling every survey from 26 Oct to 16 Nov, what share of GenAI shoppers bought inside an AI platform?",
+      "supplied_plan": true,
+      "baseline_verdict": "refused",
+      "baseline_problems": [
+        "no answer"
+      ],
+      "baseline_source": null,
+      "baseline_path": "reader",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 1,
+      "actual_rows": 1,
+      "elapsed_ms": 0.3319,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "D31",
+          "D33"
+        ],
+        "candidate_count": 28,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": false
+      }
+    },
+    {
+      "set": "hard",
+      "id": "H023",
+      "question": "On 16 Nov, are GenAI shoppers more likely than other AI users to have made holiday purchases in the last seven days?",
+      "supplied_plan": true,
+      "baseline_verdict": "right",
+      "baseline_problems": [],
+      "baseline_source": "CSI-US/tracker/XM1",
+      "baseline_path": "plan",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 2,
+      "actual_rows": 2,
+      "elapsed_ms": 0.1954,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "D31",
+          "XM1"
+        ],
+        "candidate_count": 26,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": true
+      }
+    },
+    {
+      "set": "hard",
+      "id": "H024",
+      "question": "How does holiday purchasing in the last seven days differ between people who did and did not cut spending because of gas prices, each survey from 26 Oct to 16 Nov?",
+      "supplied_plan": true,
+      "baseline_verdict": "right",
+      "baseline_problems": [],
+      "baseline_source": "CSI-US/tracker/XM1",
+      "baseline_path": "plan",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 8,
+      "actual_rows": 8,
+      "elapsed_ms": 0.3842,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "D14",
+          "XM1"
+        ],
+        "candidate_count": 36,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": true
+      }
+    },
+    {
+      "set": "hard",
+      "id": "H025",
+      "question": "Were dollar-store shoppers more likely to have bought for the holidays in the 26 Oct wave?",
+      "supplied_plan": true,
+      "baseline_verdict": "right",
+      "baseline_problems": [],
+      "baseline_source": "CSI-US/tracker/XM1",
+      "baseline_path": "plan",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 2,
+      "actual_rows": 2,
+      "elapsed_ms": 0.1576,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "DS1",
+          "XM1"
+        ],
+        "candidate_count": 25,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": true
+      }
+    },
+    {
+      "set": "hard",
+      "id": "H026",
+      "question": "What percentage of 26 Oct dollar-store buyers later purchased footwear on 16 Nov?",
+      "supplied_plan": false,
+      "baseline_verdict": "right",
+      "baseline_problems": [],
+      "baseline_source": null,
+      "baseline_path": "-",
+      "prior_baseline_equal": true
+    },
+    {
+      "set": "hard",
+      "id": "H027",
+      "question": "Among 9 Nov Walmart shoppers, how many left a store without buying and cited stockouts?",
+      "supplied_plan": true,
+      "baseline_verdict": "refused",
+      "baseline_problems": [
+        "no answer"
+      ],
+      "baseline_source": null,
+      "baseline_path": "reader",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 1,
+      "actual_rows": 1,
+      "elapsed_ms": 0.1522,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "EH1",
+          "EH2",
+          "M1"
+        ],
+        "candidate_count": 26,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": true
+      }
+    },
+    {
+      "set": "hard",
+      "id": "H028",
+      "question": "Among 9 Nov Walmart shoppers, what share left a store without buying in the last six months?",
+      "supplied_plan": true,
+      "baseline_verdict": "wrong",
+      "baseline_problems": [
+        "figures: 0% of the expected figures shown"
+      ],
+      "baseline_source": "CSI-US/tracker/EH1#1",
+      "baseline_path": "named",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 1,
+      "actual_rows": 1,
+      "elapsed_ms": 0.1254,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "EH1",
+          "M1"
+        ],
+        "candidate_count": 19,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": true
+      }
+    },
+    {
+      "set": "hard",
+      "id": "H029",
+      "question": "How many respondents are in the 16 Nov survey, and what is the gender breakdown?",
+      "supplied_plan": true,
+      "baseline_verdict": "right",
+      "baseline_problems": [],
+      "baseline_source": "CSI-US/tracker/D1",
+      "baseline_path": "reader",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 3,
+      "actual_rows": 3,
+      "elapsed_ms": 0.1494,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": null
+    },
+    {
+      "set": "hard",
+      "id": "H030",
+      "question": "What were the five most commonly purchased product categories in stores in the 16 Nov survey?",
+      "supplied_plan": true,
+      "baseline_verdict": "right",
+      "baseline_problems": [],
+      "baseline_source": "CSI-US/tracker/Q2#1",
+      "baseline_path": "reader",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 5,
+      "actual_rows": 5,
+      "elapsed_ms": 0.3255,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "Q2"
+        ],
+        "candidate_count": 15,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": false
+      }
+    },
+    {
+      "set": "hard",
+      "id": "H031",
+      "question": "How do respondents expect their 2026 holiday spending to compare with 2025, in the 16 Nov survey?",
+      "supplied_plan": true,
+      "baseline_verdict": "right",
+      "baseline_problems": [],
+      "baseline_source": "CSI-US/tracker/HX2",
+      "baseline_path": "reader",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 6,
+      "actual_rows": 6,
+      "elapsed_ms": 0.223,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "HX2"
+        ],
+        "candidate_count": 21,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": false
+      }
+    },
+    {
+      "set": "hard",
+      "id": "H032",
+      "question": "Among those expecting to spend more this holiday season, what is the main reason, on 16 Nov?",
+      "supplied_plan": true,
+      "baseline_verdict": "right",
+      "baseline_problems": [],
+      "baseline_source": "CSI-US/tracker/HX3",
+      "baseline_path": "plan",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 3,
+      "actual_rows": 3,
+      "elapsed_ms": 0.1721,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "HX2",
+          "HX3"
+        ],
+        "candidate_count": 23,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": true
+      }
+    },
+    {
+      "set": "hard",
+      "id": "H033",
+      "question": "Share who cut spending elsewhere because of gas prices, for households earning below $50,000, $50,000-$99,999 and $100,000 or more (16 Nov)?",
+      "supplied_plan": true,
+      "baseline_verdict": "right",
+      "baseline_problems": [],
+      "baseline_source": "CSI-US/tracker/D14#3",
+      "baseline_path": "reader",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 3,
+      "actual_rows": 3,
+      "elapsed_ms": 0.2175,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "D14"
+        ],
+        "candidate_count": 31,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": false
+      }
+    },
+    {
+      "set": "hard",
+      "id": "H034",
+      "question": "Among people whose Single's Day status is known for both years, how many bought in both 2025 and 2026?",
+      "supplied_plan": true,
+      "baseline_verdict": "refused",
+      "baseline_problems": [
+        "no answer"
+      ],
+      "baseline_source": null,
+      "baseline_path": "reader",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 1,
+      "actual_rows": 1,
+      "elapsed_ms": 0.1488,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "SD1",
+          "SD2"
+        ],
+        "candidate_count": 42,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": true
+      }
+    },
+    {
+      "set": "hard",
+      "id": "H035",
+      "question": "What share of 2025 Single's Day buyers bought again in 2026?",
+      "supplied_plan": true,
+      "baseline_verdict": "wrong",
+      "baseline_problems": [
+        "figures: 0% of the expected figures shown"
+      ],
+      "baseline_source": "CSI-US/tracker/SD1",
+      "baseline_path": "reader",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 1,
+      "actual_rows": 1,
+      "elapsed_ms": 0.1394,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "SD1",
+          "SD2"
+        ],
+        "candidate_count": 16,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": false
+      }
+    },
+    {
+      "set": "hard",
+      "id": "H036",
+      "question": "On 16 Nov, show the funnel from AI-tool use to GenAI shopping to buying in an AI platform to being satisfied with the purchase.",
+      "supplied_plan": true,
+      "baseline_verdict": "right",
+      "baseline_problems": [],
+      "baseline_source": "CSI-US/tracker/D28",
+      "baseline_path": "plan",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 4,
+      "actual_rows": 4,
+      "elapsed_ms": 0.1718,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "D28",
+          "D31",
+          "D33",
+          "D35"
+        ],
+        "candidate_count": 23,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": true
+      }
+    },
+    {
+      "set": "hard",
+      "id": "H037",
+      "question": "Among current GLP-1 users who went down a clothing size, what share spend more on apparel? (16 Nov)",
+      "supplied_plan": true,
+      "baseline_verdict": "wrong",
+      "baseline_problems": [
+        "figures: 0% of the expected figures shown"
+      ],
+      "baseline_source": "CSI-US/tracker/GP9#3",
+      "baseline_path": "plan",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 1,
+      "actual_rows": 1,
+      "elapsed_ms": 0.1444,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "GP1",
+          "GP7",
+          "GP9"
+        ],
+        "candidate_count": 34,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": true
+      }
+    },
+    {
+      "set": "hard",
+      "id": "H038",
+      "question": "Among GLP-1 users who went down a size, which three apparel categories did they buy most because of the change? (16 Nov)",
+      "supplied_plan": true,
+      "baseline_verdict": "wrong",
+      "baseline_problems": [
+        "figures: 0% of the expected figures shown"
+      ],
+      "baseline_source": "CSI-US/tracker/GP8#2",
+      "baseline_path": "reader",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 3,
+      "actual_rows": 3,
+      "elapsed_ms": 0.2948,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "GP1",
+          "GP7",
+          "GP8"
+        ],
+        "candidate_count": 38,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": true
+      }
+    },
+    {
+      "set": "hard",
+      "id": "H039",
+      "question": "Did GLP-1 use decline between the 2 Nov apparel survey and the 16 Nov GLP-1 survey?",
+      "supplied_plan": false,
+      "baseline_verdict": "right",
+      "baseline_problems": [],
+      "baseline_source": null,
+      "baseline_path": "-",
+      "prior_baseline_equal": true
+    },
+    {
+      "set": "hard",
+      "id": "H040",
+      "question": "What share of shoppers bought footwear in the past three months, in the 16 Nov survey?",
+      "supplied_plan": true,
+      "baseline_verdict": "right",
+      "baseline_problems": [],
+      "baseline_source": "CSI-US/tracker/FW1",
+      "baseline_path": "reader",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 1,
+      "actual_rows": 1,
+      "elapsed_ms": 0.0898,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "FW1"
+        ],
+        "candidate_count": 23,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": false
+      }
+    },
+    {
+      "set": "hard",
+      "id": "H041",
+      "question": "Of the people who bought shoes in the last 3 months, where did they buy them? Top 5, 16 Nov.",
+      "supplied_plan": true,
+      "baseline_verdict": "right",
+      "baseline_problems": [],
+      "baseline_source": "CSI-US/tracker/FW2",
+      "baseline_path": "plan",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 5,
+      "actual_rows": 5,
+      "elapsed_ms": 0.4709,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "FW1",
+          "FW2"
+        ],
+        "candidate_count": 37,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": true
+      }
+    },
+    {
+      "set": "hard",
+      "id": "H042",
+      "question": "Footwear purchasing in the past three months, men vs women, in the 16 Nov survey",
+      "supplied_plan": true,
+      "baseline_verdict": "right",
+      "baseline_problems": [],
+      "baseline_source": "CSI-US/tracker/FW1",
+      "baseline_path": "reader",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 2,
+      "actual_rows": 2,
+      "elapsed_ms": 0.1303,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "FW1"
+        ],
+        "candidate_count": 25,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": true
+      }
+    },
+    {
+      "set": "hard",
+      "id": "H043",
+      "question": "Who bought footwear more in the past three months on 16 Nov: under-35s or over-55s?",
+      "supplied_plan": true,
+      "baseline_verdict": "right",
+      "baseline_problems": [],
+      "baseline_source": "CSI-US/tracker/FW1",
+      "baseline_path": "plan",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 2,
+      "actual_rows": 2,
+      "elapsed_ms": 0.371,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "FW1"
+        ],
+        "candidate_count": 13,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": true
+      }
+    },
+    {
+      "set": "hard",
+      "id": "H044",
+      "question": "Among GLP-1 users on 16 Nov, what share bought footwear in the past three months?",
+      "supplied_plan": true,
+      "baseline_verdict": "right",
+      "baseline_problems": [],
+      "baseline_source": "CSI-US/tracker/FW1",
+      "baseline_path": "reader",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 1,
+      "actual_rows": 1,
+      "elapsed_ms": 0.1013,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "FW1",
+          "GP1"
+        ],
+        "candidate_count": 23,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": true
+      }
+    },
+    {
+      "set": "hard",
+      "id": "H045",
+      "question": "How many people are currently on a GLP-1 drug like Ozempic, per the 16 Nov survey?",
+      "supplied_plan": true,
+      "baseline_verdict": "right",
+      "baseline_problems": [],
+      "baseline_source": "CSI-US/tracker/GP1",
+      "baseline_path": "rules",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 1,
+      "actual_rows": 1,
+      "elapsed_ms": 0.1055,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "GP1"
+        ],
+        "candidate_count": 25,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": false
+      }
+    },
+    {
+      "set": "hard",
+      "id": "H046",
+      "question": "Did current GLP-1 use change between the 21 Sep and 16 Nov surveys, and is the change significant?",
+      "supplied_plan": true,
+      "baseline_verdict": "right",
+      "baseline_problems": [],
+      "baseline_source": "CSI-US/tracker/GP1",
+      "baseline_path": "plan",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 3,
+      "actual_rows": 3,
+      "elapsed_ms": 0.9558,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "GP1"
+        ],
+        "candidate_count": 37,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": true
+      }
+    },
+    {
+      "set": "hard",
+      "id": "H047",
+      "question": "GLP-1 use in every week from 14 Sep to 16 Nov that asked it",
+      "supplied_plan": true,
+      "baseline_verdict": "right",
+      "baseline_problems": [],
+      "baseline_source": "CSI-US/tracker/GP1",
+      "baseline_path": "reader",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 3,
+      "actual_rows": 3,
+      "elapsed_ms": 0.8524,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "GP1"
+        ],
+        "candidate_count": 12,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": false
+      }
+    },
+    {
+      "set": "hard",
+      "id": "H048",
+      "question": "Among GLP-1 users in the 19 Oct survey, what share are eating less than before?",
+      "supplied_plan": true,
+      "baseline_verdict": "wrong",
+      "baseline_problems": [
+        "question: GP4"
+      ],
+      "baseline_source": "CSI-US/tracker/GP4#1",
+      "baseline_path": "reader",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 1,
+      "actual_rows": 1,
+      "elapsed_ms": 0.1073,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "GP1",
+          "GP3"
+        ],
+        "candidate_count": 21,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": true
+      }
+    },
+    {
+      "set": "hard",
+      "id": "H049",
+      "question": "Why are people taking GLP-1 drugs? 16 Nov survey.",
+      "supplied_plan": true,
+      "baseline_verdict": "right",
+      "baseline_problems": [],
+      "baseline_source": "CSI-US/tracker/GP2#1",
+      "baseline_path": "reader",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 4,
+      "actual_rows": 4,
+      "elapsed_ms": 0.1604,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "GP2"
+        ],
+        "candidate_count": 24,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": false
+      }
+    },
+    {
+      "set": "hard",
+      "id": "H050",
+      "question": "Among people who used ChatGPT in the last two weeks, how many are men vs women? 16 Nov.",
+      "supplied_plan": true,
+      "baseline_verdict": "refused",
+      "baseline_problems": [
+        "no answer"
+      ],
+      "baseline_source": null,
+      "baseline_path": "-",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 1,
+      "actual_rows": 1,
+      "elapsed_ms": 0.0998,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "D28"
+        ],
+        "candidate_count": 35,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": true
+      }
+    },
+    {
+      "set": "hard",
+      "id": "H051",
+      "question": "What share of women used any AI tool in the last two weeks, on 16 Nov, compared with men?",
+      "supplied_plan": true,
+      "baseline_verdict": "right",
+      "baseline_problems": [],
+      "baseline_source": "CSI-US/tracker/D28",
+      "baseline_path": "reader",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 2,
+      "actual_rows": 2,
+      "elapsed_ms": 0.1638,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "D28"
+        ],
+        "candidate_count": 31,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": true
+      }
+    },
+    {
+      "set": "hard",
+      "id": "H052",
+      "question": "Most used AI tools in the last two weeks, top 3, 16 Nov",
+      "supplied_plan": true,
+      "baseline_verdict": "wrong",
+      "baseline_problems": [
+        "figures: 67% of the expected figures shown"
+      ],
+      "baseline_source": "CSI-US/tracker/D28",
+      "baseline_path": "reader",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 3,
+      "actual_rows": 3,
+      "elapsed_ms": 0.2016,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "D28"
+        ],
+        "candidate_count": 30,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": false
+      }
+    },
+    {
+      "set": "hard",
+      "id": "H053",
+      "question": "What share used ChatGPT or Gemini in the last two weeks (either one), in the 16 Nov survey?",
+      "supplied_plan": true,
+      "baseline_verdict": "wrong",
+      "baseline_problems": [
+        "figures: 0% of the expected figures shown"
+      ],
+      "baseline_source": "CSI-US/tracker/D28",
+      "baseline_path": "reader",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 1,
+      "actual_rows": 1,
+      "elapsed_ms": 0.0868,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "D28"
+        ],
+        "candidate_count": 26,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": true
+      }
+    },
+    {
+      "set": "hard",
+      "id": "H054",
+      "question": "What share used both ChatGPT and Gemini in the last two weeks, 16 Nov?",
+      "supplied_plan": true,
+      "baseline_verdict": "right",
+      "baseline_problems": [],
+      "baseline_source": "CSI-US/tracker/D28",
+      "baseline_path": "plan",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 1,
+      "actual_rows": 1,
+      "elapsed_ms": 0.1073,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "D28"
+        ],
+        "candidate_count": 26,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": true
+      }
+    },
+    {
+      "set": "hard",
+      "id": "H055",
+      "question": "Among recent AI users on 16 Nov, do they use AI for work, personal life or both?",
+      "supplied_plan": true,
+      "baseline_verdict": "right",
+      "baseline_problems": [],
+      "baseline_source": "CSI-US/tracker/D29",
+      "baseline_path": "plan",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 3,
+      "actual_rows": 3,
+      "elapsed_ms": 0.1374,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "D29"
+        ],
+        "candidate_count": 25,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": true
+      }
+    },
+    {
+      "set": "hard",
+      "id": "H056",
+      "question": "Over every survey from 26 Oct to 16 Nov pooled, what share used Claude in the last two weeks?",
+      "supplied_plan": true,
+      "baseline_verdict": "wrong",
+      "baseline_problems": [
+        "figures: 0% of the expected figures shown"
+      ],
+      "baseline_source": "CSI-US/tracker/D28",
+      "baseline_path": "reader",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 1,
+      "actual_rows": 1,
+      "elapsed_ms": 0.1582,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "D28"
+        ],
+        "candidate_count": 24,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": true
+      }
+    },
+    {
+      "set": "hard",
+      "id": "H057",
+      "question": "ChatGPT usage each week from 14 Sep to 16 Nov",
+      "supplied_plan": true,
+      "baseline_verdict": "right",
+      "baseline_problems": [],
+      "baseline_source": "CSI-US/tracker/D28",
+      "baseline_path": "reader",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "elapsed_ms": 3.0215,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "D28"
+        ],
+        "candidate_count": 14,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": false
+      }
+    },
+    {
+      "set": "hard",
+      "id": "H058",
+      "question": "Is Gemini usage on 16 Nov significantly different from 14 Sep?",
+      "supplied_plan": true,
+      "baseline_verdict": "right",
+      "baseline_problems": [],
+      "baseline_source": "CSI-US/tracker/D28",
+      "baseline_path": "plan",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 3,
+      "actual_rows": 3,
+      "elapsed_ms": 0.123,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "D28"
+        ],
+        "candidate_count": 15,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": true
+      }
+    },
+    {
+      "set": "hard",
+      "id": "H059",
+      "question": "What share think the economy will get worse over the next 12 months, in the 16 Nov survey?",
+      "supplied_plan": true,
+      "baseline_verdict": "right",
+      "baseline_problems": [],
+      "baseline_source": "CSI-US/tracker/CS2",
+      "baseline_path": "reader",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 1,
+      "actual_rows": 1,
+      "elapsed_ms": 0.0996,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "CS2"
+        ],
+        "candidate_count": 24,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": false
+      }
+    },
+    {
+      "set": "hard",
+      "id": "H060",
+      "question": "Economy getting worse: share each week across all 10 weeks from 14 Sep to 16 Nov",
+      "supplied_plan": true,
+      "baseline_verdict": "right",
+      "baseline_problems": [],
+      "baseline_source": "CSI-US/tracker/CS2",
+      "baseline_path": "reader",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "elapsed_ms": 0.447,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "CS2"
+        ],
+        "candidate_count": 13,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": false
+      }
+    },
+    {
+      "set": "hard",
+      "id": "H061",
+      "question": "Do Republicans and Democrats differ on whether the economy will get worse? Strong supporters only, 16 Nov.",
+      "supplied_plan": true,
+      "baseline_verdict": "refused",
+      "baseline_problems": [
+        "no answer"
+      ],
+      "baseline_source": null,
+      "baseline_path": "-",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 2,
+      "actual_rows": 2,
+      "elapsed_ms": 0.1742,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "CS2"
+        ],
+        "candidate_count": 31,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": true
+      }
+    },
+    {
+      "set": "hard",
+      "id": "H062",
+      "question": "Among people who think the economy will get worse, what share also expect their own finances to get worse? 16 Nov",
+      "supplied_plan": true,
+      "baseline_verdict": "wrong",
+      "baseline_problems": [
+        "figures: 0% of the expected figures shown"
+      ],
+      "baseline_source": "CSI-US/tracker/CS2",
+      "baseline_path": "reader",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 1,
+      "actual_rows": 1,
+      "elapsed_ms": 0.1196,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "CS1",
+          "CS2"
+        ],
+        "candidate_count": 23,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": true
+      }
+    },
+    {
+      "set": "hard",
+      "id": "H063",
+      "question": "What share are pessimistic about both the economy and their own finances, in the 16 Nov survey?",
+      "supplied_plan": true,
+      "baseline_verdict": "wrong",
+      "baseline_problems": [
+        "figures: 0% of the expected figures shown"
+      ],
+      "baseline_source": "CSI-US/tracker/CS2",
+      "baseline_path": "reader",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 1,
+      "actual_rows": 1,
+      "elapsed_ms": 0.1186,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "CS1",
+          "CS2"
+        ],
+        "candidate_count": 32,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": true
+      }
+    },
+    {
+      "set": "hard",
+      "id": "H064",
+      "question": "Over every survey from 26 Oct to 16 Nov pooled, how does expecting personal finances to improve differ for incomes under $50k vs $100k and up?",
+      "supplied_plan": true,
+      "baseline_verdict": "refused",
+      "baseline_problems": [
+        "no answer"
+      ],
+      "baseline_source": null,
+      "baseline_path": "reader",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 2,
+      "actual_rows": 2,
+      "elapsed_ms": 0.486,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "CS1"
+        ],
+        "candidate_count": 30,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": true
+      }
+    },
+    {
+      "set": "hard",
+      "id": "H065",
+      "question": "What share saw a notable or significant increase in utilities costs over the last 12 months (16 Nov)?",
+      "supplied_plan": true,
+      "baseline_verdict": "right",
+      "baseline_problems": [],
+      "baseline_source": "CSI-US/tracker/Q6#25",
+      "baseline_path": "reader",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 1,
+      "actual_rows": 1,
+      "elapsed_ms": 0.1241,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "Q6"
+        ],
+        "candidate_count": 22,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": true
+      }
+    },
+    {
+      "set": "hard",
+      "id": "H066",
+      "question": "Rent or mortgage costs up notably or significantly: urban vs rural, 16 Nov",
+      "supplied_plan": true,
+      "baseline_verdict": "refused",
+      "baseline_problems": [
+        "no answer"
+      ],
+      "baseline_source": null,
+      "baseline_path": "reader",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 2,
+      "actual_rows": 2,
+      "elapsed_ms": 0.179,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "Q6"
+        ],
+        "candidate_count": 21,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": true
+      }
+    },
+    {
+      "set": "hard",
+      "id": "H067",
+      "question": "Where did people who cut spending because of gas prices cut back most? Top 5, 16 Nov.",
+      "supplied_plan": true,
+      "baseline_verdict": "right",
+      "baseline_problems": [],
+      "baseline_source": "CSI-US/tracker/D15#2",
+      "baseline_path": "reader",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 5,
+      "actual_rows": 5,
+      "elapsed_ms": 0.6681,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "D15"
+        ],
+        "candidate_count": 40,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": true
+      }
+    },
+    {
+      "set": "hard",
+      "id": "H068",
+      "question": "Share cutting spending because of gas prices among under-30s vs 60 and over, 16 Nov",
+      "supplied_plan": true,
+      "baseline_verdict": "right",
+      "baseline_problems": [],
+      "baseline_source": "CSI-US/tracker/D14#3",
+      "baseline_path": "plan",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 2,
+      "actual_rows": 2,
+      "elapsed_ms": 0.3712,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "D14"
+        ],
+        "candidate_count": 24,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": true
+      }
+    },
+    {
+      "set": "hard",
+      "id": "H069",
+      "question": "What share both cut spending because of gas prices and are paying a lot of attention to the Middle East conflict? (16 Nov)",
+      "supplied_plan": true,
+      "baseline_verdict": "wrong",
+      "baseline_problems": [
+        "figures: 0% of the expected figures shown"
+      ],
+      "baseline_source": "CSI-US/tracker/D12#3",
+      "baseline_path": "plan",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 1,
+      "actual_rows": 1,
+      "elapsed_ms": 0.1213,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "D12",
+          "D14"
+        ],
+        "candidate_count": 28,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": true
+      }
+    },
+    {
+      "set": "hard",
+      "id": "H070",
+      "question": "How many people bought from Walmart for non-food in the last two weeks, in the 16 Nov survey?",
+      "supplied_plan": true,
+      "baseline_verdict": "right",
+      "baseline_problems": [],
+      "baseline_source": "CSI-US/tracker/Q5#1",
+      "baseline_path": "reader",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 1,
+      "actual_rows": 1,
+      "elapsed_ms": 0.1042,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "Q5"
+        ],
+        "candidate_count": 30,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": false
+      }
+    },
+    {
+      "set": "hard",
+      "id": "H071",
+      "question": "What share bought non-food from both Walmart and Amazon in the last two weeks, 16 Nov?",
+      "supplied_plan": true,
+      "baseline_verdict": "right",
+      "baseline_problems": [],
+      "baseline_source": "CSI-US/tracker/Q5#1",
+      "baseline_path": "plan",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 1,
+      "actual_rows": 1,
+      "elapsed_ms": 0.117,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "Q5"
+        ],
+        "candidate_count": 22,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": true
+      }
+    },
+    {
+      "set": "hard",
+      "id": "H072",
+      "question": "Walmart or Target for food, either one: share each survey from 26 Oct to 16 Nov",
+      "supplied_plan": true,
+      "baseline_verdict": "wrong",
+      "baseline_problems": [
+        "figures: 0% of the expected figures shown"
+      ],
+      "baseline_source": "CSI-US/tracker/Q4#1",
+      "baseline_path": "reader",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 4,
+      "actual_rows": 4,
+      "elapsed_ms": 0.2347,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "Q4"
+        ],
+        "candidate_count": 26,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": true
+      }
+    },
+    {
+      "set": "hard",
+      "id": "H073",
+      "question": "Among Amazon non-food shoppers on 16 Nov, what share did NOT also buy non-food at Walmart?",
+      "supplied_plan": true,
+      "baseline_verdict": "wrong",
+      "baseline_problems": [
+        "figures: 0% of the expected figures shown"
+      ],
+      "baseline_source": "CSI-US/tracker/Q4#1",
+      "baseline_path": "plan",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 1,
+      "actual_rows": 1,
+      "elapsed_ms": 0.1015,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "Q5"
+        ],
+        "candidate_count": 16,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": true
+      }
+    },
+    {
+      "set": "hard",
+      "id": "H074",
+      "question": "Costco food shoppers by region type: urban, suburban, rural, 16 Nov",
+      "supplied_plan": true,
+      "baseline_verdict": "wrong",
+      "baseline_problems": [
+        "figures: 67% of the expected figures shown"
+      ],
+      "baseline_source": "CSI-US/tracker/Q4#1",
+      "baseline_path": "reader",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 3,
+      "actual_rows": 3,
+      "elapsed_ms": 0.2355,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "Q4"
+        ],
+        "candidate_count": 24,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": false
+      }
+    },
+    {
+      "set": "hard",
+      "id": "H075",
+      "question": "Did Temu non-food shopping change between 14 Sep and 16 Nov? Is it significant?",
+      "supplied_plan": true,
+      "baseline_verdict": "right",
+      "baseline_problems": [],
+      "baseline_source": "CSI-US/tracker/Q5#1",
+      "baseline_path": "plan",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 3,
+      "actual_rows": 3,
+      "elapsed_ms": 0.1429,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "Q5"
+        ],
+        "candidate_count": 42,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": true
+      }
+    },
+    {
+      "set": "hard",
+      "id": "H076",
+      "question": "Across every survey from 26 Oct to 16 Nov combined, Amazon non-food shoppers: men vs women",
+      "supplied_plan": true,
+      "baseline_verdict": "right",
+      "baseline_problems": [],
+      "baseline_source": "CSI-US/tracker/Q5#1",
+      "baseline_path": "plan",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 2,
+      "actual_rows": 2,
+      "elapsed_ms": 0.3001,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "Q5"
+        ],
+        "candidate_count": 29,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": true
+      }
+    },
+    {
+      "set": "hard",
+      "id": "H077",
+      "question": "Among people who bought groceries online in the last two weeks (16 Nov), where did they buy food? Top 5 retailers.",
+      "supplied_plan": true,
+      "baseline_verdict": "right",
+      "baseline_problems": [],
+      "baseline_source": "CSI-US/tracker/Q4#1",
+      "baseline_path": "plan",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 5,
+      "actual_rows": 5,
+      "elapsed_ms": 0.3423,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "Q3",
+          "Q4"
+        ],
+        "candidate_count": 24,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": true
+      }
+    },
+    {
+      "set": "hard",
+      "id": "H078",
+      "question": "Share buying groceries both in store and online, each survey from 26 Oct to 16 Nov",
+      "supplied_plan": true,
+      "baseline_verdict": "right",
+      "baseline_problems": [],
+      "baseline_source": "CSI-US/tracker/Q3#1",
+      "baseline_path": "plan",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 4,
+      "actual_rows": 4,
+      "elapsed_ms": 0.2966,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "Q2",
+          "Q3"
+        ],
+        "candidate_count": 27,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [
+          "Q3"
+        ],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": true
+      }
+    },
+    {
+      "set": "hard",
+      "id": "H079",
+      "question": "Among people who went to a restaurant (dine in) in the last two weeks, how many are under 35? 16 Nov",
+      "supplied_plan": true,
+      "baseline_verdict": "wrong",
+      "baseline_problems": [
+        "question: GP4"
+      ],
+      "baseline_source": "CSI-US/tracker/GP4#1",
+      "baseline_path": "reader",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 1,
+      "actual_rows": 1,
+      "elapsed_ms": 0.2363,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "Q1"
+        ],
+        "candidate_count": 31,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": true
+      }
+    },
+    {
+      "set": "hard",
+      "id": "H080",
+      "question": "Top 3 activities people did in the past two weeks, in the 16 Nov survey",
+      "supplied_plan": true,
+      "baseline_verdict": "right",
+      "baseline_problems": [],
+      "baseline_source": "CSI-US/tracker/Q1#1",
+      "baseline_path": "reader",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 3,
+      "actual_rows": 3,
+      "elapsed_ms": 0.3267,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "Q1"
+        ],
+        "candidate_count": 24,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": false
+      }
+    },
+    {
+      "set": "hard",
+      "id": "H081",
+      "question": "Going to a bar in the past two weeks: each week from 14 Sep to 16 Nov",
+      "supplied_plan": true,
+      "baseline_verdict": "refused",
+      "baseline_problems": [
+        "no answer"
+      ],
+      "baseline_source": null,
+      "baseline_path": "reader",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "elapsed_ms": 0.3563,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "Q1"
+        ],
+        "candidate_count": 14,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": false
+      }
+    },
+    {
+      "set": "hard",
+      "id": "H082",
+      "question": "What share bought something from a department store in the past three months (21 Sep survey)?",
+      "supplied_plan": true,
+      "baseline_verdict": "right",
+      "baseline_problems": [],
+      "baseline_source": "CSI-US/tracker/DP1",
+      "baseline_path": "reader",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 1,
+      "actual_rows": 1,
+      "elapsed_ms": 0.0828,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "DP1"
+        ],
+        "candidate_count": 14,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": false
+      }
+    },
+    {
+      "set": "hard",
+      "id": "H083",
+      "question": "Among department-store shoppers in the 21 Sep survey, what did they buy there? Top 3 product types.",
+      "supplied_plan": true,
+      "baseline_verdict": "right",
+      "baseline_problems": [],
+      "baseline_source": "CSI-US/tracker/DP3",
+      "baseline_path": "plan",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 3,
+      "actual_rows": 3,
+      "elapsed_ms": 0.262,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "DP1",
+          "DP3"
+        ],
+        "candidate_count": 25,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": true
+      }
+    },
+    {
+      "set": "hard",
+      "id": "H084",
+      "question": "BNPL users in the past 12 months by gender, 21 Sep",
+      "supplied_plan": true,
+      "baseline_verdict": "right",
+      "baseline_problems": [],
+      "baseline_source": "CSI-US/tracker/BN1",
+      "baseline_path": "reader",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 2,
+      "actual_rows": 2,
+      "elapsed_ms": 0.1437,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "BN1"
+        ],
+        "candidate_count": 20,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": false
+      }
+    },
+    {
+      "set": "hard",
+      "id": "H085",
+      "question": "Among BNPL users (21 Sep), are they using it more or less than 12 months ago?",
+      "supplied_plan": true,
+      "baseline_verdict": "right",
+      "baseline_problems": [],
+      "baseline_source": "CSI-US/tracker/BN6",
+      "baseline_path": "plan",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 4,
+      "actual_rows": 4,
+      "elapsed_ms": 0.1408,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "BN6"
+        ],
+        "candidate_count": 27,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": true
+      }
+    },
+    {
+      "set": "hard",
+      "id": "H086",
+      "question": "BNPL use in the past 12 months for households under $50,000 vs $100,000 or more, 21 Sep",
+      "supplied_plan": true,
+      "baseline_verdict": "wrong",
+      "baseline_problems": [
+        "question: GP1"
+      ],
+      "baseline_source": "CSI-US/tracker/GP1",
+      "baseline_path": "reader",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 2,
+      "actual_rows": 2,
+      "elapsed_ms": 0.1751,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "BN1"
+        ],
+        "candidate_count": 27,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": true
+      }
+    },
+    {
+      "set": "hard",
+      "id": "H087",
+      "question": "Of people who would consider buying diamond jewelry (21 Sep), what share would consider lab-grown?",
+      "supplied_plan": true,
+      "baseline_verdict": "refused",
+      "baseline_problems": [
+        "no answer"
+      ],
+      "baseline_source": null,
+      "baseline_path": "reader",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 1,
+      "actual_rows": 1,
+      "elapsed_ms": 0.1103,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "DJ1",
+          "DJ2"
+        ],
+        "candidate_count": 20,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": true
+      }
+    },
+    {
+      "set": "hard",
+      "id": "H088",
+      "question": "Lab-grown diamonds: would-consider share among under-35s vs over-55s who'd consider diamond jewelry, 21 Sep",
+      "supplied_plan": true,
+      "baseline_verdict": "right",
+      "baseline_problems": [],
+      "baseline_source": "CSI-US/tracker/DJ2",
+      "baseline_path": "plan",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 2,
+      "actual_rows": 2,
+      "elapsed_ms": 0.3847,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "DJ1",
+          "DJ2"
+        ],
+        "candidate_count": 27,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": true
+      }
+    },
+    {
+      "set": "hard",
+      "id": "H089",
+      "question": "What share bought beauty products in the past three months (28 Sep survey)?",
+      "supplied_plan": true,
+      "baseline_verdict": "right",
+      "baseline_problems": [],
+      "baseline_source": "CSI-US/tracker/BT1",
+      "baseline_path": "reader",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 1,
+      "actual_rows": 1,
+      "elapsed_ms": 0.0849,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "BT1"
+        ],
+        "candidate_count": 14,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": false
+      }
+    },
+    {
+      "set": "hard",
+      "id": "H090",
+      "question": "Beauty buyers on 28 Sep: which types of beauty products did they buy? Top 3.",
+      "supplied_plan": true,
+      "baseline_verdict": "right",
+      "baseline_problems": [],
+      "baseline_source": "CSI-US/tracker/BT7",
+      "baseline_path": "reader",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 3,
+      "actual_rows": 3,
+      "elapsed_ms": 0.1567,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "BT1",
+          "BT7"
+        ],
+        "candidate_count": 22,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": false
+      }
+    },
+    {
+      "set": "hard",
+      "id": "H091",
+      "question": "Beauty product buying in the past three months, men vs women, 28 Sep",
+      "supplied_plan": true,
+      "baseline_verdict": "right",
+      "baseline_problems": [],
+      "baseline_source": "CSI-US/tracker/BT1",
+      "baseline_path": "reader",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 2,
+      "actual_rows": 2,
+      "elapsed_ms": 0.1341,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "BT1"
+        ],
+        "candidate_count": 20,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": true
+      }
+    },
+    {
+      "set": "hard",
+      "id": "H092",
+      "question": "What share say tariffs have a negative impact on them personally (28 Sep)?",
+      "supplied_plan": true,
+      "baseline_verdict": "right",
+      "baseline_problems": [],
+      "baseline_source": "CSI-US/tracker/TF1",
+      "baseline_path": "reader",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 1,
+      "actual_rows": 1,
+      "elapsed_ms": 0.1186,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "TF1"
+        ],
+        "candidate_count": 14,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": false
+      }
+    },
+    {
+      "set": "hard",
+      "id": "H093",
+      "question": "Tariffs hurting me personally: strong Republicans vs strong Democrats, 28 Sep",
+      "supplied_plan": true,
+      "baseline_verdict": "refused",
+      "baseline_problems": [
+        "no answer"
+      ],
+      "baseline_source": null,
+      "baseline_path": "reader",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 2,
+      "actual_rows": 2,
+      "elapsed_ms": 0.1818,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "TF1"
+        ],
+        "candidate_count": 29,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": true
+      }
+    },
+    {
+      "set": "hard",
+      "id": "H094",
+      "question": "Among people who say tariffs hurt them personally (28 Sep), what share changed their shopping to avoid tariffs?",
+      "supplied_plan": true,
+      "baseline_verdict": "right",
+      "baseline_problems": [],
+      "baseline_source": "CSI-US/tracker/TF5#2",
+      "baseline_path": "reader",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 1,
+      "actual_rows": 1,
+      "elapsed_ms": 0.1083,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "TF1",
+          "TF5"
+        ],
+        "candidate_count": 20,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": true
+      }
+    },
+    {
+      "set": "hard",
+      "id": "H095",
+      "question": "How many bought home furnishings or d\u00e9cor in the past three months (5 Oct survey)?",
+      "supplied_plan": true,
+      "baseline_verdict": "right",
+      "baseline_problems": [],
+      "baseline_source": "CSI-US/tracker/HF1",
+      "baseline_path": "reader",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 1,
+      "actual_rows": 1,
+      "elapsed_ms": 0.0989,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "HF1"
+        ],
+        "candidate_count": 17,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": false
+      }
+    },
+    {
+      "set": "hard",
+      "id": "H096",
+      "question": "Among home-furnishing buyers on 5 Oct, what matters most when choosing a retailer? Top 3 factors.",
+      "supplied_plan": true,
+      "baseline_verdict": "right",
+      "baseline_problems": [],
+      "baseline_source": "CSI-US/tracker/HF6",
+      "baseline_path": "plan",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 3,
+      "actual_rows": 3,
+      "elapsed_ms": 0.5032,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "HF1",
+          "HF6"
+        ],
+        "candidate_count": 24,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": true
+      }
+    },
+    {
+      "set": "hard",
+      "id": "H097",
+      "question": "Home-improvement or garden product buyers in the past three months, 12 Oct",
+      "supplied_plan": true,
+      "baseline_verdict": "wrong",
+      "baseline_problems": [
+        "question: HI3"
+      ],
+      "baseline_source": "CSI-US/tracker/HI3",
+      "baseline_path": "reader",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 1,
+      "actual_rows": 1,
+      "elapsed_ms": 0.0999,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "HI1"
+        ],
+        "candidate_count": 27,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": false
+      }
+    },
+    {
+      "set": "hard",
+      "id": "H098",
+      "question": "On 12 Oct, what share bought home-improvement products AND plan to buy denim in the next six months?",
+      "supplied_plan": true,
+      "baseline_verdict": "right",
+      "baseline_problems": [],
+      "baseline_source": "CSI-US/tracker/DNM2",
+      "baseline_path": "plan",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 1,
+      "actual_rows": 1,
+      "elapsed_ms": 0.1087,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "DNM2",
+          "HI1"
+        ],
+        "candidate_count": 30,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": true
+      }
+    },
+    {
+      "set": "hard",
+      "id": "H099",
+      "question": "Amazon Prime membership breakdown, 12 Oct survey",
+      "supplied_plan": true,
+      "baseline_verdict": "right",
+      "baseline_problems": [],
+      "baseline_source": "CSI-US/tracker/BD5",
+      "baseline_path": "reader",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 3,
+      "actual_rows": 3,
+      "elapsed_ms": 0.1535,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "BD5"
+        ],
+        "candidate_count": 28,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": false
+      }
+    },
+    {
+      "set": "hard",
+      "id": "H100",
+      "question": "Among people with their own Amazon Prime membership (12 Oct), what share bought during Big Deal Days?",
+      "supplied_plan": true,
+      "baseline_verdict": "wrong",
+      "baseline_problems": [
+        "question: BD1"
+      ],
+      "baseline_source": "CSI-US/tracker/BD1#1",
+      "baseline_path": "reader",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 1,
+      "actual_rows": 1,
+      "elapsed_ms": 0.114,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "BD2",
+          "BD5"
+        ],
+        "candidate_count": 18,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": true
+      }
+    },
+    {
+      "set": "hard",
+      "id": "H101",
+      "question": "Big Deal Days buyers in Oct 2026, by generation-ish age: 18-34, 35-54, 55+ (12 Oct survey)",
+      "supplied_plan": true,
+      "baseline_verdict": "wrong",
+      "baseline_problems": [
+        "question: BD1"
+      ],
+      "baseline_source": "CSI-US/tracker/BD1#3",
+      "baseline_path": "plan",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 3,
+      "actual_rows": 3,
+      "elapsed_ms": 0.599,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "BD2"
+        ],
+        "candidate_count": 32,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": true
+      }
+    },
+    {
+      "set": "hard",
+      "id": "H102",
+      "question": "What share used social media in their shopping in the past three months (19 Oct)?",
+      "supplied_plan": true,
+      "baseline_verdict": "right",
+      "baseline_problems": [],
+      "baseline_source": "CSI-US/tracker/SC1",
+      "baseline_path": "reader",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 1,
+      "actual_rows": 1,
+      "elapsed_ms": 0.1084,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "SC1"
+        ],
+        "candidate_count": 11,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": false
+      }
+    },
+    {
+      "set": "hard",
+      "id": "H103",
+      "question": "19 Oct: social media in shopping \u2192 bought on social media \u2192 bought new (not second-hand) products: show each step's share.",
+      "supplied_plan": true,
+      "baseline_verdict": "right",
+      "baseline_problems": [],
+      "baseline_source": "CSI-US/tracker/SC1",
+      "baseline_path": "plan",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 3,
+      "actual_rows": 3,
+      "elapsed_ms": 0.1437,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "SC1",
+          "SC3",
+          "SC4"
+        ],
+        "candidate_count": 11,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": true
+      }
+    },
+    {
+      "set": "hard",
+      "id": "H104",
+      "question": "Social media in shopping, under 35 vs 55 and over, 19 Oct",
+      "supplied_plan": true,
+      "baseline_verdict": "right",
+      "baseline_problems": [],
+      "baseline_source": "CSI-US/tracker/SC1",
+      "baseline_path": "plan",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 2,
+      "actual_rows": 2,
+      "elapsed_ms": 0.3932,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "SC1"
+        ],
+        "candidate_count": 28,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": true
+      }
+    },
+    {
+      "set": "hard",
+      "id": "H105",
+      "question": "Off-price retailer buyers in the past three months, 26 Oct",
+      "supplied_plan": true,
+      "baseline_verdict": "right",
+      "baseline_problems": [],
+      "baseline_source": "CSI-US/tracker/O1",
+      "baseline_path": "reader",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 1,
+      "actual_rows": 1,
+      "elapsed_ms": 0.0945,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "O1"
+        ],
+        "candidate_count": 25,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": false
+      }
+    },
+    {
+      "set": "hard",
+      "id": "H106",
+      "question": "Among dollar-store shoppers (26 Oct), how satisfied are they with the shopping experience?",
+      "supplied_plan": true,
+      "baseline_verdict": "right",
+      "baseline_problems": [],
+      "baseline_source": "CSI-US/tracker/DS6#1",
+      "baseline_path": "plan",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 5,
+      "actual_rows": 5,
+      "elapsed_ms": 0.2143,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "DS6"
+        ],
+        "candidate_count": 23,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": true
+      }
+    },
+    {
+      "set": "hard",
+      "id": "H107",
+      "question": "Off-price shoppers on 26 Oct: what share rate value for money higher than elsewhere?",
+      "supplied_plan": true,
+      "baseline_verdict": "wrong",
+      "baseline_problems": [
+        "figures: 0% of the expected figures shown"
+      ],
+      "baseline_source": "CSI-US/tracker/O7",
+      "baseline_path": "reader",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 1,
+      "actual_rows": 1,
+      "elapsed_ms": 0.1149,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "O7"
+        ],
+        "candidate_count": 22,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": true
+      }
+    },
+    {
+      "set": "hard",
+      "id": "H108",
+      "question": "Dollar-store buying by income on 26 Oct: under $50,000 vs $100,000 or more",
+      "supplied_plan": true,
+      "baseline_verdict": "right",
+      "baseline_problems": [],
+      "baseline_source": "CSI-US/tracker/DS1#1",
+      "baseline_path": "reader",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 2,
+      "actual_rows": 2,
+      "elapsed_ms": 0.1766,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "DS1"
+        ],
+        "candidate_count": 15,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": true
+      }
+    },
+    {
+      "set": "hard",
+      "id": "H109",
+      "question": "What share will spend on New Year's this year (26 Oct survey)?",
+      "supplied_plan": true,
+      "baseline_verdict": "wrong",
+      "baseline_problems": [
+        "question: NY3"
+      ],
+      "baseline_source": "CSI-US/tracker/NY3",
+      "baseline_path": "reader",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 1,
+      "actual_rows": 1,
+      "elapsed_ms": 0.0872,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "NY1"
+        ],
+        "candidate_count": 14,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": false
+      }
+    },
+    {
+      "set": "hard",
+      "id": "H110",
+      "question": "Clothing or apparel accessory buyers in the past three months, 2 Nov",
+      "supplied_plan": true,
+      "baseline_verdict": "right",
+      "baseline_problems": [],
+      "baseline_source": "CSI-US/tracker/AP1",
+      "baseline_path": "reader",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 1,
+      "actual_rows": 1,
+      "elapsed_ms": 0.0916,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "AP1"
+        ],
+        "candidate_count": 20,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": false
+      }
+    },
+    {
+      "set": "hard",
+      "id": "H111",
+      "question": "Among apparel buyers on 2 Nov, what share are currently using Ozempic or a similar GLP-1?",
+      "supplied_plan": true,
+      "baseline_verdict": "refused",
+      "baseline_problems": [
+        "no answer"
+      ],
+      "baseline_source": null,
+      "baseline_path": "-",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 1,
+      "actual_rows": 1,
+      "elapsed_ms": 0.1053,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "AP10"
+        ],
+        "candidate_count": 30,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": true
+      }
+    },
+    {
+      "set": "hard",
+      "id": "H112",
+      "question": "On 2 Nov, what share had heard of any AI tool such as ChatGPT or Gemini?",
+      "supplied_plan": true,
+      "baseline_verdict": "right",
+      "baseline_problems": [],
+      "baseline_source": "CSI-US/tracker/G4",
+      "baseline_path": "reader",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 1,
+      "actual_rows": 1,
+      "elapsed_ms": 0.1154,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "G4"
+        ],
+        "candidate_count": 24,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": false
+      }
+    },
+    {
+      "set": "hard",
+      "id": "H113",
+      "question": "Mass merchandisers and warehouse clubs shopped in the 9 Nov survey: top 3",
+      "supplied_plan": true,
+      "baseline_verdict": "right",
+      "baseline_problems": [],
+      "baseline_source": "CSI-US/tracker/M1#1",
+      "baseline_path": "reader",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 3,
+      "actual_rows": 3,
+      "elapsed_ms": 0.1602,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "M1"
+        ],
+        "candidate_count": 16,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": false
+      }
+    },
+    {
+      "set": "hard",
+      "id": "H114",
+      "question": "9 Nov: share who shopped at both Costco and Sam's Club",
+      "supplied_plan": true,
+      "baseline_verdict": "wrong",
+      "baseline_problems": [
+        "question: Q4, Q5"
+      ],
+      "baseline_source": "CSI-US/tracker/Q4#1",
+      "baseline_path": "plan",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 1,
+      "actual_rows": 1,
+      "elapsed_ms": 0.1178,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "M1"
+        ],
+        "candidate_count": 21,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": true
+      }
+    },
+    {
+      "set": "hard",
+      "id": "H115",
+      "question": "Leaving a store without buying in the last six months, men vs women, 9 Nov",
+      "supplied_plan": true,
+      "baseline_verdict": "right",
+      "baseline_problems": [],
+      "baseline_source": "CSI-US/tracker/EH1#1",
+      "baseline_path": "reader",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 2,
+      "actual_rows": 2,
+      "elapsed_ms": 0.1402,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "EH1"
+        ],
+        "candidate_count": 20,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": true
+      }
+    },
+    {
+      "set": "hard",
+      "id": "H116",
+      "question": "Single's Day 2026: share who bought during the promotion (16 Nov)",
+      "supplied_plan": true,
+      "baseline_verdict": "wrong",
+      "baseline_problems": [
+        "question: SD1"
+      ],
+      "baseline_source": "CSI-US/tracker/SD1",
+      "baseline_path": "reader",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 1,
+      "actual_rows": 1,
+      "elapsed_ms": 0.1028,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "SD2"
+        ],
+        "candidate_count": 21,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": false
+      }
+    },
+    {
+      "set": "hard",
+      "id": "H117",
+      "question": "What did Single's Day shoppers and browsers buy or browse most? Top 3 categories, 16 Nov",
+      "supplied_plan": true,
+      "baseline_verdict": "right",
+      "baseline_problems": [],
+      "baseline_source": "CSI-US/tracker/SD3#2",
+      "baseline_path": "reader",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 3,
+      "actual_rows": 3,
+      "elapsed_ms": 0.4667,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "SD3"
+        ],
+        "candidate_count": 33,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": false
+      }
+    },
+    {
+      "set": "hard",
+      "id": "H118",
+      "question": "Holiday purchase in the last 7 days among Gen Z-age adults (18-28) vs everyone 29+, on 16 Nov",
+      "supplied_plan": true,
+      "baseline_verdict": "right",
+      "baseline_problems": [],
+      "baseline_source": "CSI-US/tracker/XM1",
+      "baseline_path": "plan",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 2,
+      "actual_rows": 2,
+      "elapsed_ms": 0.4279,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "XM1"
+        ],
+        "candidate_count": 33,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": true
+      }
+    },
+    {
+      "set": "hard",
+      "id": "H119",
+      "question": "Among holiday purchasers, Temu's share each survey from 26 Oct to 16 Nov",
+      "supplied_plan": true,
+      "baseline_verdict": "wrong",
+      "baseline_problems": [
+        "figures: 0% of the expected figures shown"
+      ],
+      "baseline_source": "CSI-US/tracker/XM2",
+      "baseline_path": "reader",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 4,
+      "actual_rows": 4,
+      "elapsed_ms": 0.2485,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "XM1",
+          "XM2"
+        ],
+        "candidate_count": 21,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": true
+      }
+    },
+    {
+      "set": "hard",
+      "id": "H120",
+      "question": "What did holiday purchasers buy in the last seven days on 16 Nov? Top 3 categories.",
+      "supplied_plan": true,
+      "baseline_verdict": "right",
+      "baseline_problems": [],
+      "baseline_source": "CSI-US/tracker/XM1A",
+      "baseline_path": "reader",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 3,
+      "actual_rows": 3,
+      "elapsed_ms": 0.3069,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "XM1",
+          "XM1A"
+        ],
+        "candidate_count": 24,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": false
+      }
+    },
+    {
+      "set": "hard",
+      "id": "H121",
+      "question": "Finished holiday shopping already: share among women vs men on 16 Nov",
+      "supplied_plan": true,
+      "baseline_verdict": "right",
+      "baseline_problems": [],
+      "baseline_source": "CSI-US/tracker/XM3",
+      "baseline_path": "reader",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 2,
+      "actual_rows": 2,
+      "elapsed_ms": 0.1375,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "XM3"
+        ],
+        "candidate_count": 20,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": true
+      }
+    },
+    {
+      "set": "hard",
+      "id": "H122",
+      "question": "Did the share who had not started holiday shopping fall significantly from 28 Sep to 16 Nov?",
+      "supplied_plan": true,
+      "baseline_verdict": "right",
+      "baseline_problems": [],
+      "baseline_source": "CSI-US/tracker/XM3",
+      "baseline_path": "plan",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 3,
+      "actual_rows": 3,
+      "elapsed_ms": 0.1413,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "XM3"
+        ],
+        "candidate_count": 26,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": true
+      }
+    },
+    {
+      "set": "hard",
+      "id": "H123",
+      "question": "Among people expecting to spend more on the 2026 holidays (28 Sep), what share expect their personal finances to be better?",
+      "supplied_plan": true,
+      "baseline_verdict": "right",
+      "baseline_problems": [],
+      "baseline_source": "CSI-US/tracker/HX5#1",
+      "baseline_path": "reader",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 1,
+      "actual_rows": 1,
+      "elapsed_ms": 0.1381,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "HX2",
+          "HX5"
+        ],
+        "candidate_count": 21,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": true
+      }
+    },
+    {
+      "set": "hard",
+      "id": "H124",
+      "question": "Expecting to spend more on the holidays: 28 Sep vs 16 Nov",
+      "supplied_plan": true,
+      "baseline_verdict": "right",
+      "baseline_problems": [],
+      "baseline_source": "CSI-US/tracker/HX2",
+      "baseline_path": "reader",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 3,
+      "actual_rows": 3,
+      "elapsed_ms": 0.1673,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "HX2"
+        ],
+        "candidate_count": 14,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": false
+      }
+    },
+    {
+      "set": "hard",
+      "id": "H125",
+      "question": "What share made a purchase for the holidays already, in the 14 Sep survey?",
+      "supplied_plan": true,
+      "baseline_verdict": "right",
+      "baseline_problems": [],
+      "baseline_source": "CSI-US/tracker/PB1",
+      "baseline_path": "reader",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 1,
+      "actual_rows": 1,
+      "elapsed_ms": 0.0928,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "PB1"
+        ],
+        "candidate_count": 35,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": false
+      }
+    },
+    {
+      "set": "hard",
+      "id": "H126",
+      "question": "14 Sep: among GLP-1 users who eat out, what share eat out at restaurants less often?",
+      "supplied_plan": true,
+      "baseline_verdict": "refused",
+      "baseline_problems": [
+        "no answer"
+      ],
+      "baseline_source": null,
+      "baseline_path": "-",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 1,
+      "actual_rows": 1,
+      "elapsed_ms": 0.0992,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "EAT7",
+          "EAT9"
+        ],
+        "candidate_count": 31,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": true
+      }
+    },
+    {
+      "set": "hard",
+      "id": "H127",
+      "question": "Preferred way to buy restaurant food, 14 Sep survey breakdown",
+      "supplied_plan": true,
+      "baseline_verdict": "refused",
+      "baseline_problems": [
+        "no answer"
+      ],
+      "baseline_source": null,
+      "baseline_path": "reader",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 5,
+      "actual_rows": 5,
+      "elapsed_ms": 0.1877,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "EAT2"
+        ],
+        "candidate_count": 24,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": false
+      }
+    },
+    {
+      "set": "hard",
+      "id": "H128",
+      "question": "Planning to spend on Halloween (14 Sep): 18-34 vs 55+",
+      "supplied_plan": true,
+      "baseline_verdict": "wrong",
+      "baseline_problems": [
+        "figures: 0% of the expected figures shown"
+      ],
+      "baseline_source": "CSI-US/tracker/HW1",
+      "baseline_path": "reader",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 2,
+      "actual_rows": 2,
+      "elapsed_ms": 0.3933,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "HW1"
+        ],
+        "candidate_count": 15,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": true
+      }
+    },
+    {
+      "set": "hard",
+      "id": "H129",
+      "question": "Which respondents in the 9 Nov survey also answered the 16 Nov survey?",
+      "supplied_plan": false,
+      "baseline_verdict": "right",
+      "baseline_problems": [],
+      "baseline_source": null,
+      "baseline_path": "-",
+      "prior_baseline_equal": true
+    },
+    {
+      "set": "hard",
+      "id": "H130",
+      "question": "What share of shoppers will buy a car in 2027 according to the surveys?",
+      "supplied_plan": false,
+      "baseline_verdict": "right",
+      "baseline_problems": [],
+      "baseline_source": null,
+      "baseline_path": "reader",
+      "prior_baseline_equal": true
+    },
+    {
+      "set": "hard",
+      "id": "H131",
+      "question": "What will holiday spending be in December 2026?",
+      "supplied_plan": false,
+      "baseline_verdict": "right",
+      "baseline_problems": [],
+      "baseline_source": null,
+      "baseline_path": "-",
+      "prior_baseline_equal": true
+    },
+    {
+      "set": "hard",
+      "id": "H132",
+      "question": "Share who did none of the listed activities in the past two weeks, 16 Nov",
+      "supplied_plan": true,
+      "baseline_verdict": "wrong",
+      "baseline_problems": [
+        "figures: 0% of the expected figures shown"
+      ],
+      "baseline_source": "CSI-US/tracker/Q1#1",
+      "baseline_path": "reader",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 1,
+      "actual_rows": 1,
+      "elapsed_ms": 0.1044,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "Q1"
+        ],
+        "candidate_count": 19,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": false
+      }
+    },
+    {
+      "set": "heldout",
+      "id": "X001",
+      "question": "How many people bought luxury products in the past three months, according to the 14 Sep survey?",
+      "supplied_plan": true,
+      "baseline_verdict": "right",
+      "baseline_problems": [],
+      "baseline_source": "CSI-US/tracker/LX1",
+      "baseline_path": "reader",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 1,
+      "actual_rows": 1,
+      "elapsed_ms": 0.09,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "LX1"
+        ],
+        "candidate_count": 28,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": false
+      }
+    },
+    {
+      "set": "heldout",
+      "id": "X002",
+      "question": "For people who dined out or ordered restaurant food (14 Sep), which delivery services did they use? Top 3",
+      "supplied_plan": true,
+      "baseline_verdict": "right",
+      "baseline_problems": [],
+      "baseline_source": "CSI-US/tracker/EAT5",
+      "baseline_path": "reader",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 3,
+      "actual_rows": 3,
+      "elapsed_ms": 0.1742,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "EAT5"
+        ],
+        "candidate_count": 29,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": true
+      }
+    },
+    {
+      "set": "heldout",
+      "id": "X003",
+      "question": "Did more women than men buy beauty products in the past three months? 28 Sep",
+      "supplied_plan": true,
+      "baseline_verdict": "right",
+      "baseline_problems": [],
+      "baseline_source": "CSI-US/tracker/BT1",
+      "baseline_path": "reader",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 2,
+      "actual_rows": 2,
+      "elapsed_ms": 0.1597,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "BT1"
+        ],
+        "candidate_count": 26,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": true
+      }
+    },
+    {
+      "set": "heldout",
+      "id": "X004",
+      "question": "Share using Gemini in the last two weeks, each survey from 26 Oct to 16 Nov",
+      "supplied_plan": true,
+      "baseline_verdict": "right",
+      "baseline_problems": [],
+      "baseline_source": "CSI-US/tracker/D28",
+      "baseline_path": "reader",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 4,
+      "actual_rows": 4,
+      "elapsed_ms": 0.199,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "D28"
+        ],
+        "candidate_count": 25,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": false
+      }
+    },
+    {
+      "set": "heldout",
+      "id": "X005",
+      "question": "Among people who bought diamond jewelry candidates (would consider diamond jewelry) on 21 Sep, what share prefer a lab-grown diamond?",
+      "supplied_plan": true,
+      "baseline_verdict": "refused",
+      "baseline_problems": [
+        "no answer"
+      ],
+      "baseline_source": null,
+      "baseline_path": "reader",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 1,
+      "actual_rows": 1,
+      "elapsed_ms": 0.1121,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "DJ1",
+          "DJ3"
+        ],
+        "candidate_count": 21,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": true
+      }
+    },
+    {
+      "set": "heldout",
+      "id": "X006",
+      "question": "On 16 Nov, what share bought footwear in the past three months and also bought for the holidays in the last seven days?",
+      "supplied_plan": true,
+      "baseline_verdict": "right",
+      "baseline_problems": [],
+      "baseline_source": "CSI-US/tracker/XM1",
+      "baseline_path": "plan",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 1,
+      "actual_rows": 1,
+      "elapsed_ms": 0.103,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "FW1",
+          "XM1"
+        ],
+        "candidate_count": 27,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": true
+      }
+    },
+    {
+      "set": "heldout",
+      "id": "X007",
+      "question": "Is the share who used Copilot on 16 Nov significantly different from 26 Oct?",
+      "supplied_plan": true,
+      "baseline_verdict": "right",
+      "baseline_problems": [],
+      "baseline_source": "CSI-US/tracker/D28",
+      "baseline_path": "plan",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 3,
+      "actual_rows": 3,
+      "elapsed_ms": 0.1254,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "D28"
+        ],
+        "candidate_count": 25,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": true
+      }
+    },
+    {
+      "set": "heldout",
+      "id": "X008",
+      "question": "Home-improvement buyers in the past three months among 18-34s vs 55 and over, 12 Oct",
+      "supplied_plan": true,
+      "baseline_verdict": "wrong",
+      "baseline_problems": [
+        "figures: 0% of the expected figures shown"
+      ],
+      "baseline_source": "CSI-US/tracker/HI1",
+      "baseline_path": "reader",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 2,
+      "actual_rows": 2,
+      "elapsed_ms": 0.3857,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "HI1"
+        ],
+        "candidate_count": 26,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": true
+      }
+    },
+    {
+      "set": "heldout",
+      "id": "X009",
+      "question": "Top 5 retailers people bought food from in the 16 Nov survey",
+      "supplied_plan": true,
+      "baseline_verdict": "right",
+      "baseline_problems": [],
+      "baseline_source": "CSI-US/tracker/Q4#1",
+      "baseline_path": "reader",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 5,
+      "actual_rows": 5,
+      "elapsed_ms": 0.3463,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "Q4"
+        ],
+        "candidate_count": 14,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": false
+      }
+    },
+    {
+      "set": "heldout",
+      "id": "X010",
+      "question": "Among denim buyers in the past 12 months (12 Oct), what share plan to buy denim in the next six months?",
+      "supplied_plan": true,
+      "baseline_verdict": "right",
+      "baseline_problems": [],
+      "baseline_source": "CSI-US/tracker/DNM2",
+      "baseline_path": "reader",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 1,
+      "actual_rows": 1,
+      "elapsed_ms": 0.114,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "DNM1",
+          "DNM2"
+        ],
+        "candidate_count": 16,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": true
+      }
+    },
+    {
+      "set": "heldout",
+      "id": "X011",
+      "question": "Breakdown of how people feel about tariffs' impact on the US economy, 28 Sep",
+      "supplied_plan": true,
+      "baseline_verdict": "right",
+      "baseline_problems": [],
+      "baseline_source": "CSI-US/tracker/TF2",
+      "baseline_path": "reader",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 6,
+      "actual_rows": 6,
+      "elapsed_ms": 0.2333,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "TF2"
+        ],
+        "candidate_count": 20,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": false
+      }
+    },
+    {
+      "set": "heldout",
+      "id": "X012",
+      "question": "What share of people have filed their 2026 income tax return, 14 Sep?",
+      "supplied_plan": true,
+      "baseline_verdict": "right",
+      "baseline_problems": [],
+      "baseline_source": "CSI-US/tracker/CS3",
+      "baseline_path": "reader",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 1,
+      "actual_rows": 1,
+      "elapsed_ms": 0.0982,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "CS3"
+        ],
+        "candidate_count": 20,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": false
+      }
+    },
+    {
+      "set": "heldout",
+      "id": "X013",
+      "question": "Share who bought from Costco or Sam's Club for food in the last two weeks (either), 16 Nov",
+      "supplied_plan": true,
+      "baseline_verdict": "wrong",
+      "baseline_problems": [
+        "figures: 0% of the expected figures shown"
+      ],
+      "baseline_source": "CSI-US/tracker/Q4#1",
+      "baseline_path": "reader",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 1,
+      "actual_rows": 1,
+      "elapsed_ms": 0.1022,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "Q4"
+        ],
+        "candidate_count": 26,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": true
+      }
+    },
+    {
+      "set": "heldout",
+      "id": "X014",
+      "question": "Rural vs urban: share who bought from Dollar General for food, in the 16 Nov survey",
+      "supplied_plan": true,
+      "baseline_verdict": "right",
+      "baseline_problems": [],
+      "baseline_source": "CSI-US/tracker/Q4#1",
+      "baseline_path": "reader",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 2,
+      "actual_rows": 2,
+      "elapsed_ms": 0.1612,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "Q4"
+        ],
+        "candidate_count": 30,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": true
+      }
+    },
+    {
+      "set": "heldout",
+      "id": "X015",
+      "question": "Expecting personal finances to get worse, each survey from 26 Oct to 16 Nov",
+      "supplied_plan": true,
+      "baseline_verdict": "right",
+      "baseline_problems": [],
+      "baseline_source": "CSI-US/tracker/CS1",
+      "baseline_path": "reader",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 4,
+      "actual_rows": 4,
+      "elapsed_ms": 0.2387,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "CS1"
+        ],
+        "candidate_count": 24,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": false
+      }
+    },
+    {
+      "set": "heldout",
+      "id": "X016",
+      "question": "Among GLP-1 users on 21 Sep, what statements apply since taking the medication? Top 3",
+      "supplied_plan": true,
+      "baseline_verdict": "right",
+      "baseline_problems": [],
+      "baseline_source": "CSI-US/tracker/GP5#1",
+      "baseline_path": "plan",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 3,
+      "actual_rows": 3,
+      "elapsed_ms": 0.2439,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "GP1",
+          "GP5"
+        ],
+        "candidate_count": 27,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": true
+      }
+    },
+    {
+      "set": "heldout",
+      "id": "X017",
+      "question": "What share of people have heard of AI, 5 Oct survey?",
+      "supplied_plan": true,
+      "baseline_verdict": "right",
+      "baseline_problems": [],
+      "baseline_source": "CSI-US/tracker/G1",
+      "baseline_path": "reader",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 1,
+      "actual_rows": 1,
+      "elapsed_ms": 0.0915,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "G1"
+        ],
+        "candidate_count": 22,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": false
+      }
+    },
+    {
+      "set": "heldout",
+      "id": "X018",
+      "question": "Among people who used generative AI on 5 Oct, do they use it personally, for work or both?",
+      "supplied_plan": true,
+      "baseline_verdict": "wrong",
+      "baseline_problems": [
+        "figures: 0% of the expected figures shown"
+      ],
+      "baseline_source": "CSI-US/tracker/D29",
+      "baseline_path": "plan",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 3,
+      "actual_rows": 3,
+      "elapsed_ms": 0.131,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "G6"
+        ],
+        "candidate_count": 16,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": true
+      }
+    },
+    {
+      "set": "heldout",
+      "id": "X019",
+      "question": "Luxury buying in the past three months for households under $50,000 vs $100,000 or more, 14 Sep",
+      "supplied_plan": true,
+      "baseline_verdict": "right",
+      "baseline_problems": [],
+      "baseline_source": "CSI-US/tracker/LX1",
+      "baseline_path": "reader",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 2,
+      "actual_rows": 2,
+      "elapsed_ms": 0.1656,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "LX1"
+        ],
+        "candidate_count": 29,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": true
+      }
+    },
+    {
+      "set": "heldout",
+      "id": "X020",
+      "question": "Across every survey from 26 Oct to 16 Nov pooled, what share bought groceries online?",
+      "supplied_plan": true,
+      "baseline_verdict": "wrong",
+      "baseline_problems": [
+        "figures: 0% of the expected figures shown"
+      ],
+      "baseline_source": "CSI-US/tracker/Q3#1",
+      "baseline_path": "reader",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 1,
+      "actual_rows": 1,
+      "elapsed_ms": 0.1957,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "Q3"
+        ],
+        "candidate_count": 31,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": true
+      }
+    },
+    {
+      "set": "heldout",
+      "id": "X021",
+      "question": "Among holiday purchasers on 2 Nov, which retailers did they buy from most? Top 3",
+      "supplied_plan": true,
+      "baseline_verdict": "right",
+      "baseline_problems": [],
+      "baseline_source": "CSI-US/tracker/XM2",
+      "baseline_path": "plan",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 3,
+      "actual_rows": 3,
+      "elapsed_ms": 0.5267,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "XM1",
+          "XM2"
+        ],
+        "candidate_count": 21,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": true
+      }
+    },
+    {
+      "set": "heldout",
+      "id": "X022",
+      "question": "What share bought from a dollar store in the past three months, 26 Oct?",
+      "supplied_plan": true,
+      "baseline_verdict": "right",
+      "baseline_problems": [],
+      "baseline_source": "CSI-US/tracker/DS1#1",
+      "baseline_path": "reader",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 1,
+      "actual_rows": 1,
+      "elapsed_ms": 0.0832,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "DS1"
+        ],
+        "candidate_count": 21,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": false
+      }
+    },
+    {
+      "set": "heldout",
+      "id": "X023",
+      "question": "Share who bought groceries both in a store and online on 16 Nov",
+      "supplied_plan": true,
+      "baseline_verdict": "right",
+      "baseline_problems": [],
+      "baseline_source": "CSI-US/tracker/Q3#1",
+      "baseline_path": "plan",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 1,
+      "actual_rows": 1,
+      "elapsed_ms": 0.1235,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "Q2",
+          "Q3"
+        ],
+        "candidate_count": 22,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [
+          "Q3"
+        ],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": true
+      }
+    },
+    {
+      "set": "heldout",
+      "id": "X024",
+      "question": "Men vs women: used social media to shop in the past three months, 19 Oct",
+      "supplied_plan": true,
+      "baseline_verdict": "right",
+      "baseline_problems": [],
+      "baseline_source": "CSI-US/tracker/SC1",
+      "baseline_path": "reader",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 2,
+      "actual_rows": 2,
+      "elapsed_ms": 0.1362,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "SC1"
+        ],
+        "candidate_count": 22,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": true
+      }
+    },
+    {
+      "set": "heldout",
+      "id": "X025",
+      "question": "Among people buying apparel on 2 Nov, how many would be willing to spend more for better fit?",
+      "supplied_plan": true,
+      "baseline_verdict": "wrong",
+      "baseline_problems": [
+        "figures: 0% of the expected figures shown"
+      ],
+      "baseline_source": "CSI-US/tracker/AP14",
+      "baseline_path": "reader",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 1,
+      "actual_rows": 1,
+      "elapsed_ms": 0.1103,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "AP14"
+        ],
+        "candidate_count": 24,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": true
+      }
+    },
+    {
+      "set": "heldout",
+      "id": "X026",
+      "question": "Did gas-price spending cuts change significantly between 14 Sep and 16 Nov?",
+      "supplied_plan": true,
+      "baseline_verdict": "right",
+      "baseline_problems": [],
+      "baseline_source": "CSI-US/tracker/D14#3",
+      "baseline_path": "plan",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 3,
+      "actual_rows": 3,
+      "elapsed_ms": 0.1326,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "D14"
+        ],
+        "candidate_count": 28,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": true
+      }
+    },
+    {
+      "set": "heldout",
+      "id": "X027",
+      "question": "Share who purchased anything on Amazon during Big Deal Days 2025, 12 Oct",
+      "supplied_plan": true,
+      "baseline_verdict": "wrong",
+      "baseline_problems": [
+        "question: Q4"
+      ],
+      "baseline_source": "CSI-US/tracker/Q4#1",
+      "baseline_path": "reader",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 1,
+      "actual_rows": 1,
+      "elapsed_ms": 0.085,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "BD1"
+        ],
+        "candidate_count": 25,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": false
+      }
+    },
+    {
+      "set": "heldout",
+      "id": "X028",
+      "question": "Who is more likely to have finished holiday shopping on 16 Nov: under 35 or 55 and older?",
+      "supplied_plan": true,
+      "baseline_verdict": "right",
+      "baseline_problems": [],
+      "baseline_source": "CSI-US/tracker/XM3",
+      "baseline_path": "plan",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 2,
+      "actual_rows": 2,
+      "elapsed_ms": 0.384,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "XM3"
+        ],
+        "candidate_count": 16,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": true
+      }
+    },
+    {
+      "set": "heldout",
+      "id": "X029",
+      "question": "How many of the 2 Nov apparel buyers bought footwear two weeks later?",
+      "supplied_plan": false,
+      "baseline_verdict": "wrong",
+      "baseline_problems": [
+        "question: answered a question it should decline"
+      ],
+      "baseline_source": "CSI-US/tracker/AP5",
+      "baseline_path": "reader",
+      "prior_baseline_equal": true
+    },
+    {
+      "set": "heldout",
+      "id": "X030",
+      "question": "Among people who noticed retail prices rising (28 Sep), what share changed their shopping to avoid tariffs?",
+      "supplied_plan": true,
+      "baseline_verdict": "wrong",
+      "baseline_problems": [
+        "figures: 0% of the expected figures shown"
+      ],
+      "baseline_source": "CSI-US/tracker/TF5#2",
+      "baseline_path": "reader",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 1,
+      "actual_rows": 1,
+      "elapsed_ms": 0.1045,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "IN1",
+          "TF5"
+        ],
+        "candidate_count": 21,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": true
+      }
+    },
+    {
+      "set": "heldout2",
+      "id": "Y001",
+      "question": "What share bought from an off-price store like T.J. Maxx in the past three months? 26 Oct survey",
+      "supplied_plan": true,
+      "baseline_verdict": "wrong",
+      "baseline_problems": [
+        "question: O2"
+      ],
+      "baseline_source": "CSI-US/tracker/O2",
+      "baseline_path": "reader",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 1,
+      "actual_rows": 1,
+      "elapsed_ms": 0.0994,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "O1"
+        ],
+        "candidate_count": 27,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": false
+      }
+    },
+    {
+      "set": "heldout2",
+      "id": "Y002",
+      "question": "Among people who bought on social media in the past three months (19 Oct), what types of new products did they buy? Top 3",
+      "supplied_plan": true,
+      "baseline_verdict": "right",
+      "baseline_problems": [],
+      "baseline_source": "CSI-US/tracker/SC6",
+      "baseline_path": "plan",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 3,
+      "actual_rows": 3,
+      "elapsed_ms": 0.236,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "SC6"
+        ],
+        "candidate_count": 24,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": true
+      }
+    },
+    {
+      "set": "heldout2",
+      "id": "Y003",
+      "question": "On 16 Nov, did more 18-34s than 55-and-overs buy anything online in the past two weeks?",
+      "supplied_plan": true,
+      "baseline_verdict": "refused",
+      "baseline_problems": [
+        "no answer"
+      ],
+      "baseline_source": null,
+      "baseline_path": "reader",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 2,
+      "actual_rows": 2,
+      "elapsed_ms": 0.4352,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "Q3"
+        ],
+        "candidate_count": 30,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": true
+      }
+    },
+    {
+      "set": "heldout2",
+      "id": "Y004",
+      "question": "Perplexity use in the last two weeks, each survey from 26 Oct to 16 Nov",
+      "supplied_plan": true,
+      "baseline_verdict": "right",
+      "baseline_problems": [],
+      "baseline_source": "CSI-US/tracker/D28",
+      "baseline_path": "reader",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 4,
+      "actual_rows": 4,
+      "elapsed_ms": 0.1785,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "D28"
+        ],
+        "candidate_count": 28,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": false
+      }
+    },
+    {
+      "set": "heldout2",
+      "id": "Y005",
+      "question": "What share used ChatGPT and also Claude in the last two weeks? 16 Nov",
+      "supplied_plan": true,
+      "baseline_verdict": "right",
+      "baseline_problems": [],
+      "baseline_source": "CSI-US/tracker/D28",
+      "baseline_path": "plan",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 1,
+      "actual_rows": 1,
+      "elapsed_ms": 0.0919,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "D28"
+        ],
+        "candidate_count": 27,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": true
+      }
+    },
+    {
+      "set": "heldout2",
+      "id": "Y006",
+      "question": "Among BNPL users on 21 Sep, what share use it more than 12 months ago?",
+      "supplied_plan": true,
+      "baseline_verdict": "right",
+      "baseline_problems": [],
+      "baseline_source": "CSI-US/tracker/BN6",
+      "baseline_path": "reader",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 1,
+      "actual_rows": 1,
+      "elapsed_ms": 0.1,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "BN6"
+        ],
+        "candidate_count": 26,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": true
+      }
+    },
+    {
+      "set": "heldout2",
+      "id": "Y007",
+      "question": "Did the share who think the economy will get worse change significantly between 26 Oct and 16 Nov?",
+      "supplied_plan": true,
+      "baseline_verdict": "right",
+      "baseline_problems": [],
+      "baseline_source": "CSI-US/tracker/CS2",
+      "baseline_path": "plan",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 3,
+      "actual_rows": 3,
+      "elapsed_ms": 0.1613,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "CS2"
+        ],
+        "candidate_count": 35,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": true
+      }
+    },
+    {
+      "set": "heldout2",
+      "id": "Y008",
+      "question": "Women vs men: share who went to a restaurant to dine in during the past two weeks, 16 Nov",
+      "supplied_plan": true,
+      "baseline_verdict": "right",
+      "baseline_problems": [],
+      "baseline_source": "CSI-US/tracker/Q1#1",
+      "baseline_path": "reader",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 2,
+      "actual_rows": 2,
+      "elapsed_ms": 0.1605,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "Q1"
+        ],
+        "candidate_count": 30,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": true
+      }
+    },
+    {
+      "set": "heldout2",
+      "id": "Y009",
+      "question": "What share have a personal Amazon Prime membership, 12 Oct survey?",
+      "supplied_plan": true,
+      "baseline_verdict": "wrong",
+      "baseline_problems": [
+        "figures: 0% of the expected figures shown"
+      ],
+      "baseline_source": "CSI-US/tracker/BD5",
+      "baseline_path": "reader",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 1,
+      "actual_rows": 1,
+      "elapsed_ms": 0.0966,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "BD5"
+        ],
+        "candidate_count": 28,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": false
+      }
+    },
+    {
+      "set": "heldout2",
+      "id": "Y010",
+      "question": "Among home-improvement buyers on 12 Oct, what factors matter most when choosing a retailer? Top 3",
+      "supplied_plan": true,
+      "baseline_verdict": "right",
+      "baseline_problems": [],
+      "baseline_source": "CSI-US/tracker/HI6",
+      "baseline_path": "plan",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 3,
+      "actual_rows": 3,
+      "elapsed_ms": 0.4762,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "HI1",
+          "HI6"
+        ],
+        "candidate_count": 27,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": true
+      }
+    },
+    {
+      "set": "heldout2",
+      "id": "Y011",
+      "question": "Share who bought food from either Aldi or Trader Joe's in the past two weeks, 16 Nov",
+      "supplied_plan": true,
+      "baseline_verdict": "wrong",
+      "baseline_problems": [
+        "figures: 0% of the expected figures shown"
+      ],
+      "baseline_source": "CSI-US/tracker/Q4#1",
+      "baseline_path": "reader",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 1,
+      "actual_rows": 1,
+      "elapsed_ms": 0.1275,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "Q4"
+        ],
+        "candidate_count": 25,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": true
+      }
+    },
+    {
+      "set": "heldout2",
+      "id": "Y012",
+      "question": "Footwear purchasing in the past three months for households under $50,000 vs $100,000 or more, 16 Nov",
+      "supplied_plan": true,
+      "baseline_verdict": "right",
+      "baseline_problems": [],
+      "baseline_source": "CSI-US/tracker/FW1",
+      "baseline_path": "reader",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 2,
+      "actual_rows": 2,
+      "elapsed_ms": 0.1727,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "FW1"
+        ],
+        "candidate_count": 29,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": true
+      }
+    },
+    {
+      "set": "heldout2",
+      "id": "Y013",
+      "question": "19 Oct funnel: used social media to shop \u2192 bought on social media \u2192 bought new products there",
+      "supplied_plan": true,
+      "baseline_verdict": "right",
+      "baseline_problems": [],
+      "baseline_source": "CSI-US/tracker/SC1",
+      "baseline_path": "plan",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 3,
+      "actual_rows": 3,
+      "elapsed_ms": 0.1662,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "SC1",
+          "SC3",
+          "SC4"
+        ],
+        "candidate_count": 12,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": true
+      }
+    },
+    {
+      "set": "heldout2",
+      "id": "Y014",
+      "question": "How many people consider buying diamond jewelry, 21 Sep survey?",
+      "supplied_plan": true,
+      "baseline_verdict": "right",
+      "baseline_problems": [],
+      "baseline_source": "CSI-US/tracker/DJ1",
+      "baseline_path": "reader",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 1,
+      "actual_rows": 1,
+      "elapsed_ms": 0.123,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "DJ1"
+        ],
+        "candidate_count": 23,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": false
+      }
+    },
+    {
+      "set": "heldout2",
+      "id": "Y015",
+      "question": "Among people with an Amazon Prime membership of their own (12 Oct), what share made holiday gift purchases during Big Deal Days?",
+      "supplied_plan": true,
+      "baseline_verdict": "wrong",
+      "baseline_problems": [
+        "figures: 0% of the expected figures shown"
+      ],
+      "baseline_source": "CSI-US/tracker/BD4#2",
+      "baseline_path": "reader",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 1,
+      "actual_rows": 1,
+      "elapsed_ms": 0.1311,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "BD4",
+          "BD5"
+        ],
+        "candidate_count": 17,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": true
+      }
+    },
+    {
+      "set": "heldout2",
+      "id": "Y016",
+      "question": "Across every survey from 26 Oct to 16 Nov pooled, what share bought groceries in a store?",
+      "supplied_plan": true,
+      "baseline_verdict": "wrong",
+      "baseline_problems": [
+        "figures: 0% of the expected figures shown"
+      ],
+      "baseline_source": "CSI-US/tracker/Q2#1",
+      "baseline_path": "reader",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 1,
+      "actual_rows": 1,
+      "elapsed_ms": 0.2182,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "Q2"
+        ],
+        "candidate_count": 28,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": true
+      }
+    },
+    {
+      "set": "heldout2",
+      "id": "Y017",
+      "question": "Among Walmart food shoppers on 16 Nov, what share did NOT also buy food at Target?",
+      "supplied_plan": true,
+      "baseline_verdict": "wrong",
+      "baseline_problems": [
+        "figures: 0% of the expected figures shown"
+      ],
+      "baseline_source": "CSI-US/tracker/Q5#1",
+      "baseline_path": "plan",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 1,
+      "actual_rows": 1,
+      "elapsed_ms": 0.1553,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "Q4"
+        ],
+        "candidate_count": 15,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": true
+      }
+    },
+    {
+      "set": "heldout2",
+      "id": "Y018",
+      "question": "Breakdown of how much people spent on footwear in the past three months, 16 Nov",
+      "supplied_plan": true,
+      "baseline_verdict": "wrong",
+      "baseline_problems": [
+        "figures: 25% of the expected figures shown"
+      ],
+      "baseline_source": "CSI-US/tracker/FW6",
+      "baseline_path": "reader",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 12,
+      "actual_rows": 12,
+      "elapsed_ms": 0.4422,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "FW6"
+        ],
+        "candidate_count": 21,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": false
+      }
+    },
+    {
+      "set": "heldout2",
+      "id": "Y019",
+      "question": "Are people who cut spending because of gas prices more likely to say the economy will get worse? 16 Nov",
+      "supplied_plan": true,
+      "baseline_verdict": "right",
+      "baseline_problems": [],
+      "baseline_source": "CSI-US/tracker/CS2",
+      "baseline_path": "plan",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 2,
+      "actual_rows": 2,
+      "elapsed_ms": 0.1995,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "CS2",
+          "D14"
+        ],
+        "candidate_count": 32,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": true
+      }
+    },
+    {
+      "set": "heldout2",
+      "id": "Y020",
+      "question": "What share expect their Halloween 2026 spending to be more than last year, 14 Sep?",
+      "supplied_plan": true,
+      "baseline_verdict": "wrong",
+      "baseline_problems": [
+        "question: HW3"
+      ],
+      "baseline_source": "CSI-US/tracker/HW3#1",
+      "baseline_path": "reader",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 1,
+      "actual_rows": 1,
+      "elapsed_ms": 0.1291,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "HW2"
+        ],
+        "candidate_count": 26,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": false
+      }
+    },
+    {
+      "set": "heldout2",
+      "id": "Y021",
+      "question": "Top 3 nonfood retailers in the 16 Nov survey",
+      "supplied_plan": true,
+      "baseline_verdict": "right",
+      "baseline_problems": [],
+      "baseline_source": "CSI-US/tracker/Q5#1",
+      "baseline_path": "reader",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 3,
+      "actual_rows": 3,
+      "elapsed_ms": 0.287,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "Q5"
+        ],
+        "candidate_count": 14,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": false
+      }
+    },
+    {
+      "set": "heldout2",
+      "id": "Y022",
+      "question": "Dollar-store buying in the past three months: under 30 vs 60 and over, 26 Oct",
+      "supplied_plan": true,
+      "baseline_verdict": "right",
+      "baseline_problems": [],
+      "baseline_source": "CSI-US/tracker/DS1#1",
+      "baseline_path": "plan",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 2,
+      "actual_rows": 2,
+      "elapsed_ms": 0.3708,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "DS1"
+        ],
+        "candidate_count": 23,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": true
+      }
+    },
+    {
+      "set": "heldout2",
+      "id": "Y023",
+      "question": "Among holiday purchasers, Target's share in each of the last four weeks",
+      "supplied_plan": true,
+      "baseline_verdict": "wrong",
+      "baseline_problems": [
+        "figures: 75% of the expected figures shown"
+      ],
+      "baseline_source": "CSI-US/tracker/XM2",
+      "baseline_path": "reader",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 4,
+      "actual_rows": 4,
+      "elapsed_ms": 0.254,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "XM1",
+          "XM2"
+        ],
+        "candidate_count": 23,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": true
+      }
+    },
+    {
+      "set": "heldout2",
+      "id": "Y024",
+      "question": "On 9 Nov, what share both shopped at Costco and left a store without buying in the last six months?",
+      "supplied_plan": true,
+      "baseline_verdict": "wrong",
+      "baseline_problems": [
+        "figures: 0% of the expected figures shown"
+      ],
+      "baseline_source": "CSI-US/tracker/EH1#1",
+      "baseline_path": "plan",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 1,
+      "actual_rows": 1,
+      "elapsed_ms": 0.1016,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "EH1",
+          "M1"
+        ],
+        "candidate_count": 23,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": true
+      }
+    },
+    {
+      "set": "heldout2",
+      "id": "Y025",
+      "question": "Share of people who used social media for shopping in the past three months, 19 Oct",
+      "supplied_plan": true,
+      "baseline_verdict": "right",
+      "baseline_problems": [],
+      "baseline_source": "CSI-US/tracker/SC1",
+      "baseline_path": "reader",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 1,
+      "actual_rows": 1,
+      "elapsed_ms": 0.0883,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "SC1"
+        ],
+        "candidate_count": 25,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": true
+      }
+    },
+    {
+      "set": "heldout2",
+      "id": "Y026",
+      "question": "Strong Republicans vs strong Democrats: changed shopping to avoid tariffs, 28 Sep",
+      "supplied_plan": true,
+      "baseline_verdict": "refused",
+      "baseline_problems": [
+        "no answer"
+      ],
+      "baseline_source": null,
+      "baseline_path": "reader",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 2,
+      "actual_rows": 2,
+      "elapsed_ms": 0.171,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "TF5"
+        ],
+        "candidate_count": 29,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": true
+      }
+    },
+    {
+      "set": "heldout2",
+      "id": "Y027",
+      "question": "Is Walmart's share of nonfood shoppers on 16 Nov significantly different from 14 Sep?",
+      "supplied_plan": true,
+      "baseline_verdict": "right",
+      "baseline_problems": [],
+      "baseline_source": "CSI-US/tracker/Q5#1",
+      "baseline_path": "plan",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 3,
+      "actual_rows": 3,
+      "elapsed_ms": 0.1462,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "Q5"
+        ],
+        "candidate_count": 16,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": true
+      }
+    },
+    {
+      "set": "heldout2",
+      "id": "Y028",
+      "question": "Among people planning to spend on New Year's (26 Oct), how will their spending compare with last year?",
+      "supplied_plan": true,
+      "baseline_verdict": "refused",
+      "baseline_problems": [
+        "no answer"
+      ],
+      "baseline_source": null,
+      "baseline_path": "-",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 6,
+      "actual_rows": 6,
+      "elapsed_ms": 0.2098,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "NY2"
+        ],
+        "candidate_count": 20,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": true
+      }
+    },
+    {
+      "set": "heldout2",
+      "id": "Y029",
+      "question": "Which of the 9 Nov respondents also answered on 2 Nov?",
+      "supplied_plan": false,
+      "baseline_verdict": "right",
+      "baseline_problems": [],
+      "baseline_source": null,
+      "baseline_path": "-",
+      "prior_baseline_equal": true
+    },
+    {
+      "set": "heldout2",
+      "id": "Y030",
+      "question": "Share who used any AI tool in the last two weeks, each survey from 26 Oct to 16 Nov",
+      "supplied_plan": true,
+      "baseline_verdict": "right",
+      "baseline_problems": [],
+      "baseline_source": "CSI-US/tracker/D28",
+      "baseline_path": "reader",
+      "prior_baseline_equal": true,
+      "exact": true,
+      "expected_rows": 4,
+      "actual_rows": 4,
+      "elapsed_ms": 0.2315,
+      "missing_rows": [],
+      "extra_rows": [],
+      "candidate_recall": {
+        "required_codes": [
+          "D28"
+        ],
+        "candidate_count": 30,
+        "missing_from_candidate_union": [],
+        "missing_from_planner_top_k": [],
+        "planner_top_k": 14,
+        "passes_paid_plan_trigger": false
+      }
+    }
+  ]
+}

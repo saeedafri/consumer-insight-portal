@@ -1,0 +1,16 @@
+{
+  "content": "[\n  {\"id\": \"A1\", \"op\": \"share\", \"refs\": [\"a\"]},\n  {\"id\": \"A2\", \"op\": \"share\", \"refs\": [\"b\"]},\n  {\"id\": \"A3\", \"op\": \"change\", \"refs\": [\"b\", \"a\"]},\n  {\"id\": \"A4\", \"op\": \"share\", \"refs\": [\"d\"]},\n  {\"id\": \"A5\", \"op\": \"count\", \"refs\": [\"d\"]},\n  {\"id\": \"B1\", \"op\": \"share\", \"refs\": [\"f\"]},\n  {\"id\": \"B2\", \"op\": \"share\", \"refs\": [\"g\"]},\n  {\"id\": \"B3\", \"op\": \"change\", \"refs\": [\"g\", \"e\"]},\n  {\"id\": \"B4\", \"op\": \"unavailable\", \"refs\": []},\n  {\"id\": \"C1\", \"op\": \"count\", \"refs\": [\"h\"]},\n  {\"id\": \"C2\", \"op\": \"share\", \"refs\": [\"i\"]},\n  {\"id\": \"C3\", \"op\": \"share\", \"refs\": [\"j\"]},\n  {\"id\": \"C4\", \"op\": \"change\", \"refs\": [\"j\", \"m\"]},\n  {\"id\": \"C5\", \"op\": \"change\", \"refs\": [\"i\", \"l\"]},\n  {\"id\": \"D1\", \"op\": \"clarify\", \"refs\": []},\n  {\"id\": \"D2\", \"op\": \"share\", \"refs\": [\"b\"]}\n]",
+  "usage": {
+    "promptTokenCount": 1099,
+    "candidatesTokenCount": 350,
+    "totalTokenCount": 1449,
+    "promptTokensDetails": [
+      {
+        "modality": "TEXT",
+        "tokenCount": 1099
+      }
+    ],
+    "serviceTier": "standard"
+  },
+  "model": "gemini-3.5-flash-lite"
+}

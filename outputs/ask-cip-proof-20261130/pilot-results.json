@@ -1,0 +1,73 @@
+{
+  "trial-claude-direct": {
+    "status": "no answer",
+    "reason": "Claude error: You've hit your weekly limit \u00b7 resets Dec 2 at 10:30pm (Asia/Calcutta)"
+  },
+  "trial-claude-plan": {
+    "status": "no answer",
+    "reason": "Claude error: You've hit your weekly limit \u00b7 resets Dec 2 at 10:30pm (Asia/Calcutta)"
+  },
+  "trial-flash-direct": {
+    "status": "no answer",
+    "reason": "The read operation timed out"
+  },
+  "trial-flash-plan": {
+    "status": "no answer",
+    "reason": "The read operation timed out"
+  },
+  "trial-flashminimal-direct": {
+    "status": "no answer",
+    "reason": "The read operation timed out"
+  },
+  "trial-flashminimal-plan": {
+    "status": "no answer",
+    "reason": "The read operation timed out"
+  },
+  "trial-gemini-direct": {
+    "model": "gemini-3.5-flash-lite",
+    "correct": 13,
+    "of": 16,
+    "failures": [
+      "B3",
+      "C4",
+      "C5"
+    ],
+    "input_tokens": 1106,
+    "output_tokens": 445,
+    "correct_if_same_selected_rows_executed": 16,
+    "estimated_standard_usd": 0.0014443
+  },
+  "trial-gemini-plan": {
+    "model": "gemini-3.5-flash-lite",
+    "correct": 16,
+    "of": 16,
+    "failures": [],
+    "input_tokens": 1099,
+    "output_tokens": 350,
+    "estimated_standard_usd": 0.0012047
+  },
+  "trial-repeat-direct": {
+    "model": "gemini-3.5-flash-lite",
+    "correct": 14,
+    "of": 16,
+    "failures": [
+      "B3",
+      "C4"
+    ],
+    "input_tokens": 1106,
+    "output_tokens": 746,
+    "correct_if_same_selected_rows_executed": 16,
+    "estimated_standard_usd": 0.0021968
+  },
+  "trial-repeat-plan": {
+    "model": "gemini-3.5-flash-lite",
+    "correct": 15,
+    "of": 16,
+    "failures": [
+      "B3"
+    ],
+    "input_tokens": 1099,
+    "output_tokens": 350,
+    "estimated_standard_usd": 0.0012047
+  }
+}

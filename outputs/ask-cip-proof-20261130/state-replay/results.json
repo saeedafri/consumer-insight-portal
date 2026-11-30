@@ -1,0 +1,3833 @@
+{
+  "publication": "/Users/mohdsaeedafri/All-Code-Base/cip-test/data/published/preview/.build-20261128T095025127021Z/api/v1",
+  "code": "6ebfc87c49c6323075d0ec25f615a80a6307bbd613d855e57b9d2bb531c5d433",
+  "blocked_outbound_attempts": 0,
+  "totals": {
+    "seed": {
+      "n": 32,
+      "applied": 0,
+      "incumbent": 32,
+      "incumbent_errors": {},
+      "candidate": 32,
+      "candidate_errors": {},
+      "unchanged": 32
+    },
+    "eligible": {
+      "n": 48,
+      "applied": 45,
+      "incumbent": 24,
+      "incumbent_errors": {
+        "no_figures": 10,
+        "source": 12,
+        "period": 12,
+        "option": 10,
+        "share_or_base": 12
+      },
+      "candidate": 46,
+      "candidate_errors": {
+        "source": 2,
+        "period": 2,
+        "option": 2,
+        "share_or_base": 2
+      },
+      "unchanged": 3
+    },
+    "gender_replace": {
+      "n": 16,
+      "applied": 16,
+      "incumbent": 8,
+      "incumbent_errors": {
+        "no_figures": 8
+      },
+      "candidate": 16,
+      "candidate_errors": {},
+      "unchanged": 0
+    },
+    "option_after_gender": {
+      "n": 16,
+      "applied": 15,
+      "incumbent": 16,
+      "incumbent_errors": {},
+      "candidate": 16,
+      "candidate_errors": {},
+      "unchanged": 1
+    },
+    "gender_after_option": {
+      "n": 16,
+      "applied": 14,
+      "incumbent": 0,
+      "incumbent_errors": {
+        "source": 12,
+        "period": 12,
+        "option": 10,
+        "share_or_base": 12,
+        "no_figures": 2
+      },
+      "candidate": 14,
+      "candidate_errors": {
+        "source": 2,
+        "period": 2,
+        "option": 2,
+        "share_or_base": 2
+      },
+      "unchanged": 2
+    },
+    "negative_control": {
+      "n": 16,
+      "applied": 0,
+      "incumbent": 16,
+      "incumbent_errors": {},
+      "candidate": 16,
+      "candidate_errors": {},
+      "unchanged": 16
+    }
+  },
+  "turns": [
+    {
+      "case": "Q4:Amazon:gender_replace",
+      "group": "gender_replace",
+      "turn": 0,
+      "q": "What share of US respondents bought food products from Amazon in the survey on 23 November 2026?",
+      "gold": {
+        "q": "What share of US respondents bought food products from Amazon in the survey on 23 November 2026?",
+        "code": "Q4",
+        "option": "Amazon",
+        "gender": null,
+        "date": "2026-11-23",
+        "survey_id": 725,
+        "share": 26.2,
+        "base": 404
+      },
+      "incumbent": {
+        "problems": [],
+        "applied": false,
+        "key": "CSI-US/tracker/Q4#1",
+        "focus": [
+          "Amazon"
+        ],
+        "cuts": {},
+        "headline": "Amazon: about one in four (26.2%) on 23 Nov 2026. That is about the same as on 16 Nov 2026 (24.8%) for Amazon."
+      },
+      "candidate": {
+        "problems": [],
+        "applied": false,
+        "key": "CSI-US/tracker/Q4#1",
+        "focus": [
+          "Amazon"
+        ],
+        "cuts": {},
+        "headline": "Amazon: about one in four (26.2%) on 23 Nov 2026. That is about the same as on 16 Nov 2026 (24.8%) for Amazon."
+      }
+    },
+    {
+      "case": "Q4:Amazon:gender_replace",
+      "group": "gender_replace",
+      "turn": 1,
+      "q": "What about women?",
+      "gold": {
+        "q": "What about women?",
+        "code": "Q4",
+        "option": "Amazon",
+        "gender": "Female",
+        "date": "2026-11-23",
+        "survey_id": 725,
+        "share": 23.0,
+        "base": 200
+      },
+      "incumbent": {
+        "problems": [],
+        "applied": false,
+        "key": "CSI-US/tracker/Q4#1",
+        "focus": [
+          "Amazon"
+        ],
+        "cuts": {
+          "gender": [
+            "Female"
+          ]
+        },
+        "headline": "23.0% among women said Amazon on 23 Nov 2026 (46 of 200 respondents)."
+      },
+      "candidate": {
+        "problems": [],
+        "applied": true,
+        "key": "CSI-US/tracker/Q4#1",
+        "focus": [
+          "Amazon"
+        ],
+        "cuts": {
+          "gender": [
+            "Female"
+          ]
+        },
+        "headline": "Amazon: 23.0% of Female (200 asked), 2026-11-23."
+      }
+    },
+    {
+      "case": "Q4:Amazon:gender_replace",
+      "group": "gender_replace",
+      "turn": 2,
+      "q": "Same thing, but only men?",
+      "gold": {
+        "q": "Same thing, but only men?",
+        "code": "Q4",
+        "option": "Amazon",
+        "gender": "Male",
+        "date": "2026-11-23",
+        "survey_id": 725,
+        "share": 30.0,
+        "base": 200
+      },
+      "incumbent": {
+        "problems": [
+          "no_figures"
+        ],
+        "applied": false,
+        "key": null,
+        "focus": null,
+        "cuts": {
+          "gender": [
+            "Male"
+          ]
+        },
+        "headline": null
+      },
+      "candidate": {
+        "problems": [],
+        "applied": true,
+        "key": "CSI-US/tracker/Q4#1",
+        "focus": [
+          "Amazon"
+        ],
+        "cuts": {
+          "gender": [
+            "Male"
+          ]
+        },
+        "headline": "Amazon: 30.0% of Male (200 asked), 2026-11-23."
+      }
+    },
+    {
+      "case": "Q4:Amazon:option_after_gender",
+      "group": "option_after_gender",
+      "turn": 0,
+      "q": "What share of US respondents bought food products from Amazon in the survey on 23 November 2026?",
+      "gold": {
+        "q": "What share of US respondents bought food products from Amazon in the survey on 23 November 2026?",
+        "code": "Q4",
+        "option": "Amazon",
+        "gender": null,
+        "date": "2026-11-23",
+        "survey_id": 725,
+        "share": 26.2,
+        "base": 404
+      },
+      "incumbent": {
+        "problems": [],
+        "applied": false,
+        "key": "CSI-US/tracker/Q4#1",
+        "focus": [
+          "Amazon"
+        ],
+        "cuts": {},
+        "headline": "Amazon: about one in four (26.2%) on 23 Nov 2026. That is about the same as on 16 Nov 2026 (24.8%) for Amazon."
+      },
+      "candidate": {
+        "problems": [],
+        "applied": false,
+        "key": "CSI-US/tracker/Q4#1",
+        "focus": [
+          "Amazon"
+        ],
+        "cuts": {},
+        "headline": "Amazon: about one in four (26.2%) on 23 Nov 2026. That is about the same as on 16 Nov 2026 (24.8%) for Amazon."
+      }
+    },
+    {
+      "case": "Q4:Amazon:option_after_gender",
+      "group": "option_after_gender",
+      "turn": 1,
+      "q": "For men instead?",
+      "gold": {
+        "q": "For men instead?",
+        "code": "Q4",
+        "option": "Amazon",
+        "gender": "Male",
+        "date": "2026-11-23",
+        "survey_id": 725,
+        "share": 30.0,
+        "base": 200
+      },
+      "incumbent": {
+        "problems": [],
+        "applied": false,
+        "key": "CSI-US/tracker/Q4#1",
+        "focus": [
+          "Amazon"
+        ],
+        "cuts": {
+          "gender": [
+            "Male"
+          ]
+        },
+        "headline": "30.0% among men said Amazon on 23 Nov 2026 (60 of 200 respondents)."
+      },
+      "candidate": {
+        "problems": [],
+        "applied": true,
+        "key": "CSI-US/tracker/Q4#1",
+        "focus": [
+          "Amazon"
+        ],
+        "cuts": {
+          "gender": [
+            "Male"
+          ]
+        },
+        "headline": "Amazon: 30.0% of Male (200 asked), 2026-11-23."
+      }
+    },
+    {
+      "case": "Q4:Amazon:option_after_gender",
+      "group": "option_after_gender",
+      "turn": 2,
+      "q": "What about Walmart?",
+      "gold": {
+        "q": "What about Walmart?",
+        "code": "Q4",
+        "option": "Walmart",
+        "gender": "Male",
+        "date": "2026-11-23",
+        "survey_id": 725,
+        "share": 62.5,
+        "base": 200
+      },
+      "incumbent": {
+        "problems": [],
+        "applied": false,
+        "key": "CSI-US/tracker/Q4#1",
+        "focus": [
+          "Walmart"
+        ],
+        "cuts": {
+          "gender": [
+            "Male"
+          ]
+        },
+        "headline": "62.5% among men said Walmart on 23 Nov 2026 (125 of 200 respondents)."
+      },
+      "candidate": {
+        "problems": [],
+        "applied": true,
+        "key": "CSI-US/tracker/Q4#1",
+        "focus": [
+          "Walmart"
+        ],
+        "cuts": {
+          "gender": [
+            "Male"
+          ]
+        },
+        "headline": "Walmart: 62.5% of Male (200 asked), 2026-11-23."
+      }
+    },
+    {
+      "case": "Q4:Amazon:gender_after_option",
+      "group": "gender_after_option",
+      "turn": 0,
+      "q": "What share of US respondents bought food products from Amazon in the survey on 23 November 2026?",
+      "gold": {
+        "q": "What share of US respondents bought food products from Amazon in the survey on 23 November 2026?",
+        "code": "Q4",
+        "option": "Amazon",
+        "gender": null,
+        "date": "2026-11-23",
+        "survey_id": 725,
+        "share": 26.2,
+        "base": 404
+      },
+      "incumbent": {
+        "problems": [],
+        "applied": false,
+        "key": "CSI-US/tracker/Q4#1",
+        "focus": [
+          "Amazon"
+        ],
+        "cuts": {},
+        "headline": "Amazon: about one in four (26.2%) on 23 Nov 2026. That is about the same as on 16 Nov 2026 (24.8%) for Amazon."
+      },
+      "candidate": {
+        "problems": [],
+        "applied": false,
+        "key": "CSI-US/tracker/Q4#1",
+        "focus": [
+          "Amazon"
+        ],
+        "cuts": {},
+        "headline": "Amazon: about one in four (26.2%) on 23 Nov 2026. That is about the same as on 16 Nov 2026 (24.8%) for Amazon."
+      }
+    },
+    {
+      "case": "Q4:Amazon:gender_after_option",
+      "group": "gender_after_option",
+      "turn": 1,
+      "q": "Switch to Walmart instead.",
+      "gold": {
+        "q": "Switch to Walmart instead.",
+        "code": "Q4",
+        "option": "Walmart",
+        "gender": null,
+        "date": "2026-11-23",
+        "survey_id": 725,
+        "share": 66.1,
+        "base": 404
+      },
+      "incumbent": {
+        "problems": [
+          "source",
+          "period",
+          "option",
+          "share_or_base"
+        ],
+        "applied": false,
+        "key": "CSI-US/tracker/DP5",
+        "focus": [],
+        "cuts": {},
+        "headline": "\u201cOnline-only retailer / marketplace (e.g., Amazon, eBay, Wayfair)\u201d: 27.9% on 21 Sep 2026, about the same as on 18 Dec 2023 (34.9%), and about the same as on 29 Jun 2026 (35.5%)."
+      },
+      "candidate": {
+        "problems": [],
+        "applied": true,
+        "key": "CSI-US/tracker/Q4#1",
+        "focus": [
+          "Walmart"
+        ],
+        "cuts": {},
+        "headline": "Walmart: 66.1% of all respondents (404 asked), 2026-11-23."
+      }
+    },
+    {
+      "case": "Q4:Amazon:gender_after_option",
+      "group": "gender_after_option",
+      "turn": 2,
+      "q": "What about female respondents?",
+      "gold": {
+        "q": "What about female respondents?",
+        "code": "Q4",
+        "option": "Walmart",
+        "gender": "Female",
+        "date": "2026-11-23",
+        "survey_id": 725,
+        "share": 69.5,
+        "base": 200
+      },
+      "incumbent": {
+        "problems": [
+          "source",
+          "period",
+          "option",
+          "share_or_base"
+        ],
+        "applied": false,
+        "key": "CSI-US/tracker/DP5",
+        "focus": [],
+        "cuts": {
+          "gender": [
+            "Female"
+          ]
+        },
+        "headline": "29.4% among women said \u201cOnline-only retailer / marketplace (e.g., Amazon, eBay, Wayfair)\u201d on 21 Sep 2026 (30 of 102 respondents)."
+      },
+      "candidate": {
+        "problems": [],
+        "applied": true,
+        "key": "CSI-US/tracker/Q4#1",
+        "focus": [
+          "Walmart"
+        ],
+        "cuts": {
+          "gender": [
+            "Female"
+          ]
+        },
+        "headline": "Walmart: 69.5% of Female (200 asked), 2026-11-23."
+      }
+    },
+    {
+      "case": "Q4:Amazon:negative_control",
+      "group": "negative_control",
+      "turn": 0,
+      "q": "What share of US respondents bought food products from Amazon in the survey on 23 November 2026?",
+      "gold": {
+        "q": "What share of US respondents bought food products from Amazon in the survey on 23 November 2026?",
+        "code": "Q4",
+        "option": "Amazon",
+        "gender": null,
+        "date": "2026-11-23",
+        "survey_id": 725,
+        "share": 26.2,
+        "base": 404
+      },
+      "incumbent": {
+        "problems": [],
+        "applied": false,
+        "key": "CSI-US/tracker/Q4#1",
+        "focus": [
+          "Amazon"
+        ],
+        "cuts": {},
+        "headline": "Amazon: about one in four (26.2%) on 23 Nov 2026. That is about the same as on 16 Nov 2026 (24.8%) for Amazon."
+      },
+      "candidate": {
+        "problems": [],
+        "applied": false,
+        "key": "CSI-US/tracker/Q4#1",
+        "focus": [
+          "Amazon"
+        ],
+        "cuts": {},
+        "headline": "Amazon: about one in four (26.2%) on 23 Nov 2026. That is about the same as on 16 Nov 2026 (24.8%) for Amazon."
+      }
+    },
+    {
+      "case": "Q4:Amazon:negative_control",
+      "group": "negative_control",
+      "turn": 1,
+      "q": "What about Amazon's stock price?",
+      "gold": {
+        "q": "What about Amazon's stock price?",
+        "mode": "none"
+      },
+      "incumbent": {
+        "problems": [],
+        "applied": false,
+        "key": null,
+        "focus": null,
+        "cuts": {},
+        "headline": null
+      },
+      "candidate": {
+        "problems": [],
+        "applied": false,
+        "key": null,
+        "focus": null,
+        "cuts": {},
+        "headline": null
+      }
+    },
+    {
+      "case": "Q4:Amazon:negative_control",
+      "group": "negative_control",
+      "turn": 2,
+      "q": "What share of US respondents bought nonfood products from Amazon in the survey on 23 November 2026?",
+      "gold": {
+        "q": "What share of US respondents bought nonfood products from Amazon in the survey on 23 November 2026?",
+        "code": "Q5",
+        "option": "Amazon",
+        "gender": null,
+        "date": "2026-11-23",
+        "survey_id": 725,
+        "share": 46.8,
+        "base": 404
+      },
+      "incumbent": {
+        "problems": [],
+        "applied": false,
+        "key": "CSI-US/tracker/Q5#1",
+        "focus": [
+          "Amazon"
+        ],
+        "cuts": {},
+        "headline": "Amazon: 46.8% on 23 Nov 2026. That is about the same as on 16 Nov 2026 (41.8%) for Amazon."
+      },
+      "candidate": {
+        "problems": [],
+        "applied": false,
+        "key": "CSI-US/tracker/Q5#1",
+        "focus": [
+          "Amazon"
+        ],
+        "cuts": {},
+        "headline": "Amazon: 46.8% on 23 Nov 2026. That is about the same as on 16 Nov 2026 (41.8%) for Amazon."
+      }
+    },
+    {
+      "case": "Q4:Walmart:gender_replace",
+      "group": "gender_replace",
+      "turn": 0,
+      "q": "What share of US respondents bought food products from Walmart in the survey on 23 November 2026?",
+      "gold": {
+        "q": "What share of US respondents bought food products from Walmart in the survey on 23 November 2026?",
+        "code": "Q4",
+        "option": "Walmart",
+        "gender": null,
+        "date": "2026-11-23",
+        "survey_id": 725,
+        "share": 66.1,
+        "base": 404
+      },
+      "incumbent": {
+        "problems": [],
+        "applied": false,
+        "key": "CSI-US/tracker/Q4#1",
+        "focus": [
+          "Walmart"
+        ],
+        "cuts": {},
+        "headline": "Walmart: about two in three (66.1%) on 23 Nov 2026. That is about the same as on 16 Nov 2026 (64.9%) for Walmart."
+      },
+      "candidate": {
+        "problems": [],
+        "applied": false,
+        "key": "CSI-US/tracker/Q4#1",
+        "focus": [
+          "Walmart"
+        ],
+        "cuts": {},
+        "headline": "Walmart: about two in three (66.1%) on 23 Nov 2026. That is about the same as on 16 Nov 2026 (64.9%) for Walmart."
+      }
+    },
+    {
+      "case": "Q4:Walmart:gender_replace",
+      "group": "gender_replace",
+      "turn": 1,
+      "q": "What about women?",
+      "gold": {
+        "q": "What about women?",
+        "code": "Q4",
+        "option": "Walmart",
+        "gender": "Female",
+        "date": "2026-11-23",
+        "survey_id": 725,
+        "share": 69.5,
+        "base": 200
+      },
+      "incumbent": {
+        "problems": [],
+        "applied": false,
+        "key": "CSI-US/tracker/Q4#1",
+        "focus": [
+          "Walmart"
+        ],
+        "cuts": {
+          "gender": [
+            "Female"
+          ]
+        },
+        "headline": "69.5% among women said Walmart on 23 Nov 2026 (139 of 200 respondents)."
+      },
+      "candidate": {
+        "problems": [],
+        "applied": true,
+        "key": "CSI-US/tracker/Q4#1",
+        "focus": [
+          "Walmart"
+        ],
+        "cuts": {
+          "gender": [
+            "Female"
+          ]
+        },
+        "headline": "Walmart: 69.5% of Female (200 asked), 2026-11-23."
+      }
+    },
+    {
+      "case": "Q4:Walmart:gender_replace",
+      "group": "gender_replace",
+      "turn": 2,
+      "q": "Same thing, but only men?",
+      "gold": {
+        "q": "Same thing, but only men?",
+        "code": "Q4",
+        "option": "Walmart",
+        "gender": "Male",
+        "date": "2026-11-23",
+        "survey_id": 725,
+        "share": 62.5,
+        "base": 200
+      },
+      "incumbent": {
+        "problems": [
+          "no_figures"
+        ],
+        "applied": false,
+        "key": null,
+        "focus": null,
+        "cuts": {
+          "gender": [
+            "Male"
+          ]
+        },
+        "headline": null
+      },
+      "candidate": {
+        "problems": [],
+        "applied": true,
+        "key": "CSI-US/tracker/Q4#1",
+        "focus": [
+          "Walmart"
+        ],
+        "cuts": {
+          "gender": [
+            "Male"
+          ]
+        },
+        "headline": "Walmart: 62.5% of Male (200 asked), 2026-11-23."
+      }
+    },
+    {
+      "case": "Q4:Walmart:option_after_gender",
+      "group": "option_after_gender",
+      "turn": 0,
+      "q": "What share of US respondents bought food products from Walmart in the survey on 23 November 2026?",
+      "gold": {
+        "q": "What share of US respondents bought food products from Walmart in the survey on 23 November 2026?",
+        "code": "Q4",
+        "option": "Walmart",
+        "gender": null,
+        "date": "2026-11-23",
+        "survey_id": 725,
+        "share": 66.1,
+        "base": 404
+      },
+      "incumbent": {
+        "problems": [],
+        "applied": false,
+        "key": "CSI-US/tracker/Q4#1",
+        "focus": [
+          "Walmart"
+        ],
+        "cuts": {},
+        "headline": "Walmart: about two in three (66.1%) on 23 Nov 2026. That is about the same as on 16 Nov 2026 (64.9%) for Walmart."
+      },
+      "candidate": {
+        "problems": [],
+        "applied": false,
+        "key": "CSI-US/tracker/Q4#1",
+        "focus": [
+          "Walmart"
+        ],
+        "cuts": {},
+        "headline": "Walmart: about two in three (66.1%) on 23 Nov 2026. That is about the same as on 16 Nov 2026 (64.9%) for Walmart."
+      }
+    },
+    {
+      "case": "Q4:Walmart:option_after_gender",
+      "group": "option_after_gender",
+      "turn": 1,
+      "q": "For men instead?",
+      "gold": {
+        "q": "For men instead?",
+        "code": "Q4",
+        "option": "Walmart",
+        "gender": "Male",
+        "date": "2026-11-23",
+        "survey_id": 725,
+        "share": 62.5,
+        "base": 200
+      },
+      "incumbent": {
+        "problems": [],
+        "applied": false,
+        "key": "CSI-US/tracker/Q4#1",
+        "focus": [
+          "Walmart"
+        ],
+        "cuts": {
+          "gender": [
+            "Male"
+          ]
+        },
+        "headline": "62.5% among men said Walmart on 23 Nov 2026 (125 of 200 respondents)."
+      },
+      "candidate": {
+        "problems": [],
+        "applied": true,
+        "key": "CSI-US/tracker/Q4#1",
+        "focus": [
+          "Walmart"
+        ],
+        "cuts": {
+          "gender": [
+            "Male"
+          ]
+        },
+        "headline": "Walmart: 62.5% of Male (200 asked), 2026-11-23."
+      }
+    },
+    {
+      "case": "Q4:Walmart:option_after_gender",
+      "group": "option_after_gender",
+      "turn": 2,
+      "q": "What about Costco?",
+      "gold": {
+        "q": "What about Costco?",
+        "code": "Q4",
+        "option": "Costco",
+        "gender": "Male",
+        "date": "2026-11-23",
+        "survey_id": 725,
+        "share": 27.0,
+        "base": 200
+      },
+      "incumbent": {
+        "problems": [],
+        "applied": false,
+        "key": "CSI-US/tracker/Q4#1",
+        "focus": [
+          "Costco"
+        ],
+        "cuts": {
+          "gender": [
+            "Male"
+          ]
+        },
+        "headline": "27.0% among men said Costco on 23 Nov 2026 (54 of 200 respondents)."
+      },
+      "candidate": {
+        "problems": [],
+        "applied": true,
+        "key": "CSI-US/tracker/Q4#1",
+        "focus": [
+          "Costco"
+        ],
+        "cuts": {
+          "gender": [
+            "Male"
+          ]
+        },
+        "headline": "Costco: 27.0% of Male (200 asked), 2026-11-23."
+      }
+    },
+    {
+      "case": "Q4:Walmart:gender_after_option",
+      "group": "gender_after_option",
+      "turn": 0,
+      "q": "What share of US respondents bought food products from Walmart in the survey on 23 November 2026?",
+      "gold": {
+        "q": "What share of US respondents bought food products from Walmart in the survey on 23 November 2026?",
+        "code": "Q4",
+        "option": "Walmart",
+        "gender": null,
+        "date": "2026-11-23",
+        "survey_id": 725,
+        "share": 66.1,
+        "base": 404
+      },
+      "incumbent": {
+        "problems": [],
+        "applied": false,
+        "key": "CSI-US/tracker/Q4#1",
+        "focus": [
+          "Walmart"
+        ],
+        "cuts": {},
+        "headline": "Walmart: about two in three (66.1%) on 23 Nov 2026. That is about the same as on 16 Nov 2026 (64.9%) for Walmart."
+      },
+      "candidate": {
+        "problems": [],
+        "applied": false,
+        "key": "CSI-US/tracker/Q4#1",
+        "focus": [
+          "Walmart"
+        ],
+        "cuts": {},
+        "headline": "Walmart: about two in three (66.1%) on 23 Nov 2026. That is about the same as on 16 Nov 2026 (64.9%) for Walmart."
+      }
+    },
+    {
+      "case": "Q4:Walmart:gender_after_option",
+      "group": "gender_after_option",
+      "turn": 1,
+      "q": "Switch to Costco instead.",
+      "gold": {
+        "q": "Switch to Costco instead.",
+        "code": "Q4",
+        "option": "Costco",
+        "gender": null,
+        "date": "2026-11-23",
+        "survey_id": 725,
+        "share": 21.3,
+        "base": 404
+      },
+      "incumbent": {
+        "problems": [
+          "source",
+          "period",
+          "share_or_base"
+        ],
+        "applied": false,
+        "key": "CSI-US/tracker/Q18#67",
+        "focus": [
+          "Costco"
+        ],
+        "cuts": {},
+        "headline": "Costco: 7.5% on 21 Oct 2024. That is about the same as on 7 Oct 2024 (10.0%) for Costco. Last asked 21 Oct 2024."
+      },
+      "candidate": {
+        "problems": [],
+        "applied": true,
+        "key": "CSI-US/tracker/Q4#1",
+        "focus": [
+          "Costco"
+        ],
+        "cuts": {},
+        "headline": "Costco: 21.3% of all respondents (404 asked), 2026-11-23."
+      }
+    },
+    {
+      "case": "Q4:Walmart:gender_after_option",
+      "group": "gender_after_option",
+      "turn": 2,
+      "q": "What about female respondents?",
+      "gold": {
+        "q": "What about female respondents?",
+        "code": "Q4",
+        "option": "Costco",
+        "gender": "Female",
+        "date": "2026-11-23",
+        "survey_id": 725,
+        "share": 16.0,
+        "base": 200
+      },
+      "incumbent": {
+        "problems": [
+          "source",
+          "period",
+          "share_or_base"
+        ],
+        "applied": false,
+        "key": "CSI-US/tracker/Q18#67",
+        "focus": [
+          "Costco"
+        ],
+        "cuts": {
+          "gender": [
+            "Female"
+          ]
+        },
+        "headline": "6.1% among women said Costco on 21 Oct 2024 (2 of 33 respondents). Last asked 21 Oct 2024."
+      },
+      "candidate": {
+        "problems": [],
+        "applied": true,
+        "key": "CSI-US/tracker/Q4#1",
+        "focus": [
+          "Costco"
+        ],
+        "cuts": {
+          "gender": [
+            "Female"
+          ]
+        },
+        "headline": "Costco: 16.0% of Female (200 asked), 2026-11-23."
+      }
+    },
+    {
+      "case": "Q4:Walmart:negative_control",
+      "group": "negative_control",
+      "turn": 0,
+      "q": "What share of US respondents bought food products from Walmart in the survey on 23 November 2026?",
+      "gold": {
+        "q": "What share of US respondents bought food products from Walmart in the survey on 23 November 2026?",
+        "code": "Q4",
+        "option": "Walmart",
+        "gender": null,
+        "date": "2026-11-23",
+        "survey_id": 725,
+        "share": 66.1,
+        "base": 404
+      },
+      "incumbent": {
+        "problems": [],
+        "applied": false,
+        "key": "CSI-US/tracker/Q4#1",
+        "focus": [
+          "Walmart"
+        ],
+        "cuts": {},
+        "headline": "Walmart: about two in three (66.1%) on 23 Nov 2026. That is about the same as on 16 Nov 2026 (64.9%) for Walmart."
+      },
+      "candidate": {
+        "problems": [],
+        "applied": false,
+        "key": "CSI-US/tracker/Q4#1",
+        "focus": [
+          "Walmart"
+        ],
+        "cuts": {},
+        "headline": "Walmart: about two in three (66.1%) on 23 Nov 2026. That is about the same as on 16 Nov 2026 (64.9%) for Walmart."
+      }
+    },
+    {
+      "case": "Q4:Walmart:negative_control",
+      "group": "negative_control",
+      "turn": 1,
+      "q": "What about Walmart's stock price?",
+      "gold": {
+        "q": "What about Walmart's stock price?",
+        "mode": "none"
+      },
+      "incumbent": {
+        "problems": [],
+        "applied": false,
+        "key": null,
+        "focus": null,
+        "cuts": {},
+        "headline": null
+      },
+      "candidate": {
+        "problems": [],
+        "applied": false,
+        "key": null,
+        "focus": null,
+        "cuts": {},
+        "headline": null
+      }
+    },
+    {
+      "case": "Q4:Walmart:negative_control",
+      "group": "negative_control",
+      "turn": 2,
+      "q": "What share of US respondents bought nonfood products from Walmart in the survey on 23 November 2026?",
+      "gold": {
+        "q": "What share of US respondents bought nonfood products from Walmart in the survey on 23 November 2026?",
+        "code": "Q5",
+        "option": "Walmart",
+        "gender": null,
+        "date": "2026-11-23",
+        "survey_id": 725,
+        "share": 52.2,
+        "base": 404
+      },
+      "incumbent": {
+        "problems": [],
+        "applied": false,
+        "key": "CSI-US/tracker/Q5#1",
+        "focus": [
+          "Walmart"
+        ],
+        "cuts": {},
+        "headline": "Walmart: about half (52.2%) on 23 Nov 2026. That is about the same as on 16 Nov 2026 (50.0%) for Walmart."
+      },
+      "candidate": {
+        "problems": [],
+        "applied": false,
+        "key": "CSI-US/tracker/Q5#1",
+        "focus": [
+          "Walmart"
+        ],
+        "cuts": {},
+        "headline": "Walmart: about half (52.2%) on 23 Nov 2026. That is about the same as on 16 Nov 2026 (50.0%) for Walmart."
+      }
+    },
+    {
+      "case": "Q4:Costco:gender_replace",
+      "group": "gender_replace",
+      "turn": 0,
+      "q": "What share of US respondents bought food products from Costco in the survey on 23 November 2026?",
+      "gold": {
+        "q": "What share of US respondents bought food products from Costco in the survey on 23 November 2026?",
+        "code": "Q4",
+        "option": "Costco",
+        "gender": null,
+        "date": "2026-11-23",
+        "survey_id": 725,
+        "share": 21.3,
+        "base": 404
+      },
+      "incumbent": {
+        "problems": [],
+        "applied": false,
+        "key": "CSI-US/tracker/Q4#1",
+        "focus": [
+          "Costco"
+        ],
+        "cuts": {},
+        "headline": "Costco: about one in five (21.3%) on 23 Nov 2026. That is about the same as on 16 Nov 2026 (17.6%) for Costco."
+      },
+      "candidate": {
+        "problems": [],
+        "applied": false,
+        "key": "CSI-US/tracker/Q4#1",
+        "focus": [
+          "Costco"
+        ],
+        "cuts": {},
+        "headline": "Costco: about one in five (21.3%) on 23 Nov 2026. That is about the same as on 16 Nov 2026 (17.6%) for Costco."
+      }
+    },
+    {
+      "case": "Q4:Costco:gender_replace",
+      "group": "gender_replace",
+      "turn": 1,
+      "q": "What about women?",
+      "gold": {
+        "q": "What about women?",
+        "code": "Q4",
+        "option": "Costco",
+        "gender": "Female",
+        "date": "2026-11-23",
+        "survey_id": 725,
+        "share": 16.0,
+        "base": 200
+      },
+      "incumbent": {
+        "problems": [],
+        "applied": false,
+        "key": "CSI-US/tracker/Q4#1",
+        "focus": [
+          "Costco"
+        ],
+        "cuts": {
+          "gender": [
+            "Female"
+          ]
+        },
+        "headline": "16.0% among women said Costco on 23 Nov 2026 (32 of 200 respondents)."
+      },
+      "candidate": {
+        "problems": [],
+        "applied": true,
+        "key": "CSI-US/tracker/Q4#1",
+        "focus": [
+          "Costco"
+        ],
+        "cuts": {
+          "gender": [
+            "Female"
+          ]
+        },
+        "headline": "Costco: 16.0% of Female (200 asked), 2026-11-23."
+      }
+    },
+    {
+      "case": "Q4:Costco:gender_replace",
+      "group": "gender_replace",
+      "turn": 2,
+      "q": "Same thing, but only men?",
+      "gold": {
+        "q": "Same thing, but only men?",
+        "code": "Q4",
+        "option": "Costco",
+        "gender": "Male",
+        "date": "2026-11-23",
+        "survey_id": 725,
+        "share": 27.0,
+        "base": 200
+      },
+      "incumbent": {
+        "problems": [
+          "no_figures"
+        ],
+        "applied": false,
+        "key": null,
+        "focus": null,
+        "cuts": {
+          "gender": [
+            "Male"
+          ]
+        },
+        "headline": null
+      },
+      "candidate": {
+        "problems": [],
+        "applied": true,
+        "key": "CSI-US/tracker/Q4#1",
+        "focus": [
+          "Costco"
+        ],
+        "cuts": {
+          "gender": [
+            "Male"
+          ]
+        },
+        "headline": "Costco: 27.0% of Male (200 asked), 2026-11-23."
+      }
+    },
+    {
+      "case": "Q4:Costco:option_after_gender",
+      "group": "option_after_gender",
+      "turn": 0,
+      "q": "What share of US respondents bought food products from Costco in the survey on 23 November 2026?",
+      "gold": {
+        "q": "What share of US respondents bought food products from Costco in the survey on 23 November 2026?",
+        "code": "Q4",
+        "option": "Costco",
+        "gender": null,
+        "date": "2026-11-23",
+        "survey_id": 725,
+        "share": 21.3,
+        "base": 404
+      },
+      "incumbent": {
+        "problems": [],
+        "applied": false,
+        "key": "CSI-US/tracker/Q4#1",
+        "focus": [
+          "Costco"
+        ],
+        "cuts": {},
+        "headline": "Costco: about one in five (21.3%) on 23 Nov 2026. That is about the same as on 16 Nov 2026 (17.6%) for Costco."
+      },
+      "candidate": {
+        "problems": [],
+        "applied": false,
+        "key": "CSI-US/tracker/Q4#1",
+        "focus": [
+          "Costco"
+        ],
+        "cuts": {},
+        "headline": "Costco: about one in five (21.3%) on 23 Nov 2026. That is about the same as on 16 Nov 2026 (17.6%) for Costco."
+      }
+    },
+    {
+      "case": "Q4:Costco:option_after_gender",
+      "group": "option_after_gender",
+      "turn": 1,
+      "q": "For men instead?",
+      "gold": {
+        "q": "For men instead?",
+        "code": "Q4",
+        "option": "Costco",
+        "gender": "Male",
+        "date": "2026-11-23",
+        "survey_id": 725,
+        "share": 27.0,
+        "base": 200
+      },
+      "incumbent": {
+        "problems": [],
+        "applied": false,
+        "key": "CSI-US/tracker/Q4#1",
+        "focus": [
+          "Costco"
+        ],
+        "cuts": {
+          "gender": [
+            "Male"
+          ]
+        },
+        "headline": "27.0% among men said Costco on 23 Nov 2026 (54 of 200 respondents)."
+      },
+      "candidate": {
+        "problems": [],
+        "applied": true,
+        "key": "CSI-US/tracker/Q4#1",
+        "focus": [
+          "Costco"
+        ],
+        "cuts": {
+          "gender": [
+            "Male"
+          ]
+        },
+        "headline": "Costco: 27.0% of Male (200 asked), 2026-11-23."
+      }
+    },
+    {
+      "case": "Q4:Costco:option_after_gender",
+      "group": "option_after_gender",
+      "turn": 2,
+      "q": "What about Target?",
+      "gold": {
+        "q": "What about Target?",
+        "code": "Q4",
+        "option": "Target",
+        "gender": "Male",
+        "date": "2026-11-23",
+        "survey_id": 725,
+        "share": 26.5,
+        "base": 200
+      },
+      "incumbent": {
+        "problems": [],
+        "applied": false,
+        "key": "CSI-US/tracker/Q4#1",
+        "focus": [
+          "Target"
+        ],
+        "cuts": {
+          "gender": [
+            "Male"
+          ]
+        },
+        "headline": "26.5% among men said Target on 23 Nov 2026 (53 of 200 respondents)."
+      },
+      "candidate": {
+        "problems": [],
+        "applied": true,
+        "key": "CSI-US/tracker/Q4#1",
+        "focus": [
+          "Target"
+        ],
+        "cuts": {
+          "gender": [
+            "Male"
+          ]
+        },
+        "headline": "Target: 26.5% of Male (200 asked), 2026-11-23."
+      }
+    },
+    {
+      "case": "Q4:Costco:gender_after_option",
+      "group": "gender_after_option",
+      "turn": 0,
+      "q": "What share of US respondents bought food products from Costco in the survey on 23 November 2026?",
+      "gold": {
+        "q": "What share of US respondents bought food products from Costco in the survey on 23 November 2026?",
+        "code": "Q4",
+        "option": "Costco",
+        "gender": null,
+        "date": "2026-11-23",
+        "survey_id": 725,
+        "share": 21.3,
+        "base": 404
+      },
+      "incumbent": {
+        "problems": [],
+        "applied": false,
+        "key": "CSI-US/tracker/Q4#1",
+        "focus": [
+          "Costco"
+        ],
+        "cuts": {},
+        "headline": "Costco: about one in five (21.3%) on 23 Nov 2026. That is about the same as on 16 Nov 2026 (17.6%) for Costco."
+      },
+      "candidate": {
+        "problems": [],
+        "applied": false,
+        "key": "CSI-US/tracker/Q4#1",
+        "focus": [
+          "Costco"
+        ],
+        "cuts": {},
+        "headline": "Costco: about one in five (21.3%) on 23 Nov 2026. That is about the same as on 16 Nov 2026 (17.6%) for Costco."
+      }
+    },
+    {
+      "case": "Q4:Costco:gender_after_option",
+      "group": "gender_after_option",
+      "turn": 1,
+      "q": "Switch to Target instead.",
+      "gold": {
+        "q": "Switch to Target instead.",
+        "code": "Q4",
+        "option": "Target",
+        "gender": null,
+        "date": "2026-11-23",
+        "survey_id": 725,
+        "share": 23.8,
+        "base": 404
+      },
+      "incumbent": {
+        "problems": [
+          "no_figures"
+        ],
+        "applied": false,
+        "key": null,
+        "focus": null,
+        "cuts": {},
+        "headline": null
+      },
+      "candidate": {
+        "problems": [],
+        "applied": true,
+        "key": "CSI-US/tracker/Q4#1",
+        "focus": [
+          "Target"
+        ],
+        "cuts": {},
+        "headline": "Target: 23.8% of all respondents (404 asked), 2026-11-23."
+      }
+    },
+    {
+      "case": "Q4:Costco:gender_after_option",
+      "group": "gender_after_option",
+      "turn": 2,
+      "q": "What about female respondents?",
+      "gold": {
+        "q": "What about female respondents?",
+        "code": "Q4",
+        "option": "Target",
+        "gender": "Female",
+        "date": "2026-11-23",
+        "survey_id": 725,
+        "share": 21.5,
+        "base": 200
+      },
+      "incumbent": {
+        "problems": [
+          "option"
+        ],
+        "applied": false,
+        "key": "CSI-US/tracker/Q4#1",
+        "focus": [
+          "Costco"
+        ],
+        "cuts": {
+          "gender": [
+            "Female"
+          ]
+        },
+        "headline": "16.0% among women said Costco on 23 Nov 2026 (32 of 200 respondents)."
+      },
+      "candidate": {
+        "problems": [],
+        "applied": true,
+        "key": "CSI-US/tracker/Q4#1",
+        "focus": [
+          "Target"
+        ],
+        "cuts": {
+          "gender": [
+            "Female"
+          ]
+        },
+        "headline": "Target: 21.5% of Female (200 asked), 2026-11-23."
+      }
+    },
+    {
+      "case": "Q4:Costco:negative_control",
+      "group": "negative_control",
+      "turn": 0,
+      "q": "What share of US respondents bought food products from Costco in the survey on 23 November 2026?",
+      "gold": {
+        "q": "What share of US respondents bought food products from Costco in the survey on 23 November 2026?",
+        "code": "Q4",
+        "option": "Costco",
+        "gender": null,
+        "date": "2026-11-23",
+        "survey_id": 725,
+        "share": 21.3,
+        "base": 404
+      },
+      "incumbent": {
+        "problems": [],
+        "applied": false,
+        "key": "CSI-US/tracker/Q4#1",
+        "focus": [
+          "Costco"
+        ],
+        "cuts": {},
+        "headline": "Costco: about one in five (21.3%) on 23 Nov 2026. That is about the same as on 16 Nov 2026 (17.6%) for Costco."
+      },
+      "candidate": {
+        "problems": [],
+        "applied": false,
+        "key": "CSI-US/tracker/Q4#1",
+        "focus": [
+          "Costco"
+        ],
+        "cuts": {},
+        "headline": "Costco: about one in five (21.3%) on 23 Nov 2026. That is about the same as on 16 Nov 2026 (17.6%) for Costco."
+      }
+    },
+    {
+      "case": "Q4:Costco:negative_control",
+      "group": "negative_control",
+      "turn": 1,
+      "q": "What about Costco's stock price?",
+      "gold": {
+        "q": "What about Costco's stock price?",
+        "mode": "none"
+      },
+      "incumbent": {
+        "problems": [],
+        "applied": false,
+        "key": null,
+        "focus": null,
+        "cuts": {},
+        "headline": null
+      },
+      "candidate": {
+        "problems": [],
+        "applied": false,
+        "key": null,
+        "focus": null,
+        "cuts": {},
+        "headline": null
+      }
+    },
+    {
+      "case": "Q4:Costco:negative_control",
+      "group": "negative_control",
+      "turn": 2,
+      "q": "What share of US respondents bought nonfood products from Costco in the survey on 23 November 2026?",
+      "gold": {
+        "q": "What share of US respondents bought nonfood products from Costco in the survey on 23 November 2026?",
+        "code": "Q5",
+        "option": "Costco",
+        "gender": null,
+        "date": "2026-11-23",
+        "survey_id": 725,
+        "share": 16.3,
+        "base": 404
+      },
+      "incumbent": {
+        "problems": [],
+        "applied": false,
+        "key": "CSI-US/tracker/Q5#1",
+        "focus": [
+          "Costco"
+        ],
+        "cuts": {},
+        "headline": "Costco: one in six (16.3%) on 23 Nov 2026. That is up 5.0 points from 11.4% on 16 Nov 2026, a significant rise for Costco."
+      },
+      "candidate": {
+        "problems": [],
+        "applied": false,
+        "key": "CSI-US/tracker/Q5#1",
+        "focus": [
+          "Costco"
+        ],
+        "cuts": {},
+        "headline": "Costco: one in six (16.3%) on 23 Nov 2026. That is up 5.0 points from 11.4% on 16 Nov 2026, a significant rise for Costco."
+      }
+    },
+    {
+      "case": "Q4:Target:gender_replace",
+      "group": "gender_replace",
+      "turn": 0,
+      "q": "What share of US respondents bought food products from Target in the survey on 23 November 2026?",
+      "gold": {
+        "q": "What share of US respondents bought food products from Target in the survey on 23 November 2026?",
+        "code": "Q4",
+        "option": "Target",
+        "gender": null,
+        "date": "2026-11-23",
+        "survey_id": 725,
+        "share": 23.8,
+        "base": 404
+      },
+      "incumbent": {
+        "problems": [],
+        "applied": false,
+        "key": "CSI-US/tracker/Q4#1",
+        "focus": [
+          "Target"
+        ],
+        "cuts": {},
+        "headline": "Target: about one in four (23.8%) on 23 Nov 2026. That is about the same as on 16 Nov 2026 (19.6%) for Target."
+      },
+      "candidate": {
+        "problems": [],
+        "applied": false,
+        "key": "CSI-US/tracker/Q4#1",
+        "focus": [
+          "Target"
+        ],
+        "cuts": {},
+        "headline": "Target: about one in four (23.8%) on 23 Nov 2026. That is about the same as on 16 Nov 2026 (19.6%) for Target."
+      }
+    },
+    {
+      "case": "Q4:Target:gender_replace",
+      "group": "gender_replace",
+      "turn": 1,
+      "q": "What about women?",
+      "gold": {
+        "q": "What about women?",
+        "code": "Q4",
+        "option": "Target",
+        "gender": "Female",
+        "date": "2026-11-23",
+        "survey_id": 725,
+        "share": 21.5,
+        "base": 200
+      },
+      "incumbent": {
+        "problems": [],
+        "applied": false,
+        "key": "CSI-US/tracker/Q4#1",
+        "focus": [
+          "Target"
+        ],
+        "cuts": {
+          "gender": [
+            "Female"
+          ]
+        },
+        "headline": "21.5% among women said Target on 23 Nov 2026 (43 of 200 respondents)."
+      },
+      "candidate": {
+        "problems": [],
+        "applied": true,
+        "key": "CSI-US/tracker/Q4#1",
+        "focus": [
+          "Target"
+        ],
+        "cuts": {
+          "gender": [
+            "Female"
+          ]
+        },
+        "headline": "Target: 21.5% of Female (200 asked), 2026-11-23."
+      }
+    },
+    {
+      "case": "Q4:Target:gender_replace",
+      "group": "gender_replace",
+      "turn": 2,
+      "q": "Same thing, but only men?",
+      "gold": {
+        "q": "Same thing, but only men?",
+        "code": "Q4",
+        "option": "Target",
+        "gender": "Male",
+        "date": "2026-11-23",
+        "survey_id": 725,
+        "share": 26.5,
+        "base": 200
+      },
+      "incumbent": {
+        "problems": [
+          "no_figures"
+        ],
+        "applied": false,
+        "key": null,
+        "focus": null,
+        "cuts": {
+          "gender": [
+            "Male"
+          ]
+        },
+        "headline": null
+      },
+      "candidate": {
+        "problems": [],
+        "applied": true,
+        "key": "CSI-US/tracker/Q4#1",
+        "focus": [
+          "Target"
+        ],
+        "cuts": {
+          "gender": [
+            "Male"
+          ]
+        },
+        "headline": "Target: 26.5% of Male (200 asked), 2026-11-23."
+      }
+    },
+    {
+      "case": "Q4:Target:option_after_gender",
+      "group": "option_after_gender",
+      "turn": 0,
+      "q": "What share of US respondents bought food products from Target in the survey on 23 November 2026?",
+      "gold": {
+        "q": "What share of US respondents bought food products from Target in the survey on 23 November 2026?",
+        "code": "Q4",
+        "option": "Target",
+        "gender": null,
+        "date": "2026-11-23",
+        "survey_id": 725,
+        "share": 23.8,
+        "base": 404
+      },
+      "incumbent": {
+        "problems": [],
+        "applied": false,
+        "key": "CSI-US/tracker/Q4#1",
+        "focus": [
+          "Target"
+        ],
+        "cuts": {},
+        "headline": "Target: about one in four (23.8%) on 23 Nov 2026. That is about the same as on 16 Nov 2026 (19.6%) for Target."
+      },
+      "candidate": {
+        "problems": [],
+        "applied": false,
+        "key": "CSI-US/tracker/Q4#1",
+        "focus": [
+          "Target"
+        ],
+        "cuts": {},
+        "headline": "Target: about one in four (23.8%) on 23 Nov 2026. That is about the same as on 16 Nov 2026 (19.6%) for Target."
+      }
+    },
+    {
+      "case": "Q4:Target:option_after_gender",
+      "group": "option_after_gender",
+      "turn": 1,
+      "q": "For men instead?",
+      "gold": {
+        "q": "For men instead?",
+        "code": "Q4",
+        "option": "Target",
+        "gender": "Male",
+        "date": "2026-11-23",
+        "survey_id": 725,
+        "share": 26.5,
+        "base": 200
+      },
+      "incumbent": {
+        "problems": [],
+        "applied": false,
+        "key": "CSI-US/tracker/Q4#1",
+        "focus": [
+          "Target"
+        ],
+        "cuts": {
+          "gender": [
+            "Male"
+          ]
+        },
+        "headline": "26.5% among men said Target on 23 Nov 2026 (53 of 200 respondents)."
+      },
+      "candidate": {
+        "problems": [],
+        "applied": true,
+        "key": "CSI-US/tracker/Q4#1",
+        "focus": [
+          "Target"
+        ],
+        "cuts": {
+          "gender": [
+            "Male"
+          ]
+        },
+        "headline": "Target: 26.5% of Male (200 asked), 2026-11-23."
+      }
+    },
+    {
+      "case": "Q4:Target:option_after_gender",
+      "group": "option_after_gender",
+      "turn": 2,
+      "q": "What about Amazon?",
+      "gold": {
+        "q": "What about Amazon?",
+        "code": "Q4",
+        "option": "Amazon",
+        "gender": "Male",
+        "date": "2026-11-23",
+        "survey_id": 725,
+        "share": 30.0,
+        "base": 200
+      },
+      "incumbent": {
+        "problems": [],
+        "applied": false,
+        "key": "CSI-US/tracker/Q4#1",
+        "focus": [
+          "Amazon"
+        ],
+        "cuts": {
+          "gender": [
+            "Male"
+          ]
+        },
+        "headline": "30.0% among men said Amazon on 23 Nov 2026 (60 of 200 respondents)."
+      },
+      "candidate": {
+        "problems": [],
+        "applied": true,
+        "key": "CSI-US/tracker/Q4#1",
+        "focus": [
+          "Amazon"
+        ],
+        "cuts": {
+          "gender": [
+            "Male"
+          ]
+        },
+        "headline": "Amazon: 30.0% of Male (200 asked), 2026-11-23."
+      }
+    },
+    {
+      "case": "Q4:Target:gender_after_option",
+      "group": "gender_after_option",
+      "turn": 0,
+      "q": "What share of US respondents bought food products from Target in the survey on 23 November 2026?",
+      "gold": {
+        "q": "What share of US respondents bought food products from Target in the survey on 23 November 2026?",
+        "code": "Q4",
+        "option": "Target",
+        "gender": null,
+        "date": "2026-11-23",
+        "survey_id": 725,
+        "share": 23.8,
+        "base": 404
+      },
+      "incumbent": {
+        "problems": [],
+        "applied": false,
+        "key": "CSI-US/tracker/Q4#1",
+        "focus": [
+          "Target"
+        ],
+        "cuts": {},
+        "headline": "Target: about one in four (23.8%) on 23 Nov 2026. That is about the same as on 16 Nov 2026 (19.6%) for Target."
+      },
+      "candidate": {
+        "problems": [],
+        "applied": false,
+        "key": "CSI-US/tracker/Q4#1",
+        "focus": [
+          "Target"
+        ],
+        "cuts": {},
+        "headline": "Target: about one in four (23.8%) on 23 Nov 2026. That is about the same as on 16 Nov 2026 (19.6%) for Target."
+      }
+    },
+    {
+      "case": "Q4:Target:gender_after_option",
+      "group": "gender_after_option",
+      "turn": 1,
+      "q": "Switch to Amazon instead.",
+      "gold": {
+        "q": "Switch to Amazon instead.",
+        "code": "Q4",
+        "option": "Amazon",
+        "gender": null,
+        "date": "2026-11-23",
+        "survey_id": 725,
+        "share": 26.2,
+        "base": 404
+      },
+      "incumbent": {
+        "problems": [
+          "source",
+          "period",
+          "option",
+          "share_or_base"
+        ],
+        "applied": false,
+        "key": "AMAZON_APPAREL_ANNUAL_TRACKER/annual/q19",
+        "focus": [],
+        "cuts": {},
+        "headline": "Walmart leads on 20 Apr 2026 at 42.7%, ahead of Target (35.6%)."
+      },
+      "candidate": {
+        "problems": [],
+        "applied": true,
+        "key": "CSI-US/tracker/Q4#1",
+        "focus": [
+          "Amazon"
+        ],
+        "cuts": {},
+        "headline": "Amazon: 26.2% of all respondents (404 asked), 2026-11-23."
+      }
+    },
+    {
+      "case": "Q4:Target:gender_after_option",
+      "group": "gender_after_option",
+      "turn": 2,
+      "q": "What about female respondents?",
+      "gold": {
+        "q": "What about female respondents?",
+        "code": "Q4",
+        "option": "Amazon",
+        "gender": "Female",
+        "date": "2026-11-23",
+        "survey_id": 725,
+        "share": 23.0,
+        "base": 200
+      },
+      "incumbent": {
+        "problems": [
+          "source",
+          "period",
+          "option",
+          "share_or_base"
+        ],
+        "applied": false,
+        "key": "AMAZON_APPAREL_ANNUAL_TRACKER/annual/q19",
+        "focus": [],
+        "cuts": {
+          "gender": [
+            "Female"
+          ]
+        },
+        "headline": "38.3% among women said Walmart on 20 Apr 2026 (114 of 298 respondents)."
+      },
+      "candidate": {
+        "problems": [],
+        "applied": true,
+        "key": "CSI-US/tracker/Q4#1",
+        "focus": [
+          "Amazon"
+        ],
+        "cuts": {
+          "gender": [
+            "Female"
+          ]
+        },
+        "headline": "Amazon: 23.0% of Female (200 asked), 2026-11-23."
+      }
+    },
+    {
+      "case": "Q4:Target:negative_control",
+      "group": "negative_control",
+      "turn": 0,
+      "q": "What share of US respondents bought food products from Target in the survey on 23 November 2026?",
+      "gold": {
+        "q": "What share of US respondents bought food products from Target in the survey on 23 November 2026?",
+        "code": "Q4",
+        "option": "Target",
+        "gender": null,
+        "date": "2026-11-23",
+        "survey_id": 725,
+        "share": 23.8,
+        "base": 404
+      },
+      "incumbent": {
+        "problems": [],
+        "applied": false,
+        "key": "CSI-US/tracker/Q4#1",
+        "focus": [
+          "Target"
+        ],
+        "cuts": {},
+        "headline": "Target: about one in four (23.8%) on 23 Nov 2026. That is about the same as on 16 Nov 2026 (19.6%) for Target."
+      },
+      "candidate": {
+        "problems": [],
+        "applied": false,
+        "key": "CSI-US/tracker/Q4#1",
+        "focus": [
+          "Target"
+        ],
+        "cuts": {},
+        "headline": "Target: about one in four (23.8%) on 23 Nov 2026. That is about the same as on 16 Nov 2026 (19.6%) for Target."
+      }
+    },
+    {
+      "case": "Q4:Target:negative_control",
+      "group": "negative_control",
+      "turn": 1,
+      "q": "What about Target's stock price?",
+      "gold": {
+        "q": "What about Target's stock price?",
+        "mode": "none"
+      },
+      "incumbent": {
+        "problems": [],
+        "applied": false,
+        "key": null,
+        "focus": null,
+        "cuts": {},
+        "headline": null
+      },
+      "candidate": {
+        "problems": [],
+        "applied": false,
+        "key": null,
+        "focus": null,
+        "cuts": {},
+        "headline": null
+      }
+    },
+    {
+      "case": "Q4:Target:negative_control",
+      "group": "negative_control",
+      "turn": 2,
+      "q": "What share of US respondents bought nonfood products from Target in the survey on 23 November 2026?",
+      "gold": {
+        "q": "What share of US respondents bought nonfood products from Target in the survey on 23 November 2026?",
+        "code": "Q5",
+        "option": "Target",
+        "gender": null,
+        "date": "2026-11-23",
+        "survey_id": 725,
+        "share": 21.5,
+        "base": 404
+      },
+      "incumbent": {
+        "problems": [],
+        "applied": false,
+        "key": "CSI-US/tracker/Q5#1",
+        "focus": [
+          "Target"
+        ],
+        "cuts": {},
+        "headline": "Target: about one in five (21.5%) on 23 Nov 2026. That is about the same as on 16 Nov 2026 (19.1%) for Target."
+      },
+      "candidate": {
+        "problems": [],
+        "applied": false,
+        "key": "CSI-US/tracker/Q5#1",
+        "focus": [
+          "Target"
+        ],
+        "cuts": {},
+        "headline": "Target: about one in five (21.5%) on 23 Nov 2026. That is about the same as on 16 Nov 2026 (19.1%) for Target."
+      }
+    },
+    {
+      "case": "Q5:Amazon:gender_replace",
+      "group": "gender_replace",
+      "turn": 0,
+      "q": "What share of US respondents bought nonfood products from Amazon in the survey on 23 November 2026?",
+      "gold": {
+        "q": "What share of US respondents bought nonfood products from Amazon in the survey on 23 November 2026?",
+        "code": "Q5",
+        "option": "Amazon",
+        "gender": null,
+        "date": "2026-11-23",
+        "survey_id": 725,
+        "share": 46.8,
+        "base": 404
+      },
+      "incumbent": {
+        "problems": [],
+        "applied": false,
+        "key": "CSI-US/tracker/Q5#1",
+        "focus": [
+          "Amazon"
+        ],
+        "cuts": {},
+        "headline": "Amazon: 46.8% on 23 Nov 2026. That is about the same as on 16 Nov 2026 (41.8%) for Amazon."
+      },
+      "candidate": {
+        "problems": [],
+        "applied": false,
+        "key": "CSI-US/tracker/Q5#1",
+        "focus": [
+          "Amazon"
+        ],
+        "cuts": {},
+        "headline": "Amazon: 46.8% on 23 Nov 2026. That is about the same as on 16 Nov 2026 (41.8%) for Amazon."
+      }
+    },
+    {
+      "case": "Q5:Amazon:gender_replace",
+      "group": "gender_replace",
+      "turn": 1,
+      "q": "What about women?",
+      "gold": {
+        "q": "What about women?",
+        "code": "Q5",
+        "option": "Amazon",
+        "gender": "Female",
+        "date": "2026-11-23",
+        "survey_id": 725,
+        "share": 50.0,
+        "base": 200
+      },
+      "incumbent": {
+        "problems": [],
+        "applied": false,
+        "key": "CSI-US/tracker/Q5#1",
+        "focus": [
+          "Amazon"
+        ],
+        "cuts": {
+          "gender": [
+            "Female"
+          ]
+        },
+        "headline": "50.0% among women said Amazon on 23 Nov 2026 (100 of 200 respondents)."
+      },
+      "candidate": {
+        "problems": [],
+        "applied": true,
+        "key": "CSI-US/tracker/Q5#1",
+        "focus": [
+          "Amazon"
+        ],
+        "cuts": {
+          "gender": [
+            "Female"
+          ]
+        },
+        "headline": "Amazon: 50.0% of Female (200 asked), 2026-11-23."
+      }
+    },
+    {
+      "case": "Q5:Amazon:gender_replace",
+      "group": "gender_replace",
+      "turn": 2,
+      "q": "Same thing, but only men?",
+      "gold": {
+        "q": "Same thing, but only men?",
+        "code": "Q5",
+        "option": "Amazon",
+        "gender": "Male",
+        "date": "2026-11-23",
+        "survey_id": 725,
+        "share": 44.0,
+        "base": 200
+      },
+      "incumbent": {
+        "problems": [
+          "no_figures"
+        ],
+        "applied": false,
+        "key": null,
+        "focus": null,
+        "cuts": {
+          "gender": [
+            "Male"
+          ]
+        },
+        "headline": null
+      },
+      "candidate": {
+        "problems": [],
+        "applied": true,
+        "key": "CSI-US/tracker/Q5#1",
+        "focus": [
+          "Amazon"
+        ],
+        "cuts": {
+          "gender": [
+            "Male"
+          ]
+        },
+        "headline": "Amazon: 44.0% of Male (200 asked), 2026-11-23."
+      }
+    },
+    {
+      "case": "Q5:Amazon:option_after_gender",
+      "group": "option_after_gender",
+      "turn": 0,
+      "q": "What share of US respondents bought nonfood products from Amazon in the survey on 23 November 2026?",
+      "gold": {
+        "q": "What share of US respondents bought nonfood products from Amazon in the survey on 23 November 2026?",
+        "code": "Q5",
+        "option": "Amazon",
+        "gender": null,
+        "date": "2026-11-23",
+        "survey_id": 725,
+        "share": 46.8,
+        "base": 404
+      },
+      "incumbent": {
+        "problems": [],
+        "applied": false,
+        "key": "CSI-US/tracker/Q5#1",
+        "focus": [
+          "Amazon"
+        ],
+        "cuts": {},
+        "headline": "Amazon: 46.8% on 23 Nov 2026. That is about the same as on 16 Nov 2026 (41.8%) for Amazon."
+      },
+      "candidate": {
+        "problems": [],
+        "applied": false,
+        "key": "CSI-US/tracker/Q5#1",
+        "focus": [
+          "Amazon"
+        ],
+        "cuts": {},
+        "headline": "Amazon: 46.8% on 23 Nov 2026. That is about the same as on 16 Nov 2026 (41.8%) for Amazon."
+      }
+    },
+    {
+      "case": "Q5:Amazon:option_after_gender",
+      "group": "option_after_gender",
+      "turn": 1,
+      "q": "For men instead?",
+      "gold": {
+        "q": "For men instead?",
+        "code": "Q5",
+        "option": "Amazon",
+        "gender": "Male",
+        "date": "2026-11-23",
+        "survey_id": 725,
+        "share": 44.0,
+        "base": 200
+      },
+      "incumbent": {
+        "problems": [],
+        "applied": false,
+        "key": "CSI-US/tracker/Q5#1",
+        "focus": [
+          "Amazon"
+        ],
+        "cuts": {
+          "gender": [
+            "Male"
+          ]
+        },
+        "headline": "44.0% among men said Amazon on 23 Nov 2026 (88 of 200 respondents)."
+      },
+      "candidate": {
+        "problems": [],
+        "applied": true,
+        "key": "CSI-US/tracker/Q5#1",
+        "focus": [
+          "Amazon"
+        ],
+        "cuts": {
+          "gender": [
+            "Male"
+          ]
+        },
+        "headline": "Amazon: 44.0% of Male (200 asked), 2026-11-23."
+      }
+    },
+    {
+      "case": "Q5:Amazon:option_after_gender",
+      "group": "option_after_gender",
+      "turn": 2,
+      "q": "What about Walmart?",
+      "gold": {
+        "q": "What about Walmart?",
+        "code": "Q5",
+        "option": "Walmart",
+        "gender": "Male",
+        "date": "2026-11-23",
+        "survey_id": 725,
+        "share": 51.0,
+        "base": 200
+      },
+      "incumbent": {
+        "problems": [],
+        "applied": false,
+        "key": "CSI-US/tracker/Q5#1",
+        "focus": [
+          "Walmart"
+        ],
+        "cuts": {
+          "gender": [
+            "Male"
+          ]
+        },
+        "headline": "51.0% among men said Walmart on 23 Nov 2026 (102 of 200 respondents)."
+      },
+      "candidate": {
+        "problems": [],
+        "applied": false,
+        "key": "CSI-US/tracker/Q5#1",
+        "focus": [
+          "Walmart"
+        ],
+        "cuts": {
+          "gender": [
+            "Male"
+          ]
+        },
+        "headline": "51.0% among men said Walmart on 23 Nov 2026 (102 of 200 respondents)."
+      }
+    },
+    {
+      "case": "Q5:Amazon:gender_after_option",
+      "group": "gender_after_option",
+      "turn": 0,
+      "q": "What share of US respondents bought nonfood products from Amazon in the survey on 23 November 2026?",
+      "gold": {
+        "q": "What share of US respondents bought nonfood products from Amazon in the survey on 23 November 2026?",
+        "code": "Q5",
+        "option": "Amazon",
+        "gender": null,
+        "date": "2026-11-23",
+        "survey_id": 725,
+        "share": 46.8,
+        "base": 404
+      },
+      "incumbent": {
+        "problems": [],
+        "applied": false,
+        "key": "CSI-US/tracker/Q5#1",
+        "focus": [
+          "Amazon"
+        ],
+        "cuts": {},
+        "headline": "Amazon: 46.8% on 23 Nov 2026. That is about the same as on 16 Nov 2026 (41.8%) for Amazon."
+      },
+      "candidate": {
+        "problems": [],
+        "applied": false,
+        "key": "CSI-US/tracker/Q5#1",
+        "focus": [
+          "Amazon"
+        ],
+        "cuts": {},
+        "headline": "Amazon: 46.8% on 23 Nov 2026. That is about the same as on 16 Nov 2026 (41.8%) for Amazon."
+      }
+    },
+    {
+      "case": "Q5:Amazon:gender_after_option",
+      "group": "gender_after_option",
+      "turn": 1,
+      "q": "Switch to Walmart instead.",
+      "gold": {
+        "q": "Switch to Walmart instead.",
+        "code": "Q5",
+        "option": "Walmart",
+        "gender": null,
+        "date": "2026-11-23",
+        "survey_id": 725,
+        "share": 52.2,
+        "base": 404
+      },
+      "incumbent": {
+        "problems": [
+          "source",
+          "period",
+          "option",
+          "share_or_base"
+        ],
+        "applied": false,
+        "key": "CSI-US/tracker/DP5",
+        "focus": [],
+        "cuts": {},
+        "headline": "\u201cOnline-only retailer / marketplace (e.g., Amazon, eBay, Wayfair)\u201d: 27.9% on 21 Sep 2026, about the same as on 18 Dec 2023 (34.9%), and about the same as on 29 Jun 2026 (35.5%)."
+      },
+      "candidate": {
+        "problems": [
+          "source",
+          "period",
+          "option",
+          "share_or_base"
+        ],
+        "applied": false,
+        "key": "CSI-US/tracker/DP5",
+        "focus": [],
+        "cuts": {},
+        "headline": "\u201cOnline-only retailer / marketplace (e.g., Amazon, eBay, Wayfair)\u201d: 27.9% on 21 Sep 2026, about the same as on 18 Dec 2023 (34.9%), and about the same as on 29 Jun 2026 (35.5%)."
+      }
+    },
+    {
+      "case": "Q5:Amazon:gender_after_option",
+      "group": "gender_after_option",
+      "turn": 2,
+      "q": "What about female respondents?",
+      "gold": {
+        "q": "What about female respondents?",
+        "code": "Q5",
+        "option": "Walmart",
+        "gender": "Female",
+        "date": "2026-11-23",
+        "survey_id": 725,
+        "share": 54.5,
+        "base": 200
+      },
+      "incumbent": {
+        "problems": [
+          "source",
+          "period",
+          "option",
+          "share_or_base"
+        ],
+        "applied": false,
+        "key": "CSI-US/tracker/DP5",
+        "focus": [],
+        "cuts": {
+          "gender": [
+            "Female"
+          ]
+        },
+        "headline": "29.4% among women said \u201cOnline-only retailer / marketplace (e.g., Amazon, eBay, Wayfair)\u201d on 21 Sep 2026 (30 of 102 respondents)."
+      },
+      "candidate": {
+        "problems": [
+          "source",
+          "period",
+          "option",
+          "share_or_base"
+        ],
+        "applied": false,
+        "key": "CSI-US/tracker/DP5",
+        "focus": [],
+        "cuts": {
+          "gender": [
+            "Female"
+          ]
+        },
+        "headline": "29.4% among women said \u201cOnline-only retailer / marketplace (e.g., Amazon, eBay, Wayfair)\u201d on 21 Sep 2026 (30 of 102 respondents)."
+      }
+    },
+    {
+      "case": "Q5:Amazon:negative_control",
+      "group": "negative_control",
+      "turn": 0,
+      "q": "What share of US respondents bought nonfood products from Amazon in the survey on 23 November 2026?",
+      "gold": {
+        "q": "What share of US respondents bought nonfood products from Amazon in the survey on 23 November 2026?",
+        "code": "Q5",
+        "option": "Amazon",
+        "gender": null,
+        "date": "2026-11-23",
+        "survey_id": 725,
+        "share": 46.8,
+        "base": 404
+      },
+      "incumbent": {
+        "problems": [],
+        "applied": false,
+        "key": "CSI-US/tracker/Q5#1",
+        "focus": [
+          "Amazon"
+        ],
+        "cuts": {},
+        "headline": "Amazon: 46.8% on 23 Nov 2026. That is about the same as on 16 Nov 2026 (41.8%) for Amazon."
+      },
+      "candidate": {
+        "problems": [],
+        "applied": false,
+        "key": "CSI-US/tracker/Q5#1",
+        "focus": [
+          "Amazon"
+        ],
+        "cuts": {},
+        "headline": "Amazon: 46.8% on 23 Nov 2026. That is about the same as on 16 Nov 2026 (41.8%) for Amazon."
+      }
+    },
+    {
+      "case": "Q5:Amazon:negative_control",
+      "group": "negative_control",
+      "turn": 1,
+      "q": "What about Amazon's stock price?",
+      "gold": {
+        "q": "What about Amazon's stock price?",
+        "mode": "none"
+      },
+      "incumbent": {
+        "problems": [],
+        "applied": false,
+        "key": null,
+        "focus": null,
+        "cuts": {},
+        "headline": null
+      },
+      "candidate": {
+        "problems": [],
+        "applied": false,
+        "key": null,
+        "focus": null,
+        "cuts": {},
+        "headline": null
+      }
+    },
+    {
+      "case": "Q5:Amazon:negative_control",
+      "group": "negative_control",
+      "turn": 2,
+      "q": "What share of US respondents bought food products from Amazon in the survey on 23 November 2026?",
+      "gold": {
+        "q": "What share of US respondents bought food products from Amazon in the survey on 23 November 2026?",
+        "code": "Q4",
+        "option": "Amazon",
+        "gender": null,
+        "date": "2026-11-23",
+        "survey_id": 725,
+        "share": 26.2,
+        "base": 404
+      },
+      "incumbent": {
+        "problems": [],
+        "applied": false,
+        "key": "CSI-US/tracker/Q4#1",
+        "focus": [
+          "Amazon"
+        ],
+        "cuts": {},
+        "headline": "Amazon: about one in four (26.2%) on 23 Nov 2026. That is about the same as on 16 Nov 2026 (24.8%) for Amazon."
+      },
+      "candidate": {
+        "problems": [],
+        "applied": false,
+        "key": "CSI-US/tracker/Q4#1",
+        "focus": [
+          "Amazon"
+        ],
+        "cuts": {},
+        "headline": "Amazon: about one in four (26.2%) on 23 Nov 2026. That is about the same as on 16 Nov 2026 (24.8%) for Amazon."
+      }
+    },
+    {
+      "case": "Q5:Walmart:gender_replace",
+      "group": "gender_replace",
+      "turn": 0,
+      "q": "What share of US respondents bought nonfood products from Walmart in the survey on 23 November 2026?",
+      "gold": {
+        "q": "What share of US respondents bought nonfood products from Walmart in the survey on 23 November 2026?",
+        "code": "Q5",
+        "option": "Walmart",
+        "gender": null,
+        "date": "2026-11-23",
+        "survey_id": 725,
+        "share": 52.2,
+        "base": 404
+      },
+      "incumbent": {
+        "problems": [],
+        "applied": false,
+        "key": "CSI-US/tracker/Q5#1",
+        "focus": [
+          "Walmart"
+        ],
+        "cuts": {},
+        "headline": "Walmart: about half (52.2%) on 23 Nov 2026. That is about the same as on 16 Nov 2026 (50.0%) for Walmart."
+      },
+      "candidate": {
+        "problems": [],
+        "applied": false,
+        "key": "CSI-US/tracker/Q5#1",
+        "focus": [
+          "Walmart"
+        ],
+        "cuts": {},
+        "headline": "Walmart: about half (52.2%) on 23 Nov 2026. That is about the same as on 16 Nov 2026 (50.0%) for Walmart."
+      }
+    },
+    {
+      "case": "Q5:Walmart:gender_replace",
+      "group": "gender_replace",
+      "turn": 1,
+      "q": "What about women?",
+      "gold": {
+        "q": "What about women?",
+        "code": "Q5",
+        "option": "Walmart",
+        "gender": "Female",
+        "date": "2026-11-23",
+        "survey_id": 725,
+        "share": 54.5,
+        "base": 200
+      },
+      "incumbent": {
+        "problems": [],
+        "applied": false,
+        "key": "CSI-US/tracker/Q5#1",
+        "focus": [
+          "Walmart"
+        ],
+        "cuts": {
+          "gender": [
+            "Female"
+          ]
+        },
+        "headline": "54.5% among women said Walmart on 23 Nov 2026 (109 of 200 respondents)."
+      },
+      "candidate": {
+        "problems": [],
+        "applied": true,
+        "key": "CSI-US/tracker/Q5#1",
+        "focus": [
+          "Walmart"
+        ],
+        "cuts": {
+          "gender": [
+            "Female"
+          ]
+        },
+        "headline": "Walmart: 54.5% of Female (200 asked), 2026-11-23."
+      }
+    },
+    {
+      "case": "Q5:Walmart:gender_replace",
+      "group": "gender_replace",
+      "turn": 2,
+      "q": "Same thing, but only men?",
+      "gold": {
+        "q": "Same thing, but only men?",
+        "code": "Q5",
+        "option": "Walmart",
+        "gender": "Male",
+        "date": "2026-11-23",
+        "survey_id": 725,
+        "share": 51.0,
+        "base": 200
+      },
+      "incumbent": {
+        "problems": [
+          "no_figures"
+        ],
+        "applied": false,
+        "key": null,
+        "focus": null,
+        "cuts": {
+          "gender": [
+            "Male"
+          ]
+        },
+        "headline": null
+      },
+      "candidate": {
+        "problems": [],
+        "applied": true,
+        "key": "CSI-US/tracker/Q5#1",
+        "focus": [
+          "Walmart"
+        ],
+        "cuts": {
+          "gender": [
+            "Male"
+          ]
+        },
+        "headline": "Walmart: 51.0% of Male (200 asked), 2026-11-23."
+      }
+    },
+    {
+      "case": "Q5:Walmart:option_after_gender",
+      "group": "option_after_gender",
+      "turn": 0,
+      "q": "What share of US respondents bought nonfood products from Walmart in the survey on 23 November 2026?",
+      "gold": {
+        "q": "What share of US respondents bought nonfood products from Walmart in the survey on 23 November 2026?",
+        "code": "Q5",
+        "option": "Walmart",
+        "gender": null,
+        "date": "2026-11-23",
+        "survey_id": 725,
+        "share": 52.2,
+        "base": 404
+      },
+      "incumbent": {
+        "problems": [],
+        "applied": false,
+        "key": "CSI-US/tracker/Q5#1",
+        "focus": [
+          "Walmart"
+        ],
+        "cuts": {},
+        "headline": "Walmart: about half (52.2%) on 23 Nov 2026. That is about the same as on 16 Nov 2026 (50.0%) for Walmart."
+      },
+      "candidate": {
+        "problems": [],
+        "applied": false,
+        "key": "CSI-US/tracker/Q5#1",
+        "focus": [
+          "Walmart"
+        ],
+        "cuts": {},
+        "headline": "Walmart: about half (52.2%) on 23 Nov 2026. That is about the same as on 16 Nov 2026 (50.0%) for Walmart."
+      }
+    },
+    {
+      "case": "Q5:Walmart:option_after_gender",
+      "group": "option_after_gender",
+      "turn": 1,
+      "q": "For men instead?",
+      "gold": {
+        "q": "For men instead?",
+        "code": "Q5",
+        "option": "Walmart",
+        "gender": "Male",
+        "date": "2026-11-23",
+        "survey_id": 725,
+        "share": 51.0,
+        "base": 200
+      },
+      "incumbent": {
+        "problems": [],
+        "applied": false,
+        "key": "CSI-US/tracker/Q5#1",
+        "focus": [
+          "Walmart"
+        ],
+        "cuts": {
+          "gender": [
+            "Male"
+          ]
+        },
+        "headline": "51.0% among men said Walmart on 23 Nov 2026 (102 of 200 respondents)."
+      },
+      "candidate": {
+        "problems": [],
+        "applied": true,
+        "key": "CSI-US/tracker/Q5#1",
+        "focus": [
+          "Walmart"
+        ],
+        "cuts": {
+          "gender": [
+            "Male"
+          ]
+        },
+        "headline": "Walmart: 51.0% of Male (200 asked), 2026-11-23."
+      }
+    },
+    {
+      "case": "Q5:Walmart:option_after_gender",
+      "group": "option_after_gender",
+      "turn": 2,
+      "q": "What about Costco?",
+      "gold": {
+        "q": "What about Costco?",
+        "code": "Q5",
+        "option": "Costco",
+        "gender": "Male",
+        "date": "2026-11-23",
+        "survey_id": 725,
+        "share": 23.5,
+        "base": 200
+      },
+      "incumbent": {
+        "problems": [],
+        "applied": false,
+        "key": "CSI-US/tracker/Q5#1",
+        "focus": [
+          "Costco"
+        ],
+        "cuts": {
+          "gender": [
+            "Male"
+          ]
+        },
+        "headline": "23.5% among men said Costco on 23 Nov 2026 (47 of 200 respondents)."
+      },
+      "candidate": {
+        "problems": [],
+        "applied": true,
+        "key": "CSI-US/tracker/Q5#1",
+        "focus": [
+          "Costco"
+        ],
+        "cuts": {
+          "gender": [
+            "Male"
+          ]
+        },
+        "headline": "Costco: 23.5% of Male (200 asked), 2026-11-23."
+      }
+    },
+    {
+      "case": "Q5:Walmart:gender_after_option",
+      "group": "gender_after_option",
+      "turn": 0,
+      "q": "What share of US respondents bought nonfood products from Walmart in the survey on 23 November 2026?",
+      "gold": {
+        "q": "What share of US respondents bought nonfood products from Walmart in the survey on 23 November 2026?",
+        "code": "Q5",
+        "option": "Walmart",
+        "gender": null,
+        "date": "2026-11-23",
+        "survey_id": 725,
+        "share": 52.2,
+        "base": 404
+      },
+      "incumbent": {
+        "problems": [],
+        "applied": false,
+        "key": "CSI-US/tracker/Q5#1",
+        "focus": [
+          "Walmart"
+        ],
+        "cuts": {},
+        "headline": "Walmart: about half (52.2%) on 23 Nov 2026. That is about the same as on 16 Nov 2026 (50.0%) for Walmart."
+      },
+      "candidate": {
+        "problems": [],
+        "applied": false,
+        "key": "CSI-US/tracker/Q5#1",
+        "focus": [
+          "Walmart"
+        ],
+        "cuts": {},
+        "headline": "Walmart: about half (52.2%) on 23 Nov 2026. That is about the same as on 16 Nov 2026 (50.0%) for Walmart."
+      }
+    },
+    {
+      "case": "Q5:Walmart:gender_after_option",
+      "group": "gender_after_option",
+      "turn": 1,
+      "q": "Switch to Costco instead.",
+      "gold": {
+        "q": "Switch to Costco instead.",
+        "code": "Q5",
+        "option": "Costco",
+        "gender": null,
+        "date": "2026-11-23",
+        "survey_id": 725,
+        "share": 16.3,
+        "base": 404
+      },
+      "incumbent": {
+        "problems": [
+          "source",
+          "period",
+          "share_or_base"
+        ],
+        "applied": false,
+        "key": "CSI-US/tracker/Q18#67",
+        "focus": [
+          "Costco"
+        ],
+        "cuts": {},
+        "headline": "Costco: 7.5% on 21 Oct 2024. That is about the same as on 7 Oct 2024 (10.0%) for Costco. Last asked 21 Oct 2024."
+      },
+      "candidate": {
+        "problems": [],
+        "applied": true,
+        "key": "CSI-US/tracker/Q5#1",
+        "focus": [
+          "Costco"
+        ],
+        "cuts": {},
+        "headline": "Costco: 16.3% of all respondents (404 asked), 2026-11-23."
+      }
+    },
+    {
+      "case": "Q5:Walmart:gender_after_option",
+      "group": "gender_after_option",
+      "turn": 2,
+      "q": "What about female respondents?",
+      "gold": {
+        "q": "What about female respondents?",
+        "code": "Q5",
+        "option": "Costco",
+        "gender": "Female",
+        "date": "2026-11-23",
+        "survey_id": 725,
+        "share": 9.5,
+        "base": 200
+      },
+      "incumbent": {
+        "problems": [
+          "source",
+          "period",
+          "share_or_base"
+        ],
+        "applied": false,
+        "key": "CSI-US/tracker/Q18#67",
+        "focus": [
+          "Costco"
+        ],
+        "cuts": {
+          "gender": [
+            "Female"
+          ]
+        },
+        "headline": "6.1% among women said Costco on 21 Oct 2024 (2 of 33 respondents). Last asked 21 Oct 2024."
+      },
+      "candidate": {
+        "problems": [],
+        "applied": true,
+        "key": "CSI-US/tracker/Q5#1",
+        "focus": [
+          "Costco"
+        ],
+        "cuts": {
+          "gender": [
+            "Female"
+          ]
+        },
+        "headline": "Costco: 9.5% of Female (200 asked), 2026-11-23."
+      }
+    },
+    {
+      "case": "Q5:Walmart:negative_control",
+      "group": "negative_control",
+      "turn": 0,
+      "q": "What share of US respondents bought nonfood products from Walmart in the survey on 23 November 2026?",
+      "gold": {
+        "q": "What share of US respondents bought nonfood products from Walmart in the survey on 23 November 2026?",
+        "code": "Q5",
+        "option": "Walmart",
+        "gender": null,
+        "date": "2026-11-23",
+        "survey_id": 725,
+        "share": 52.2,
+        "base": 404
+      },
+      "incumbent": {
+        "problems": [],
+        "applied": false,
+        "key": "CSI-US/tracker/Q5#1",
+        "focus": [
+          "Walmart"
+        ],
+        "cuts": {},
+        "headline": "Walmart: about half (52.2%) on 23 Nov 2026. That is about the same as on 16 Nov 2026 (50.0%) for Walmart."
+      },
+      "candidate": {
+        "problems": [],
+        "applied": false,
+        "key": "CSI-US/tracker/Q5#1",
+        "focus": [
+          "Walmart"
+        ],
+        "cuts": {},
+        "headline": "Walmart: about half (52.2%) on 23 Nov 2026. That is about the same as on 16 Nov 2026 (50.0%) for Walmart."
+      }
+    },
+    {
+      "case": "Q5:Walmart:negative_control",
+      "group": "negative_control",
+      "turn": 1,
+      "q": "What about Walmart's stock price?",
+      "gold": {
+        "q": "What about Walmart's stock price?",
+        "mode": "none"
+      },
+      "incumbent": {
+        "problems": [],
+        "applied": false,
+        "key": null,
+        "focus": null,
+        "cuts": {},
+        "headline": null
+      },
+      "candidate": {
+        "problems": [],
+        "applied": false,
+        "key": null,
+        "focus": null,
+        "cuts": {},
+        "headline": null
+      }
+    },
+    {
+      "case": "Q5:Walmart:negative_control",
+      "group": "negative_control",
+      "turn": 2,
+      "q": "What share of US respondents bought food products from Walmart in the survey on 23 November 2026?",
+      "gold": {
+        "q": "What share of US respondents bought food products from Walmart in the survey on 23 November 2026?",
+        "code": "Q4",
+        "option": "Walmart",
+        "gender": null,
+        "date": "2026-11-23",
+        "survey_id": 725,
+        "share": 66.1,
+        "base": 404
+      },
+      "incumbent": {
+        "problems": [],
+        "applied": false,
+        "key": "CSI-US/tracker/Q4#1",
+        "focus": [
+          "Walmart"
+        ],
+        "cuts": {},
+        "headline": "Walmart: about two in three (66.1%) on 23 Nov 2026. That is about the same as on 16 Nov 2026 (64.9%) for Walmart."
+      },
+      "candidate": {
+        "problems": [],
+        "applied": false,
+        "key": "CSI-US/tracker/Q4#1",
+        "focus": [
+          "Walmart"
+        ],
+        "cuts": {},
+        "headline": "Walmart: about two in three (66.1%) on 23 Nov 2026. That is about the same as on 16 Nov 2026 (64.9%) for Walmart."
+      }
+    },
+    {
+      "case": "Q5:Costco:gender_replace",
+      "group": "gender_replace",
+      "turn": 0,
+      "q": "What share of US respondents bought nonfood products from Costco in the survey on 23 November 2026?",
+      "gold": {
+        "q": "What share of US respondents bought nonfood products from Costco in the survey on 23 November 2026?",
+        "code": "Q5",
+        "option": "Costco",
+        "gender": null,
+        "date": "2026-11-23",
+        "survey_id": 725,
+        "share": 16.3,
+        "base": 404
+      },
+      "incumbent": {
+        "problems": [],
+        "applied": false,
+        "key": "CSI-US/tracker/Q5#1",
+        "focus": [
+          "Costco"
+        ],
+        "cuts": {},
+        "headline": "Costco: one in six (16.3%) on 23 Nov 2026. That is up 5.0 points from 11.4% on 16 Nov 2026, a significant rise for Costco."
+      },
+      "candidate": {
+        "problems": [],
+        "applied": false,
+        "key": "CSI-US/tracker/Q5#1",
+        "focus": [
+          "Costco"
+        ],
+        "cuts": {},
+        "headline": "Costco: one in six (16.3%) on 23 Nov 2026. That is up 5.0 points from 11.4% on 16 Nov 2026, a significant rise for Costco."
+      }
+    },
+    {
+      "case": "Q5:Costco:gender_replace",
+      "group": "gender_replace",
+      "turn": 1,
+      "q": "What about women?",
+      "gold": {
+        "q": "What about women?",
+        "code": "Q5",
+        "option": "Costco",
+        "gender": "Female",
+        "date": "2026-11-23",
+        "survey_id": 725,
+        "share": 9.5,
+        "base": 200
+      },
+      "incumbent": {
+        "problems": [],
+        "applied": false,
+        "key": "CSI-US/tracker/Q5#1",
+        "focus": [
+          "Costco"
+        ],
+        "cuts": {
+          "gender": [
+            "Female"
+          ]
+        },
+        "headline": "9.5% among women said Costco on 23 Nov 2026 (19 of 200 respondents)."
+      },
+      "candidate": {
+        "problems": [],
+        "applied": true,
+        "key": "CSI-US/tracker/Q5#1",
+        "focus": [
+          "Costco"
+        ],
+        "cuts": {
+          "gender": [
+            "Female"
+          ]
+        },
+        "headline": "Costco: 9.5% of Female (200 asked), 2026-11-23."
+      }
+    },
+    {
+      "case": "Q5:Costco:gender_replace",
+      "group": "gender_replace",
+      "turn": 2,
+      "q": "Same thing, but only men?",
+      "gold": {
+        "q": "Same thing, but only men?",
+        "code": "Q5",
+        "option": "Costco",
+        "gender": "Male",
+        "date": "2026-11-23",
+        "survey_id": 725,
+        "share": 23.5,
+        "base": 200
+      },
+      "incumbent": {
+        "problems": [
+          "no_figures"
+        ],
+        "applied": false,
+        "key": null,
+        "focus": null,
+        "cuts": {
+          "gender": [
+            "Male"
+          ]
+        },
+        "headline": null
+      },
+      "candidate": {
+        "problems": [],
+        "applied": true,
+        "key": "CSI-US/tracker/Q5#1",
+        "focus": [
+          "Costco"
+        ],
+        "cuts": {
+          "gender": [
+            "Male"
+          ]
+        },
+        "headline": "Costco: 23.5% of Male (200 asked), 2026-11-23."
+      }
+    },
+    {
+      "case": "Q5:Costco:option_after_gender",
+      "group": "option_after_gender",
+      "turn": 0,
+      "q": "What share of US respondents bought nonfood products from Costco in the survey on 23 November 2026?",
+      "gold": {
+        "q": "What share of US respondents bought nonfood products from Costco in the survey on 23 November 2026?",
+        "code": "Q5",
+        "option": "Costco",
+        "gender": null,
+        "date": "2026-11-23",
+        "survey_id": 725,
+        "share": 16.3,
+        "base": 404
+      },
+      "incumbent": {
+        "problems": [],
+        "applied": false,
+        "key": "CSI-US/tracker/Q5#1",
+        "focus": [
+          "Costco"
+        ],
+        "cuts": {},
+        "headline": "Costco: one in six (16.3%) on 23 Nov 2026. That is up 5.0 points from 11.4% on 16 Nov 2026, a significant rise for Costco."
+      },
+      "candidate": {
+        "problems": [],
+        "applied": false,
+        "key": "CSI-US/tracker/Q5#1",
+        "focus": [
+          "Costco"
+        ],
+        "cuts": {},
+        "headline": "Costco: one in six (16.3%) on 23 Nov 2026. That is up 5.0 points from 11.4% on 16 Nov 2026, a significant rise for Costco."
+      }
+    },
+    {
+      "case": "Q5:Costco:option_after_gender",
+      "group": "option_after_gender",
+      "turn": 1,
+      "q": "For men instead?",
+      "gold": {
+        "q": "For men instead?",
+        "code": "Q5",
+        "option": "Costco",
+        "gender": "Male",
+        "date": "2026-11-23",
+        "survey_id": 725,
+        "share": 23.5,
+        "base": 200
+      },
+      "incumbent": {
+        "problems": [],
+        "applied": false,
+        "key": "CSI-US/tracker/Q5#1",
+        "focus": [
+          "Costco"
+        ],
+        "cuts": {
+          "gender": [
+            "Male"
+          ]
+        },
+        "headline": "23.5% among men said Costco on 23 Nov 2026 (47 of 200 respondents)."
+      },
+      "candidate": {
+        "problems": [],
+        "applied": true,
+        "key": "CSI-US/tracker/Q5#1",
+        "focus": [
+          "Costco"
+        ],
+        "cuts": {
+          "gender": [
+            "Male"
+          ]
+        },
+        "headline": "Costco: 23.5% of Male (200 asked), 2026-11-23."
+      }
+    },
+    {
+      "case": "Q5:Costco:option_after_gender",
+      "group": "option_after_gender",
+      "turn": 2,
+      "q": "What about Target?",
+      "gold": {
+        "q": "What about Target?",
+        "code": "Q5",
+        "option": "Target",
+        "gender": "Male",
+        "date": "2026-11-23",
+        "survey_id": 725,
+        "share": 19.0,
+        "base": 200
+      },
+      "incumbent": {
+        "problems": [],
+        "applied": false,
+        "key": "CSI-US/tracker/Q5#1",
+        "focus": [
+          "Target"
+        ],
+        "cuts": {
+          "gender": [
+            "Male"
+          ]
+        },
+        "headline": "19.0% among men said Target on 23 Nov 2026 (38 of 200 respondents)."
+      },
+      "candidate": {
+        "problems": [],
+        "applied": true,
+        "key": "CSI-US/tracker/Q5#1",
+        "focus": [
+          "Target"
+        ],
+        "cuts": {
+          "gender": [
+            "Male"
+          ]
+        },
+        "headline": "Target: 19.0% of Male (200 asked), 2026-11-23."
+      }
+    },
+    {
+      "case": "Q5:Costco:gender_after_option",
+      "group": "gender_after_option",
+      "turn": 0,
+      "q": "What share of US respondents bought nonfood products from Costco in the survey on 23 November 2026?",
+      "gold": {
+        "q": "What share of US respondents bought nonfood products from Costco in the survey on 23 November 2026?",
+        "code": "Q5",
+        "option": "Costco",
+        "gender": null,
+        "date": "2026-11-23",
+        "survey_id": 725,
+        "share": 16.3,
+        "base": 404
+      },
+      "incumbent": {
+        "problems": [],
+        "applied": false,
+        "key": "CSI-US/tracker/Q5#1",
+        "focus": [
+          "Costco"
+        ],
+        "cuts": {},
+        "headline": "Costco: one in six (16.3%) on 23 Nov 2026. That is up 5.0 points from 11.4% on 16 Nov 2026, a significant rise for Costco."
+      },
+      "candidate": {
+        "problems": [],
+        "applied": false,
+        "key": "CSI-US/tracker/Q5#1",
+        "focus": [
+          "Costco"
+        ],
+        "cuts": {},
+        "headline": "Costco: one in six (16.3%) on 23 Nov 2026. That is up 5.0 points from 11.4% on 16 Nov 2026, a significant rise for Costco."
+      }
+    },
+    {
+      "case": "Q5:Costco:gender_after_option",
+      "group": "gender_after_option",
+      "turn": 1,
+      "q": "Switch to Target instead.",
+      "gold": {
+        "q": "Switch to Target instead.",
+        "code": "Q5",
+        "option": "Target",
+        "gender": null,
+        "date": "2026-11-23",
+        "survey_id": 725,
+        "share": 21.5,
+        "base": 404
+      },
+      "incumbent": {
+        "problems": [
+          "no_figures"
+        ],
+        "applied": false,
+        "key": null,
+        "focus": null,
+        "cuts": {},
+        "headline": null
+      },
+      "candidate": {
+        "problems": [],
+        "applied": true,
+        "key": "CSI-US/tracker/Q5#1",
+        "focus": [
+          "Target"
+        ],
+        "cuts": {},
+        "headline": "Target: 21.5% of all respondents (404 asked), 2026-11-23."
+      }
+    },
+    {
+      "case": "Q5:Costco:gender_after_option",
+      "group": "gender_after_option",
+      "turn": 2,
+      "q": "What about female respondents?",
+      "gold": {
+        "q": "What about female respondents?",
+        "code": "Q5",
+        "option": "Target",
+        "gender": "Female",
+        "date": "2026-11-23",
+        "survey_id": 725,
+        "share": 24.0,
+        "base": 200
+      },
+      "incumbent": {
+        "problems": [
+          "option"
+        ],
+        "applied": false,
+        "key": "CSI-US/tracker/Q5#1",
+        "focus": [
+          "Costco"
+        ],
+        "cuts": {
+          "gender": [
+            "Female"
+          ]
+        },
+        "headline": "9.5% among women said Costco on 23 Nov 2026 (19 of 200 respondents)."
+      },
+      "candidate": {
+        "problems": [],
+        "applied": true,
+        "key": "CSI-US/tracker/Q5#1",
+        "focus": [
+          "Target"
+        ],
+        "cuts": {
+          "gender": [
+            "Female"
+          ]
+        },
+        "headline": "Target: 24.0% of Female (200 asked), 2026-11-23."
+      }
+    },
+    {
+      "case": "Q5:Costco:negative_control",
+      "group": "negative_control",
+      "turn": 0,
+      "q": "What share of US respondents bought nonfood products from Costco in the survey on 23 November 2026?",
+      "gold": {
+        "q": "What share of US respondents bought nonfood products from Costco in the survey on 23 November 2026?",
+        "code": "Q5",
+        "option": "Costco",
+        "gender": null,
+        "date": "2026-11-23",
+        "survey_id": 725,
+        "share": 16.3,
+        "base": 404
+      },
+      "incumbent": {
+        "problems": [],
+        "applied": false,
+        "key": "CSI-US/tracker/Q5#1",
+        "focus": [
+          "Costco"
+        ],
+        "cuts": {},
+        "headline": "Costco: one in six (16.3%) on 23 Nov 2026. That is up 5.0 points from 11.4% on 16 Nov 2026, a significant rise for Costco."
+      },
+      "candidate": {
+        "problems": [],
+        "applied": false,
+        "key": "CSI-US/tracker/Q5#1",
+        "focus": [
+          "Costco"
+        ],
+        "cuts": {},
+        "headline": "Costco: one in six (16.3%) on 23 Nov 2026. That is up 5.0 points from 11.4% on 16 Nov 2026, a significant rise for Costco."
+      }
+    },
+    {
+      "case": "Q5:Costco:negative_control",
+      "group": "negative_control",
+      "turn": 1,
+      "q": "What about Costco's stock price?",
+      "gold": {
+        "q": "What about Costco's stock price?",
+        "mode": "none"
+      },
+      "incumbent": {
+        "problems": [],
+        "applied": false,
+        "key": null,
+        "focus": null,
+        "cuts": {},
+        "headline": null
+      },
+      "candidate": {
+        "problems": [],
+        "applied": false,
+        "key": null,
+        "focus": null,
+        "cuts": {},
+        "headline": null
+      }
+    },
+    {
+      "case": "Q5:Costco:negative_control",
+      "group": "negative_control",
+      "turn": 2,
+      "q": "What share of US respondents bought food products from Costco in the survey on 23 November 2026?",
+      "gold": {
+        "q": "What share of US respondents bought food products from Costco in the survey on 23 November 2026?",
+        "code": "Q4",
+        "option": "Costco",
+        "gender": null,
+        "date": "2026-11-23",
+        "survey_id": 725,
+        "share": 21.3,
+        "base": 404
+      },
+      "incumbent": {
+        "problems": [],
+        "applied": false,
+        "key": "CSI-US/tracker/Q4#1",
+        "focus": [
+          "Costco"
+        ],
+        "cuts": {},
+        "headline": "Costco: about one in five (21.3%) on 23 Nov 2026. That is about the same as on 16 Nov 2026 (17.6%) for Costco."
+      },
+      "candidate": {
+        "problems": [],
+        "applied": false,
+        "key": "CSI-US/tracker/Q4#1",
+        "focus": [
+          "Costco"
+        ],
+        "cuts": {},
+        "headline": "Costco: about one in five (21.3%) on 23 Nov 2026. That is about the same as on 16 Nov 2026 (17.6%) for Costco."
+      }
+    },
+    {
+      "case": "Q5:Target:gender_replace",
+      "group": "gender_replace",
+      "turn": 0,
+      "q": "What share of US respondents bought nonfood products from Target in the survey on 23 November 2026?",
+      "gold": {
+        "q": "What share of US respondents bought nonfood products from Target in the survey on 23 November 2026?",
+        "code": "Q5",
+        "option": "Target",
+        "gender": null,
+        "date": "2026-11-23",
+        "survey_id": 725,
+        "share": 21.5,
+        "base": 404
+      },
+      "incumbent": {
+        "problems": [],
+        "applied": false,
+        "key": "CSI-US/tracker/Q5#1",
+        "focus": [
+          "Target"
+        ],
+        "cuts": {},
+        "headline": "Target: about one in five (21.5%) on 23 Nov 2026. That is about the same as on 16 Nov 2026 (19.1%) for Target."
+      },
+      "candidate": {
+        "problems": [],
+        "applied": false,
+        "key": "CSI-US/tracker/Q5#1",
+        "focus": [
+          "Target"
+        ],
+        "cuts": {},
+        "headline": "Target: about one in five (21.5%) on 23 Nov 2026. That is about the same as on 16 Nov 2026 (19.1%) for Target."
+      }
+    },
+    {
+      "case": "Q5:Target:gender_replace",
+      "group": "gender_replace",
+      "turn": 1,
+      "q": "What about women?",
+      "gold": {
+        "q": "What about women?",
+        "code": "Q5",
+        "option": "Target",
+        "gender": "Female",
+        "date": "2026-11-23",
+        "survey_id": 725,
+        "share": 24.0,
+        "base": 200
+      },
+      "incumbent": {
+        "problems": [],
+        "applied": false,
+        "key": "CSI-US/tracker/Q5#1",
+        "focus": [
+          "Target"
+        ],
+        "cuts": {
+          "gender": [
+            "Female"
+          ]
+        },
+        "headline": "24.0% among women said Target on 23 Nov 2026 (48 of 200 respondents)."
+      },
+      "candidate": {
+        "problems": [],
+        "applied": true,
+        "key": "CSI-US/tracker/Q5#1",
+        "focus": [
+          "Target"
+        ],
+        "cuts": {
+          "gender": [
+            "Female"
+          ]
+        },
+        "headline": "Target: 24.0% of Female (200 asked), 2026-11-23."
+      }
+    },
+    {
+      "case": "Q5:Target:gender_replace",
+      "group": "gender_replace",
+      "turn": 2,
+      "q": "Same thing, but only men?",
+      "gold": {
+        "q": "Same thing, but only men?",
+        "code": "Q5",
+        "option": "Target",
+        "gender": "Male",
+        "date": "2026-11-23",
+        "survey_id": 725,
+        "share": 19.0,
+        "base": 200
+      },
+      "incumbent": {
+        "problems": [
+          "no_figures"
+        ],
+        "applied": false,
+        "key": null,
+        "focus": null,
+        "cuts": {
+          "gender": [
+            "Male"
+          ]
+        },
+        "headline": null
+      },
+      "candidate": {
+        "problems": [],
+        "applied": true,
+        "key": "CSI-US/tracker/Q5#1",
+        "focus": [
+          "Target"
+        ],
+        "cuts": {
+          "gender": [
+            "Male"
+          ]
+        },
+        "headline": "Target: 19.0% of Male (200 asked), 2026-11-23."
+      }
+    },
+    {
+      "case": "Q5:Target:option_after_gender",
+      "group": "option_after_gender",
+      "turn": 0,
+      "q": "What share of US respondents bought nonfood products from Target in the survey on 23 November 2026?",
+      "gold": {
+        "q": "What share of US respondents bought nonfood products from Target in the survey on 23 November 2026?",
+        "code": "Q5",
+        "option": "Target",
+        "gender": null,
+        "date": "2026-11-23",
+        "survey_id": 725,
+        "share": 21.5,
+        "base": 404
+      },
+      "incumbent": {
+        "problems": [],
+        "applied": false,
+        "key": "CSI-US/tracker/Q5#1",
+        "focus": [
+          "Target"
+        ],
+        "cuts": {},
+        "headline": "Target: about one in five (21.5%) on 23 Nov 2026. That is about the same as on 16 Nov 2026 (19.1%) for Target."
+      },
+      "candidate": {
+        "problems": [],
+        "applied": false,
+        "key": "CSI-US/tracker/Q5#1",
+        "focus": [
+          "Target"
+        ],
+        "cuts": {},
+        "headline": "Target: about one in five (21.5%) on 23 Nov 2026. That is about the same as on 16 Nov 2026 (19.1%) for Target."
+      }
+    },
+    {
+      "case": "Q5:Target:option_after_gender",
+      "group": "option_after_gender",
+      "turn": 1,
+      "q": "For men instead?",
+      "gold": {
+        "q": "For men instead?",
+        "code": "Q5",
+        "option": "Target",
+        "gender": "Male",
+        "date": "2026-11-23",
+        "survey_id": 725,
+        "share": 19.0,
+        "base": 200
+      },
+      "incumbent": {
+        "problems": [],
+        "applied": false,
+        "key": "CSI-US/tracker/Q5#1",
+        "focus": [
+          "Target"
+        ],
+        "cuts": {
+          "gender": [
+            "Male"
+          ]
+        },
+        "headline": "19.0% among men said Target on 23 Nov 2026 (38 of 200 respondents)."
+      },
+      "candidate": {
+        "problems": [],
+        "applied": true,
+        "key": "CSI-US/tracker/Q5#1",
+        "focus": [
+          "Target"
+        ],
+        "cuts": {
+          "gender": [
+            "Male"
+          ]
+        },
+        "headline": "Target: 19.0% of Male (200 asked), 2026-11-23."
+      }
+    },
+    {
+      "case": "Q5:Target:option_after_gender",
+      "group": "option_after_gender",
+      "turn": 2,
+      "q": "What about Amazon?",
+      "gold": {
+        "q": "What about Amazon?",
+        "code": "Q5",
+        "option": "Amazon",
+        "gender": "Male",
+        "date": "2026-11-23",
+        "survey_id": 725,
+        "share": 44.0,
+        "base": 200
+      },
+      "incumbent": {
+        "problems": [],
+        "applied": false,
+        "key": "CSI-US/tracker/Q5#1",
+        "focus": [
+          "Amazon"
+        ],
+        "cuts": {
+          "gender": [
+            "Male"
+          ]
+        },
+        "headline": "44.0% among men said Amazon on 23 Nov 2026 (88 of 200 respondents)."
+      },
+      "candidate": {
+        "problems": [],
+        "applied": true,
+        "key": "CSI-US/tracker/Q5#1",
+        "focus": [
+          "Amazon"
+        ],
+        "cuts": {
+          "gender": [
+            "Male"
+          ]
+        },
+        "headline": "Amazon: 44.0% of Male (200 asked), 2026-11-23."
+      }
+    },
+    {
+      "case": "Q5:Target:gender_after_option",
+      "group": "gender_after_option",
+      "turn": 0,
+      "q": "What share of US respondents bought nonfood products from Target in the survey on 23 November 2026?",
+      "gold": {
+        "q": "What share of US respondents bought nonfood products from Target in the survey on 23 November 2026?",
+        "code": "Q5",
+        "option": "Target",
+        "gender": null,
+        "date": "2026-11-23",
+        "survey_id": 725,
+        "share": 21.5,
+        "base": 404
+      },
+      "incumbent": {
+        "problems": [],
+        "applied": false,
+        "key": "CSI-US/tracker/Q5#1",
+        "focus": [
+          "Target"
+        ],
+        "cuts": {},
+        "headline": "Target: about one in five (21.5%) on 23 Nov 2026. That is about the same as on 16 Nov 2026 (19.1%) for Target."
+      },
+      "candidate": {
+        "problems": [],
+        "applied": false,
+        "key": "CSI-US/tracker/Q5#1",
+        "focus": [
+          "Target"
+        ],
+        "cuts": {},
+        "headline": "Target: about one in five (21.5%) on 23 Nov 2026. That is about the same as on 16 Nov 2026 (19.1%) for Target."
+      }
+    },
+    {
+      "case": "Q5:Target:gender_after_option",
+      "group": "gender_after_option",
+      "turn": 1,
+      "q": "Switch to Amazon instead.",
+      "gold": {
+        "q": "Switch to Amazon instead.",
+        "code": "Q5",
+        "option": "Amazon",
+        "gender": null,
+        "date": "2026-11-23",
+        "survey_id": 725,
+        "share": 46.8,
+        "base": 404
+      },
+      "incumbent": {
+        "problems": [
+          "source",
+          "period",
+          "option",
+          "share_or_base"
+        ],
+        "applied": false,
+        "key": "AMAZON_APPAREL_ANNUAL_TRACKER/annual/q19",
+        "focus": [],
+        "cuts": {},
+        "headline": "Walmart leads on 20 Apr 2026 at 42.7%, ahead of Target (35.6%)."
+      },
+      "candidate": {
+        "problems": [],
+        "applied": true,
+        "key": "CSI-US/tracker/Q5#1",
+        "focus": [
+          "Amazon"
+        ],
+        "cuts": {},
+        "headline": "Amazon: 46.8% of all respondents (404 asked), 2026-11-23."
+      }
+    },
+    {
+      "case": "Q5:Target:gender_after_option",
+      "group": "gender_after_option",
+      "turn": 2,
+      "q": "What about female respondents?",
+      "gold": {
+        "q": "What about female respondents?",
+        "code": "Q5",
+        "option": "Amazon",
+        "gender": "Female",
+        "date": "2026-11-23",
+        "survey_id": 725,
+        "share": 50.0,
+        "base": 200
+      },
+      "incumbent": {
+        "problems": [
+          "source",
+          "period",
+          "option",
+          "share_or_base"
+        ],
+        "applied": false,
+        "key": "AMAZON_APPAREL_ANNUAL_TRACKER/annual/q19",
+        "focus": [],
+        "cuts": {
+          "gender": [
+            "Female"
+          ]
+        },
+        "headline": "38.3% among women said Walmart on 20 Apr 2026 (114 of 298 respondents)."
+      },
+      "candidate": {
+        "problems": [],
+        "applied": true,
+        "key": "CSI-US/tracker/Q5#1",
+        "focus": [
+          "Amazon"
+        ],
+        "cuts": {
+          "gender": [
+            "Female"
+          ]
+        },
+        "headline": "Amazon: 50.0% of Female (200 asked), 2026-11-23."
+      }
+    },
+    {
+      "case": "Q5:Target:negative_control",
+      "group": "negative_control",
+      "turn": 0,
+      "q": "What share of US respondents bought nonfood products from Target in the survey on 23 November 2026?",
+      "gold": {
+        "q": "What share of US respondents bought nonfood products from Target in the survey on 23 November 2026?",
+        "code": "Q5",
+        "option": "Target",
+        "gender": null,
+        "date": "2026-11-23",
+        "survey_id": 725,
+        "share": 21.5,
+        "base": 404
+      },
+      "incumbent": {
+        "problems": [],
+        "applied": false,
+        "key": "CSI-US/tracker/Q5#1",
+        "focus": [
+          "Target"
+        ],
+        "cuts": {},
+        "headline": "Target: about one in five (21.5%) on 23 Nov 2026. That is about the same as on 16 Nov 2026 (19.1%) for Target."
+      },
+      "candidate": {
+        "problems": [],
+        "applied": false,
+        "key": "CSI-US/tracker/Q5#1",
+        "focus": [
+          "Target"
+        ],
+        "cuts": {},
+        "headline": "Target: about one in five (21.5%) on 23 Nov 2026. That is about the same as on 16 Nov 2026 (19.1%) for Target."
+      }
+    },
+    {
+      "case": "Q5:Target:negative_control",
+      "group": "negative_control",
+      "turn": 1,
+      "q": "What about Target's stock price?",
+      "gold": {
+        "q": "What about Target's stock price?",
+        "mode": "none"
+      },
+      "incumbent": {
+        "problems": [],
+        "applied": false,
+        "key": null,
+        "focus": null,
+        "cuts": {},
+        "headline": null
+      },
+      "candidate": {
+        "problems": [],
+        "applied": false,
+        "key": null,
+        "focus": null,
+        "cuts": {},
+        "headline": null
+      }
+    },
+    {
+      "case": "Q5:Target:negative_control",
+      "group": "negative_control",
+      "turn": 2,
+      "q": "What share of US respondents bought food products from Target in the survey on 23 November 2026?",
+      "gold": {
+        "q": "What share of US respondents bought food products from Target in the survey on 23 November 2026?",
+        "code": "Q4",
+        "option": "Target",
+        "gender": null,
+        "date": "2026-11-23",
+        "survey_id": 725,
+        "share": 23.8,
+        "base": 404
+      },
+      "incumbent": {
+        "problems": [],
+        "applied": false,
+        "key": "CSI-US/tracker/Q4#1",
+        "focus": [
+          "Target"
+        ],
+        "cuts": {},
+        "headline": "Target: about one in four (23.8%) on 23 Nov 2026. That is about the same as on 16 Nov 2026 (19.6%) for Target."
+      },
+      "candidate": {
+        "problems": [],
+        "applied": false,
+        "key": "CSI-US/tracker/Q4#1",
+        "focus": [
+          "Target"
+        ],
+        "cuts": {},
+        "headline": "Target: about one in four (23.8%) on 23 Nov 2026. That is about the same as on 16 Nov 2026 (19.6%) for Target."
+      }
+    }
+  ]
+}

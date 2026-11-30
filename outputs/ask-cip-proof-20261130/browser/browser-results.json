@@ -1,0 +1,70 @@
+[
+  {
+    "question": "Who leads for groceries?",
+    "treatment": "raw",
+    "http": 200,
+    "request": {
+      "question": "Who leads for groceries?",
+      "market": "US",
+      "history": []
+    },
+    "mode": "figures",
+    "answer": "Retailer A led at 60.0%.\nIts previous-week share was 50.0%.",
+    "suggestionsPresent": false,
+    "visible": false,
+    "additionalNarrativeVisible": false,
+    "errorText": "TypeError: Cannot read properties of undefined (reading 'find')",
+    "JSerrors": []
+  },
+  {
+    "question": "Who leads for groceries?",
+    "treatment": "normalized",
+    "http": 200,
+    "request": {
+      "question": "Who leads for groceries?",
+      "market": "US",
+      "history": []
+    },
+    "mode": "figures",
+    "answer": "Retailer A led at 60.0%.\nIts previous-week share was 50.0%.",
+    "suggestionsPresent": true,
+    "visible": true,
+    "additionalNarrativeVisible": false,
+    "errorText": null,
+    "JSerrors": []
+  },
+  {
+    "question": "Which retailers?",
+    "treatment": "raw",
+    "http": 200,
+    "request": {
+      "question": "Which retailers?",
+      "market": "US",
+      "history": []
+    },
+    "mode": "choose",
+    "answer": "Do you mean grocery retailers or nonfood retailers?",
+    "suggestionsPresent": false,
+    "visible": false,
+    "additionalNarrativeVisible": false,
+    "errorText": "TypeError: Cannot read properties of undefined (reading 'find')",
+    "JSerrors": []
+  },
+  {
+    "question": "Which retailers?",
+    "treatment": "normalized",
+    "http": 200,
+    "request": {
+      "question": "Which retailers?",
+      "market": "US",
+      "history": []
+    },
+    "mode": "choose",
+    "answer": "Do you mean grocery retailers or nonfood retailers?",
+    "suggestionsPresent": true,
+    "visible": true,
+    "additionalNarrativeVisible": false,
+    "errorText": null,
+    "JSerrors": []
+  }
+]

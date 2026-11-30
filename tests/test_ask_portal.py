@@ -4,7 +4,8 @@ Checks: portal questions are answered and survey questions are not (both ways, m
 gets a description and never its figures or link; each of the 11 retail events answers from a small expected-vs-actual
 fixture, exact figures only; a databank answer; tracker explainers and the new aliases; a list-only dashboard's summary;
 questions in other words found by meaning (nearest, with the local search model and a few survey questions' vectors),
-never a survey question, and with the same menu rules; an exact answer never waits on or fails with the index.
+never a survey question, and with the same menu rules; an exact answer never waits on or fails with the index; the
+catalog's vectors, missing while the search model loads, are made again at the next question.
 """
 from __future__ import annotations
 
@@ -225,3 +226,11 @@ def test_exact_words_never_wait_on_or_fail_with_the_index(published):
         raise HTTPException(503, "Survey data is being published. Please retry.")
     assert ask_portal.answer("where are the logs", ADMIN, read_index)["link"]["to"] == "/logs" and asked == []
     assert ask_portal.answer("How does weighting work in CIP?", ADMIN, read_index) is None and asked == [1]
+
+
+def test_catalog_vectors_missing_are_made_again_at_the_next_question(monkeypatch):
+    monkeypatch.setattr(ask_portal, "CATALOG", {"texts": None, "vectors": None})
+    made = [None, "vectors"]   # the search model still loading at the first question, ready at the second
+    monkeypatch.setattr(ask_model, "embed", lambda texts: made.pop(0))
+    assert ask_portal.catalog_vectors(("a topic",)) is None
+    assert ask_portal.catalog_vectors(("a topic",)) == "vectors" == ask_portal.catalog_vectors(("a topic",))   # then kept: no third embed

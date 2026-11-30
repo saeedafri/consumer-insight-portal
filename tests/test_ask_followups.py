@@ -82,3 +82,23 @@ def test_the_same_follow_up_is_never_paid_for_twice(fake_ai):
     assert ask_model.rewrite_follow_up(BEFORE, "and that store?") == "What share bought from Walmart in the latest wave?"
     assert ask_model.rewrite_follow_up(BEFORE, "and that store?") == "What share bought from Walmart in the latest wave?"
     assert len(calls) == 1
+
+
+def test_a_new_question_saying_same_store_or_instead_costs_no_rewrite(index, fake_ai):
+    calls, _ = fake_ai
+    new = ("Same-store sales of retailers", "Do people prefer buying online instead of in store?")
+    assert not any(assistant.LEANS_ON.search(said.lower()) for said in new)
+    assert all(assistant.LEANS_ON.search(said) for said in ("same for women", "no, i meant last year", "not just 8 weeks, every survey"))
+    for said in new:
+        assistant.ask(said, index, EVERYONE, "all", previous=BEFORE, previous_key=KEY)
+    assert calls == []
+
+
+def test_a_follow_up_the_ai_could_not_write_out_is_written_out_once_it_can(index, fake_ai, monkeypatch):
+    _, reply = fake_ai
+    said = "That is not what I meant, show it for the other big store"
+    assistant.clear_answers()
+    monkeypatch.setattr(ask_model, "ready", lambda: False)   # the AI down: answered as typed, and that answer kept
+    assert "asked_as" not in assistant.ask(said, index, EVERYONE, "all", previous=BEFORE, previous_key=KEY)
+    monkeypatch.setattr(ask_model, "ready", lambda: True)    # back: the rewrite runs before the kept answers are read
+    assert assistant.ask(said, index, EVERYONE, "all", previous=BEFORE, previous_key=KEY)["asked_as"] == reply["question"]

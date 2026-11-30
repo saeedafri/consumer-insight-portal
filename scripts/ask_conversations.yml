@@ -1,0 +1,374 @@
+# Multi-turn analyst conversations for Ask CIP, each turn labelled with what the right answer is about: the HELD-OUT
+# follow-up test.
+#
+# What this is: 45 short chats (2 to 3 turns) typed the way analysts really type them: casual, typos kept, "I want to
+# know...", "what about...", "no I meant...". Follow-ups are where Ask fails the owner most, so every chat leans on the
+# turns before it in one of nine ways, named by the case's group (5 chats each):
+#   correction  the analyst fixes what came back: "not just 8 weeks, all surveys", "no i meant online", "I said nonfood"
+#   pointer     a word points back at the earlier subject: "that sector", "this", "them", "the same for shoes"
+#   group       a new group of people: "what about women", "and boomers?", "by income"
+#   period      a new period: "since the start", "last 3 months", "vs last week", "in 2025"
+#   answer      another answer of the same question: "and Target?", "what about Costco"
+#   topic       a new, unrelated, full question after a follow-up: read it on its own, never glued to the earlier subject
+#   portal      a portal question mid-chat (weighting, significance, what's new, a databank page), then back to the data
+#   none        a question no survey asks mid-chat (saying so is the right answer), then back to the data
+#   compare     "is that up from last month?": the same question over the weeks the comparison needs
+# Mostly current US weekly-tracker questions (CSI-US/tracker/...), with a few annual studies (online grocery, holiday
+# shopping, Amazon apparel). Every label was looked up by hand in the published question index (question text, waves,
+# dates), never by running Ask CIP. No survey results or figures live here, only what a right answer is about.
+#
+# HELD OUT: this set decides whether a new Ask agent ships, so it has to stay independent of Ask. Never tune prompts,
+# rules, synonyms, learned picks or the agent on it, and never read its turns while changing Ask. Add cases; never edit
+# one to make Ask pass. A label that is truly wrong is fixed only against the question index, with the reason written
+# next to it, never because of what Ask answered.
+#
+# Who reads it: scripts/ask_score.py, run by hand from the repo root:
+#     python scripts/ask_score.py --sets conversations
+# Each case is one conversation: its turns are asked in order, each with the turns before it as the chat so far, and
+# every turn's answer is checked against its labels (the same check as scripts/ask_natural.yml).
+#
+# Fields of a case (the same format as scripts/ask_natural.yml):
+#   id        unique name: conv/<group>/<n>
+#   group     which of the nine kinds of follow-up above the chat tests
+#   style     always conversation
+#   weighted  true: asked with the Weighted switch on; left out (every case here): unweighted
+#   turns     the questions in order; each turn has:
+#     q       the question exactly as typed (typos are kept on purpose)
+#     expect  what a right answer is about; one entry matching is enough:
+#               "CSI-US/tracker/CS2#"  ending in #: exactly that code, so key CS2 or CS2#<n> (a grid row), never CS20
+#               "CSI-US/tracker/Q2#1"  no #: the answer's survey question key starts with this text (one grid row here,
+#                                      because Q2#2 is an old, different question)
+#               "page:/methodology"    the answer links to a page whose path starts with this (a portal guide answer's
+#                                      link, or a tracker summary's dashboard such as page:/trackers/holiday_tracker)
+#               "none"                 no survey asks it; saying so is the right answer
+#     period  the period the question asks for; left out means any:
+#               any     no period asked, so any period is fine ("in 2025" is left as any: no period checks a past year)
+#               latest  the newest wave only ("this week", "right now", "in the last 2 weeks")
+#               recent  more than one wave, ending at the question's newest wave ("last 3 months", "up from last month?")
+#               all     at least 80% of the waves the question was asked in ("since the start", "all surveys")
+#               year    the last year of waves, ending at the newest wave ("over the past year", "vs a year ago")
+#               two     exactly two waves, latest against the one before ("vs last week", "vs last time they asked")
+#     cut     the group the answer must be split by (or narrowed to: "what about women" is gender): generation,
+#             income_band, gender, census_region ("the south vs the west") or urbanicity ("urban vs rural"); left out
+#             means none
+#     group   optional: the group values the turn names (women, gen z, south…); the answer must be about each of them,
+#             not only split by the same kind of group (scripts/ask_score.py check_natural)
+#
+# How to add a case: copy one, give it the next free id in its group, write each q the way an analyst would type it
+# (later turns leaning on earlier ones), list in expect every survey question key (or page) that would be a right answer
+# (two keys when two questions are equally right), and add period and cut only where that turn asks for them. Use keys
+# that exist in the published question index (prefer questions asked in the last six months and in 5+ waves). Then run
+# the scorer with --sets conversations.
+
+# ---- correction: the analyst fixes what came back -------------------------------------------------------------------
+- id: conv/correction/1
+  group: correction
+  style: conversation
+  turns:
+    - {q: "which retailers are ppl buying food from", expect: ["CSI-US/tracker/Q4#"]}
+    - {q: "not just the last 8 weeks, i want all surveys", expect: ["CSI-US/tracker/Q4#"], period: all}
+- id: conv/correction/2
+  group: correction
+  style: conversation
+  turns:
+    - {q: "what categories are people buying in stores right now", expect: ["CSI-US/tracker/Q2#1"], period: latest}
+    - {q: "no i meant online", expect: ["CSI-US/tracker/Q3#1", "CSI-US/tracker/EC4#"], period: latest}
+- id: conv/correction/3
+  group: correction
+  style: conversation
+  turns:
+    - {q: "top nonfood retailers this week", expect: ["CSI-US/tracker/Q5#"], period: latest}
+    - {q: "no I said nonfood, thats the grocery list", expect: ["CSI-US/tracker/Q5#"], period: latest}
+- id: conv/correction/4
+  group: correction
+  style: conversation
+  turns:
+    - {q: "how many ppl think the economy will get worse next yr", expect: ["CSI-US/tracker/CS2#"]}
+    - {q: "no not the economy overall, i mean their own household finances", expect: ["CSI-US/tracker/CS1#"]}
+- id: conv/correction/5
+  group: correction
+  style: conversation
+  turns:
+    - {q: "I want to know where people buy their groceries online", expect: ["ONLINE_GROCERY/annual/G4#"]}
+    - {q: "sorry, I meant in store not online", expect: ["ONLINE_GROCERY/annual/G2#"]}
+
+# ---- pointer: "that", "this", "them", "the same for" ----------------------------------------------------------------
+- id: conv/pointer/1
+  group: pointer
+  style: conversation
+  turns:
+    - {q: "which drugstores are people buying from", expect: ["CSI-US/tracker/DS2#2"]}
+    - {q: "how do ppl feel about them", expect: ["CSI-US/tracker/DS4#2"]}
+- id: conv/pointer/2
+  group: pointer
+  style: conversation
+  turns:
+    - {q: "Which warehouse clubs or mass merchants have people bought from in the past 3 months?", expect: ["CSI-US/tracker/M1#1"]}
+    - {q: "what are they buying there", expect: ["CSI-US/tracker/M2#1"]}
+    - {q: "and how much are they spending", expect: ["CSI-US/tracker/M4#"]}
+- id: conv/pointer/3
+  group: pointer
+  style: conversation
+  turns:
+    - {q: "how many people use AI tools like chatgpt", expect: ["CSI-US/tracker/D28#", "CSI-US/tracker/G5#"]}
+    - {q: "the same but for shopping, do they use it to shop?", expect: ["CSI-US/tracker/D31#", "CSI-US/tracker/D32#"]}
+- id: conv/pointer/4
+  group: pointer
+  style: conversation
+  turns:
+    - {q: "which stores do ppl buy clothes from", expect: ["CSI-US/tracker/AP3#", "AMAZON_APPAREL_ANNUAL_TRACKER/annual/q6#"]}
+    - {q: "same for shoes", expect: ["CSI-US/tracker/FW2#"]}
+- id: conv/pointer/5
+  group: pointer
+  style: conversation
+  turns:
+    - {q: "how many people bought clothes on amazon in the past year", expect: ["AMAZON_APPAREL_ANNUAL_TRACKER/annual/q9#"]}
+    - {q: "why do they shop there", expect: ["AMAZON_APPAREL_ANNUAL_TRACKER/annual/q15#"]}
+    - {q: "and are they happy with it", expect: ["AMAZON_APPAREL_ANNUAL_TRACKER/annual/q23#"]}
+
+# ---- group: a new group of people -----------------------------------------------------------------------------------
+- id: conv/group/1
+  group: group
+  style: conversation
+  turns:
+    - {q: "how many people have started their holiday shopping", expect: ["CSI-US/tracker/XM3#", "page:/trackers/holiday_tracker"]}
+    - {q: "what about gen z", expect: ["CSI-US/tracker/XM3#"], group: [gen z], cut: generation}
+    - {q: "and boomers?", expect: ["CSI-US/tracker/XM3#"], group: [boomers], cut: generation}
+- id: conv/group/2
+  group: group
+  style: conversation
+  turns:
+    - {q: "what % say tariffs hurt them personally", expect: ["CSI-US/tracker/TF1#"]}
+    - {q: "what about women", expect: ["CSI-US/tracker/TF1#"], group: [women], cut: gender}
+    - {q: "and by income?", expect: ["CSI-US/tracker/TF1#"], cut: income_band}
+- id: conv/group/3
+  group: group
+  style: conversation
+  turns:
+    - {q: "how long could ppl cover their bills from savings if they lost their income", expect: ["CSI-US/tracker/F1#"]}
+    - {q: "break that out by household income", expect: ["CSI-US/tracker/F1#"], cut: income_band}
+    - {q: "and by generation", expect: ["CSI-US/tracker/F1#"], cut: generation}
+- id: conv/group/4
+  group: group
+  style: conversation
+  turns:
+    - {q: "are people noticing prices going up", expect: ["CSI-US/tracker/IN1#"]}
+    - {q: "in the south vs the west?", expect: ["CSI-US/tracker/IN1#"], group: [south, west], cut: census_region}
+    - {q: "urban vs rural", expect: ["CSI-US/tracker/IN1#"], group: [urban, rural], cut: urbanicity}
+- id: conv/group/5
+  group: group
+  style: conversation
+  turns:
+    - {q: "whats the typical holiday budget this year", expect: ["HOLIDAY_SHOPPING/annual/SP12#"]}
+    - {q: "by income please", expect: ["HOLIDAY_SHOPPING/annual/SP12#"], cut: income_band}
+
+# ---- period: a new period -------------------------------------------------------------------------------------------
+- id: conv/period/1
+  group: period
+  style: conversation
+  turns:
+    - {q: "what share of people bought food at walmart", expect: ["CSI-US/tracker/Q4#"]}
+    - {q: "since the start", expect: ["CSI-US/tracker/Q4#"], period: all}
+    - {q: "ok now just the last 3 months", expect: ["CSI-US/tracker/Q4#"], period: recent}
+- id: conv/period/2
+  group: period
+  style: conversation
+  turns:
+    - {q: "how many expect the economy to get better", expect: ["CSI-US/tracker/CS2#"]}
+    - {q: "vs last week?", expect: ["CSI-US/tracker/CS2#"], period: two}
+    - {q: "and over the past year", expect: ["CSI-US/tracker/CS2#"], period: year}
+- id: conv/period/3
+  group: period
+  style: conversation
+  turns:
+    - {q: "how many americans are on glp-1s", expect: ["CSI-US/tracker/GP1#"]}
+    - {q: "how did that look in 2025", expect: ["CSI-US/tracker/GP1#"]}
+    - {q: "whats the latest number", expect: ["CSI-US/tracker/GP1#"], period: latest}
+- id: conv/period/4
+  group: period
+  style: conversation
+  turns:
+    - {q: "are gas prices making ppl cut back on other spending", expect: ["CSI-US/tracker/D14#3"]}
+    - {q: "show me the trend since they started asking", expect: ["CSI-US/tracker/D14#3"], period: all}
+    - {q: "just this week", expect: ["CSI-US/tracker/D14#3"], period: latest}
+- id: conv/period/5
+  group: period
+  style: conversation
+  turns:
+    - {q: "which AI tools have people used in the last 2 weeks", expect: ["CSI-US/tracker/D28#"]}
+    - {q: "over the last 3 months?", expect: ["CSI-US/tracker/D28#"], period: recent}
+    - {q: "and for the whole past year", expect: ["CSI-US/tracker/D28#"], period: year}
+
+# ---- answer: another answer of the same question --------------------------------------------------------------------
+- id: conv/answer/1
+  group: answer
+  style: conversation
+  turns:
+    - {q: "how positively do people feel about walmart", expect: ["CSI-US/tracker/M3#2", "CSI-US/tracker/FW5#"]}
+    - {q: "and target?", expect: ["CSI-US/tracker/M3#2", "CSI-US/tracker/FW5#"]}
+    - {q: "what about costco", expect: ["CSI-US/tracker/M3#2"]}
+- id: conv/answer/2
+  group: answer
+  style: conversation
+  turns:
+    - {q: "how many bought nonfood stuff from amazon in the last 2 weeks", expect: ["CSI-US/tracker/Q5#"], period: latest}
+    - {q: "and temu?", expect: ["CSI-US/tracker/Q5#"], period: latest}
+    - {q: "what about ebay", expect: ["CSI-US/tracker/Q5#"], period: latest}
+- id: conv/answer/3
+  group: answer
+  style: conversation
+  turns:
+    - {q: "what % of holiday shoppers bought at target this week", expect: ["CSI-US/tracker/XM2#"], period: latest}
+    - {q: "and best buy?", expect: ["CSI-US/tracker/XM2#"], period: latest}
+    - {q: "five below?", expect: ["CSI-US/tracker/XM2#"], period: latest}
+- id: conv/answer/4
+  group: answer
+  style: conversation
+  turns:
+    - {q: "how many people use chatgpt", expect: ["CSI-US/tracker/D28#", "CSI-US/tracker/G5#"]}
+    - {q: "what about claude", expect: ["CSI-US/tracker/D28#", "CSI-US/tracker/G5#"]}
+    - {q: "and gemini", expect: ["CSI-US/tracker/D28#", "CSI-US/tracker/G5#"]}
+- id: conv/answer/5
+  group: answer
+  style: conversation
+  turns:
+    - {q: "how many bought home improvement stuff at home depot in the last 3 months", expect: ["CSI-US/tracker/HI2#"]}
+    - {q: "and lowes?", expect: ["CSI-US/tracker/HI2#"]}
+
+# ---- topic: a new, unrelated, full question after a follow-up (never glued to the earlier subject) ------------------
+- id: conv/topic/1
+  group: topic
+  style: conversation
+  turns:
+    - {q: "top food retailers", expect: ["CSI-US/tracker/Q4#"]}
+    - {q: "what about gen z", expect: ["CSI-US/tracker/Q4#"], group: [gen z], cut: generation}
+    - {q: "How do people think tariffs affect the overall US economy?", expect: ["CSI-US/tracker/TF2#"]}
+- id: conv/topic/2
+  group: topic
+  style: conversation
+  turns:
+    - {q: "which department stores do ppl shop at", expect: ["CSI-US/tracker/DP2#"]}
+    - {q: "and how much do they spend there", expect: ["CSI-US/tracker/DP8#"]}
+    - {q: "Are people using GenAI to help them shop?", expect: ["CSI-US/tracker/D31#", "CSI-US/tracker/D32#"]}
+- id: conv/topic/3
+  group: topic
+  style: conversation
+  turns:
+    - {q: "how do people expect their holiday spending to compare with last year", expect: ["CSI-US/tracker/HX2#", "HOLIDAY_SHOPPING/annual/SP1#"]}
+    - {q: "by income", expect: ["CSI-US/tracker/HX2#", "HOLIDAY_SHOPPING/annual/SP1#"], cut: income_band}
+    - {q: "How worried are people that stores near them will close because of shoplifting?", expect: ["CSI-US/tracker/SHRNK2#"]}
+- id: conv/topic/4
+  group: topic
+  style: conversation
+  turns:
+    - {q: "which off-price stores do people shop at", expect: ["CSI-US/tracker/O2#"]}
+    - {q: "and tj maxx?", expect: ["CSI-US/tracker/O2#"]}
+    - {q: "Which social media platforms do people use when they shop?", expect: ["CSI-US/tracker/SC2#"]}
+- id: conv/topic/5
+  group: topic
+  style: conversation
+  turns:
+    - {q: "will household finances get better or worse", expect: ["CSI-US/tracker/CS1#"]}
+    - {q: "vs last week", expect: ["CSI-US/tracker/CS1#"], period: two}
+    - {q: "Which beauty products are people buying these days?", expect: ["CSI-US/tracker/BT8#", "CSI-US/tracker/BT7#"]}
+
+# ---- portal: a portal question mid-chat, then back to the data ------------------------------------------------------
+- id: conv/portal/1
+  group: portal
+  style: conversation
+  turns:
+    - {q: "top nonfood retailers", expect: ["CSI-US/tracker/Q5#"]}
+    - {q: "how is this data weighted btw", expect: ["page:/methodology"]}
+    - {q: "ok split it by generation", expect: ["CSI-US/tracker/Q5#"], cut: generation}
+- id: conv/portal/2
+  group: portal
+  style: conversation
+  turns:
+    - {q: "how many people have used genai to shop", expect: ["CSI-US/tracker/D31#", "CSI-US/tracker/D32#"]}
+    - {q: "whats new on the portal", expect: ["page:/whats-new"]}
+- id: conv/portal/3
+  group: portal
+  style: conversation
+  turns:
+    - {q: "how much are people spending on footwear", expect: ["CSI-US/tracker/FW6#"]}
+    - {q: "where do I find the sector databank", expect: ["page:/sectors"]}
+    - {q: "ok and that spend by gender", expect: ["CSI-US/tracker/FW6#"], cut: gender}
+- id: conv/portal/4
+  group: portal
+  style: conversation
+  turns:
+    - {q: "are people changing how they buy groceries because of prices", expect: ["CSI-US/tracker/IN2#"]}
+    - {q: "how do you guys do significance testing on these numbers", expect: ["page:/methodology"]}
+    - {q: "and for non grocery?", expect: ["CSI-US/tracker/IN3#"]}
+- id: conv/portal/5
+  group: portal
+  style: conversation
+  turns:
+    - {q: "which retailers do people buy food from", expect: ["CSI-US/tracker/Q4#"]}
+    - {q: "is there a page where i can see walmart week by week", expect: ["page:/retailers"]}
+
+# ---- none: a question no survey asks mid-chat, then back to the data ------------------------------------------------
+- id: conv/none/1
+  group: none
+  style: conversation
+  turns:
+    - {q: "which retailers did ppl buy holiday gifts from in the last week", expect: ["CSI-US/tracker/XM2#"], period: latest}
+    - {q: "did the weather affect holiday shopping", expect: ["none"]}
+    - {q: "ok how far along are people with their holiday shopping", expect: ["CSI-US/tracker/XM3#", "page:/trackers/holiday_tracker"]}
+- id: conv/none/2
+  group: none
+  style: conversation
+  turns:
+    - {q: "how many ppl are on glp1s", expect: ["CSI-US/tracker/GP1#"]}
+    - {q: "what about their cholesterol levels", expect: ["none"]}
+- id: conv/none/3
+  group: none
+  style: conversation
+  turns:
+    - {q: "what are people buying online", expect: ["CSI-US/tracker/Q3#1", "CSI-US/tracker/EC4#"]}
+    - {q: "how many ppl own a dog", expect: ["none"]}
+- id: conv/none/4
+  group: none
+  style: conversation
+  turns:
+    - {q: "which genai tools are ppl actually using", expect: ["CSI-US/tracker/D28#", "CSI-US/tracker/G5#"]}
+    - {q: "how much do people pay for chatgpt plus", expect: ["none"]}
+    - {q: "ok which ones do they use for shopping", expect: ["CSI-US/tracker/D32#"]}
+- id: conv/none/5
+  group: none
+  style: conversation
+  turns:
+    - {q: "are ppl cutting back because of higher prices", expect: ["CSI-US/tracker/IN2#", "CSI-US/tracker/IN3#"]}
+    - {q: "whats the unemployment rate rn", expect: ["none"]}
+
+# ---- compare: "is that up from last month?" ------------------------------------------------------------------------
+- id: conv/compare/1
+  group: compare
+  style: conversation
+  turns:
+    - {q: "share who bought food from aldi", expect: ["CSI-US/tracker/Q4#"]}
+    - {q: "is that up from last month?", expect: ["CSI-US/tracker/Q4#"], period: recent}
+- id: conv/compare/2
+  group: compare
+  style: conversation
+  turns:
+    - {q: "how many ppl cut spending because of gas prices", expect: ["CSI-US/tracker/D14#3"]}
+    - {q: "is that higher than a month ago", expect: ["CSI-US/tracker/D14#3"], period: recent}
+- id: conv/compare/3
+  group: compare
+  style: conversation
+  turns:
+    - {q: "how many bought clothing in the past 3 months", expect: ["CSI-US/tracker/AP1#"]}
+    - {q: "is that up vs the last time they asked?", expect: ["CSI-US/tracker/AP1#"], period: two}
+- id: conv/compare/4
+  group: compare
+  style: conversation
+  turns:
+    - {q: "how many expect to spend more this holiday than last year", expect: ["CSI-US/tracker/HX2#", "HOLIDAY_SHOPPING/annual/SP1#"]}
+    - {q: "has that gone up or down since the summer", expect: ["CSI-US/tracker/HX2#"], period: recent}
+- id: conv/compare/5
+  group: compare
+  style: conversation
+  turns:
+    - {q: "how many bought from a dollar store in the last 3 months", expect: ["CSI-US/tracker/DS1#1"]}
+    - {q: "how does that compare with a year ago", expect: ["CSI-US/tracker/DS1#1"], period: year}
