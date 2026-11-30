@@ -42,8 +42,12 @@ Root cause found 30 Nov: the agent has 3 tool rounds; the reply after them has t
 and, untold, gpt-5-mini wrote "I can't access the survey data" with the figures already read (Walmart 66.1% vs 63.8%).
 Fixed: that reply is told to answer from what was read (api/ask_agent.py LAST_ROUND; test in test_ask_agent.py). Low
 reasoning: median ~16 s, 2 of 13 over the page's 20 s, ~$0.0032 a question (minimal ~$0.0015). Rendering faults seen in
-the rerun (results r5/manager/results-agent-low.json): "--11.1 pts" and a figure repeated (#10), "n=404n=404" (#11), long
-answer labels repeated after each figure (#4, #6).
+the rerun (results r5/manager/results-agent-low.json): "--11.1 pts" and a figure repeated (#10), "n=404n=404" (#11) are
+fixed in api/ask_agent.py render (typed sign before a change dropped, back-to-back references parted by a comma, the
+same figure twice in a sentence shown once; test in test_ask_agent.py), not yet rerun on the 13 (this run's $0.10 cap has
+$0.026 left). Still open: long answer labels repeated after each figure (#4, #6); #1 calls a current figure "prior week".
+Full suite 1,006 passed, type-check clean; cip-stg 951 passed, 53 skipped (synced: api/ask_agent.py,
+tests/test_ask_agent.py, docs/CHANGELOG.md, frontend/src/screens/WhatsNew.tsx, this file).
 
 Open, by cause: gpt-5-mini at minimal reasoning is erratic in multi-step lookups (says it has no figures after searching;
 right one run, wrong the next) — next test: CIP_ASK_REASONING=low on the 13, then the 271; the five-part layout the

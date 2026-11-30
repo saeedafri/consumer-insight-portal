@@ -29,8 +29,7 @@ export default function ChartTable({ dates, lines, head, format = pct, children 
   </>;
 }
 
-/** The weeks as columns, scrolled to the newest on opening and whenever the weeks change (the observer reports once as
- *  it starts, which does the first scroll). A figure from fewer than
+/** The weeks as columns, scrolled to the newest on opening and whenever the weeks change. A figure from fewer than
  *  SMALL_BASE people carries ⚠, as the charts' hovers warn; hovering a figure gives its base. */
 function WeekTable({ dates, lines, head, format }: { dates: (string | null)[]; lines: Line[]; head: string; format: (v: number | null) => string }) {
   const wrap = useRef<HTMLDivElement>(null);
@@ -42,6 +41,7 @@ function WeekTable({ dates, lines, head, format }: { dates: (string | null)[]; l
   useLayoutEffect(() => {
     const el = wrap.current!;
     const showNewest = () => { el.scrollLeft = el.scrollWidth; measure(); };
+    showNewest();
     // also when the card changes width (a phone turned, the left menu folded) or the table does (a longer answer
     // ticked on Trends), else the newest slides out of view
     const resize = new ResizeObserver(showNewest);
