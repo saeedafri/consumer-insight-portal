@@ -6,6 +6,10 @@ The API and the MCP connector are documented in [API.md](API.md).
 
 ## 1 December 2026
 
+### Retailer databank chart labels and filters
+
+The purchase chart shows the selected period and filters below its description. Week by week, purchase mix and consumer sentiment now identify whose percentages are shown. The shopper profile labels the gender split, annual household income and the grey comparison markers.
+
 ### Ask CIP V2: a new answer path, switched off until it passes its checks
 
 A new way for Ask CIP to answer, behind a switch that stays off until it passes its release checks. It reads a question into a typed plan: the survey questions it needs (two at once when the question asks for both, such as personal finances and the economy, or in store and online), the answers named, the group (lower-income households are a group, never the subject), the period counted from the newest survey rather than today's date, and the comparison (the week before, the same week a year earlier, or the month before). Every figure is counted from the published respondent files, never by an AI, and the answer sentence, key figures, chart, question asked with its base, and follow-ups all come from the same figures. It also ranks a grid by net balance, finds the biggest changes between two months, explains that the surveys measure expectations when a forecast is asked and offers the occasions asked about, and says when no survey covers a question, naming the closest ones. Its follow-up buttons send a typed change that the server checks. Ranking charts on the Ask page now draw as horizontal bars, and a net balance or change is shown in points.

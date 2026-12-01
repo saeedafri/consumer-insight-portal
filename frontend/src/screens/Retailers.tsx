@@ -29,7 +29,7 @@ const RETAILER_VIEWS: [Mode, string][] = [["retailer", "Retailer"], ["retailers"
 /** Why a kind of group is not known for the chosen weeks (etl/retailers.py profile: null). */
 const unknown = (dim: string) => dim === "generation"
   ? "not known for these weeks: until 27 Oct 2025 age was asked in bands, and 18-29 spans Gen Z and Millennials" : "not known for these weeks";
-const TITLES: Record<string, string> = { gender: "Gender", generation: "Generation", income: "Household income", region: "Region", area: "Area" };
+const TITLES: Record<string, string> = { gender: "Gender", generation: "Generation", income: "Annual household income", region: "Region", area: "Area" };
 const pct = (v: number | null | undefined) => v == null ? "–" : `${v.toFixed(1)}%`;
 const share = (n: number | null | undefined, of: number) => n != null && of ? Math.round(1000 * n / of) / 10 : null;
 const keyOf = (name: string) => name.toLowerCase().replace(/[^a-z0-9]/g, "");
@@ -172,13 +172,14 @@ const weekSpan = (data: Data, weeks: number[]) => weeks.length === 1 ? `week of 
 
 /** Everyone asked in `weeks` (all adults), by group. */
 const adults = (data: Data, weeks: number[]) =>
-  ({ label: "All adults", counts: sum(weeks.map(w => data.weeks[w].profile)), n: weeks.reduce((t, w) => t + data.weeks[w].n, 0) });
+  ({ label: "All respondents", counts: sum(weeks.map(w => data.weeks[w].profile)), n: weeks.reduce((t, w) => t + data.weeks[w].n, 0) });
 
 /** The group a side's shoppers are set against: all adults over its weeks, or a sector's own shoppers. */
 function reference(data: Data, side: Side) {
   if (!side.market.sector) return adults(data, side.weeks);
   const at = side.weeks.map(w => side.market.weeks.indexOf(w));
-  return { label: `All ${shoppersOf(side.market)}`, counts: sum(at.map(i => side.market.buyers[i])), n: at.reduce((t, i) => t + side.market.asked[i], 0) };
+  const shoppers = shoppersOf(side.market);
+  return { label: shoppers === "adults" ? "All respondents" : `All ${shoppers}`, counts: sum(at.map(i => side.market.buyers[i])), n: at.reduce((t, i) => t + side.market.asked[i], 0) };
 }
 
 /** A retailer's sentiment figure, the newest up to its side's last chosen week (else the oldest): [date, positive, asked,
@@ -350,9 +351,13 @@ function Reach({ data, sides, series }: { data: Data; sides: Side[]; series: Ser
     ["Shoppers in the past two weeks (weekly) or among the sector's shoppers", "Source: Coresight Research US Consumer Survey"]);
   return <>
     <div className="grid g2">
-      <Card id="reach" title={weekly ? "Bought in the past two weeks" : `Share of ${sides.map(s => shoppersOf(s.market)).join(" / ")} who bought from ${new Intl.ListFormat("en-GB").format(new Set(sides.flatMap(s => s.picked.map(r => r.name))))}`}
-            sub={<><span className="chip flat">Aggregate of the selected time period</span>{" "}
-              {sides.map(s => weekSpan(data, s.weeks)).join(" / ")} · % of {sides.map(s => s.market.base).join(" / ")}</>}
+      <Card id="reach" title={weekly ? "Bought food or nonfood items in the past two weeks." : `Share of ${sides.map(s => shoppersOf(s.market)).join(" / ")} who bought from ${new Intl.ListFormat("en-GB").format(new Set(sides.flatMap(s => s.picked.map(r => r.name))))}`}
+            sub={<>{weekly && <>Percentage of respondents who bought food or nonfood items from each retailer in the past two weeks.<br /></>}
+              <span className="chip flat">Aggregate of the selected time period</span>{" "}
+              <span title={sides.map(s => s.weeks.map(w => fmtDate(data.weeks[w].date)).join(", ")).join(" / ")}>
+                {sides.map(s => weekSpan(data, s.weeks)).join(" / ")}</span> · {weekly
+                ? `US · ${sides[0].market.name} · ${list(sides[0].picked)}`
+                : `% of ${sides.map(s => s.market.base).join(" / ")}`}</>}
             aside={<ExportButtons onExport={exportTable} />}>
         <div className="kpis">{series.map((s, i) => <div key={s.label} className={`kpi${i ? "" : " lead"}`}
             title={`${s.label}: ${pct(values[i])} of ${s.base.toLocaleString("en-US")} ${sides[s.side].market.base}, ${weekSpan(data, sides[s.side].weeks)} (added together)`}>
@@ -371,7 +376,8 @@ function Reach({ data, sides, series }: { data: Data; sides: Side[]; series: Ser
                      data: values.map((v, i) => ({ value: v, itemStyle: { color: colour(i) } })).reverse() }],
         }} />
       </Card>
-      <Card title="Week by week" sub="% each week, every week each was asked: the weeks you chose are added together above"
+      <Card title="Week by week" sub={weekly ? "Percentage of respondents who bought from each retailer in the past two weeks, by each week."
+        : "Percentage of those asked in each sector who bought from each retailer, by survey week."}
             aside={<ExportButtons onExport={format => downloadTable(format, "Retailer shoppers week by week", ["Week", ...trend.map(t => `${t.name} %`)],
               trendWeeks.map((w, i) => [data.weeks[w].date, ...trend.map(t => t.data[i])]),
               ["Shoppers each week, every week each was asked", "Source: Coresight Research US Consumer Survey"])} />}>
@@ -385,7 +391,7 @@ function Reach({ data, sides, series }: { data: Data; sides: Side[]; series: Ser
         </ChartTable>
       </Card>
     </div>
-    {weekly && <Card title="Food, nonfood or both" sub="Of each retailer's shoppers: what they bought there in the past two weeks">
+    {weekly && <Card title="Purchase mix: food, nonfood or both." sub="Percentage of each retailer’s shoppers, by category bought at that retailer in the past two weeks.">
       <div className={`grid g${Math.min(4, series.length)}`}>{series.map(s => {
         const [any = 0, food = 0, nonfood = 0] = s.counts.map(v => v ?? 0), both = food + nonfood - any;
         return <figure key={s.label} className="chart-cell"><figcaption>{s.label}</figcaption>
@@ -415,12 +421,12 @@ function ShopperProfile({ data, sides, series }: { data: Data; sides: Side[]; se
   const exportTable = (format: Parameters<typeof downloadTable>[0]) => downloadTable(format, "Shopper profile", ["Group", ...rows.map(r => r.label)],
     dims.flatMap(([d, groups], k) => groups.map((g, i) => [`${TITLES[d] ?? d}: ${g}`, ...rows.map(r => share(r.at(start(k) + i), r.n))])),
     ["Shopper profile: % of each retailer's shoppers in each group", "Source: Coresight Research US Consumer Survey"], { unit: "%" });
-  return <Card id="who-shops" title="Who shops there" sub={`% of each retailer's shoppers · grey line: ${references[0].label.toLowerCase()}${hidden.length ? ` · not shown (under ${data.min_buyers} shoppers): ${hidden.map(s => s.label).join(", ")}` : ""}`}
+  return <Card id="who-shops" title="Shopper profile." sub={`Demographic composition of each retailer’s shoppers (% of shoppers). Grey markers show ${references[0].label.toLowerCase()} for comparison.${hidden.length ? ` · not shown (under ${data.min_buyers} shoppers): ${hidden.map(s => s.label).join(", ")}` : ""}`}
                aside={<ExportButtons onExport={exportTable} />}>
     {shown.length ? <>
       <div className="center-row">{shown.map(s => <figure key={s.label} className="chart-cell">
-        <figcaption>{s.label}: {(TITLES[dims[0][0]] ?? dims[0][0]).toLowerCase()}</figcaption>
-        <EChart label={`${s.label}: gender`} height={200} option={{
+        <figcaption>{s.label}: gender split.</figcaption>
+        <EChart label={`${s.label}: gender split.`} height={200} option={{
           tooltip: { trigger: "item", valueFormatter: (v: unknown) => `${v}%` },
           legend: { bottom: 0 },
           series: [{ type: "pie", radius: "62%", center: ["50%", "44%"], label: { position: "inside", formatter: "{d}%", color: "#fff", fontWeight: 700 }, color: [C.s2, C.red, C.other],
@@ -432,8 +438,9 @@ function ShopperProfile({ data, sides, series }: { data: Data; sides: Side[]; se
         // sector's shoppers) as a grey tick across the group, so a bar past the tick is over-represented, and each
         // retailer's % in its colour in a column on the right (at the bar's end the tick could cross it).
         // The ticks sit on a hidden value axis (-0.5 … n-0.5) because a category axis rounds positions to whole groups.
-        return <figure key={d} className="chart-cell"><figcaption>{TITLES[d] ?? d}{values[0]?.[0] === null && <span className="muted small"> · {unknown(d)}</span>}</figcaption>
-        <EChart label={TITLES[d] ?? d} height={Math.max(200, groups.length * (shown.length * 14 + 18) + 50)} option={{
+        const title = d === "income" ? "Annual household income." : TITLES[d] ?? d;
+        return <figure key={d} className="chart-cell"><figcaption>{title}{values[0]?.[0] === null && <span className="muted small"> · {unknown(d)}</span>}</figcaption>
+        <EChart label={title} height={Math.max(200, groups.length * (shown.length * 14 + 18) + 50)} option={{
           tooltip: { trigger: "axis", axisPointer: { type: "shadow" },   // lists the ticks too: they sit on another axis
                      formatter: ([p]: { dataIndex: number; axisValueLabel: string }[]) => [p.axisValueLabel,
                        ...rows.map((r, j) => `${r.label}: ${pct(values[j][p.dataIndex])}`)].join("<br/>") },
@@ -461,11 +468,11 @@ function ShopperProfile({ data, sides, series }: { data: Data; sides: Side[]; se
 function Sentiment({ data, sides }: { data: Data; sides: Side[] }) {
   const found = sides.flatMap(side => side.picked.map(r => ({ name: r.name, figure: feeling(data, side, r) })));
   if (!found.some(f => f.figure)) return null;
-  const exportTable = (format: Parameters<typeof downloadTable>[0]) => downloadTable(format, "How positive people feel",
+  const exportTable = (format: Parameters<typeof downloadTable>[0]) => downloadTable(format, "Consumer sentiment",
     ["Retailer", "Positive %", "Asked", "Survey", "Module"], found.map(f => [f.name, f.figure ? share(f.figure[1], f.figure[2]) : null,
       f.figure?.[2] ?? null, f.figure?.[0] ?? null, f.figure?.[3] ?? null]),
-    ["How positive people feel: very or somewhat positive, among those asked", "Source: Coresight Research US Consumer Survey"]);
-  return <Card id="sentiment" title="How positive people feel" sub="Very or somewhat positive, among those asked: each sector's module asks about its own retailers every 12 weeks or so"
+    ["Percentage of respondents asked about the retailer who feel very or somewhat positive toward it.", "Source: Coresight Research US Consumer Survey"]);
+  return <Card id="sentiment" title="Consumer sentiment." sub="Percentage of respondents asked about the retailer who feel very or somewhat positive toward it."
                aside={<ExportButtons onExport={exportTable} />}>
     <EChart label="Sentiment" height={Math.max(140, found.length * 44 + 30)} option={{
       tooltip: { trigger: "axis", axisPointer: { type: "shadow" }, valueFormatter: (v: unknown) => (v == null ? "not asked" : `${v}%`) },
