@@ -54,7 +54,7 @@ from shared.core import access, api_keys, audit
 from shared.core.database import apply_sql, get_engine
 from shared.core.session import sign
 from shared.data import payloads
-from api import ask_agent, ask_log, ask_model, ask_portal, assistant, dashboards, exports, ingest, logs, mcp, metrics, signin, team
+from api import ask_agent, ask_log, ask_model, ask_portal, ask_v2, assistant, dashboards, exports, ingest, logs, mcp, metrics, signin, team
 from api.ask_index import read_json
 from api.search import SearchIndex
 from api.signin import admin, user
@@ -869,14 +869,17 @@ async def shadow_agent(who: dict, history: list[dict], question: str, piped: dic
 
 async def ask_answer(who: dict, question: str, quick: bool = False, check: bool = False, key: str | None = None,
                      previous: str | None = None, previous_key: str | None = None, weighted: bool = False, market: str | None = None,
-                     history: list[dict] | None = None, later: BackgroundTasks | None = None) -> dict:
+                     history: list[dict] | None = None, later: BackgroundTasks | None = None, state: str | None = None,
+                     patch: dict | None = None) -> dict:
     """Ask CIP for the page (POST /api/v1/ask) and the MCP connector's ask tool alike: Ask on the person's menu, their
     per-minute limit (config/access.yml limits.ask), and at most ASK_SLOTS questions computed at once per worker, so a
     burst queues briefly, then "busy", never slows the site. check: an API caller's second pass at a question it asked
     quick (api/assistant.py answer), counted in its own bucket; the page asks once, without quick (30 Nov 2026).
     history, later: the page's earlier turns (read_history) and its background tasks, for the AI agent (agent_mode): on,
     it answers after the portal guide, else the pipeline as before; shadow, the pipeline answers and the agent runs after
-    (shadow_agent). The MCP connector passes neither, so it never uses the agent."""
+    (shadow_agent). The MCP connector passes neither, so it never uses the agent. state, patch: Ask V2's conversation id
+    and a follow-up's typed change (api/ask_v2.py), used only when the ask_v2 switch is on; then V2 answers every question
+    the portal guide does not, in the same compute slots, and the old path is not used for it."""
     require_feature(who, "ask")
     # a check spends from its own bucket (limits.ask_check): uncounted, a loop of checks could spend the month's AI cap,
     # shared by everyone, in a few hours (security review, 15 Nov 2026)
@@ -898,7 +901,8 @@ async def ask_answer(who: dict, question: str, quick: bool = False, check: bool 
         quick = True
     # the agent reads a typed question with the page's Weighted switch and market (api/ask_agent.py answer); a chosen survey
     # question (key) and a quick answer stay with the pipeline
-    mode = agent_mode() if later is not None and key is None and not quick else "off"
+    v2 = ask_v2.mode() == "on" and key is None
+    mode = agent_mode() if later is not None and key is None and not quick and not v2 else "off"
     if mode == "on":
         try:
             found = await run_agent(who, history or [], question, weighted, market)
@@ -923,6 +927,8 @@ async def ask_answer(who: dict, question: str, quick: bool = False, check: bool 
         return lambda: asyncio.run_coroutine_threadsafe(ASK_SLOTS.acquire(), loop).result()
 
     def answer(index, shown):
+        if v2:   # the typed plan path, read from the same pinned publication as the index (no AI call)
+            return ask_v2.answer(question, index, Path(index.root).parent, shown, who, weighted, state, patch, market)
         ask_model.TURN.allow = lambda: access.spend_today(who["email"], "ask_ai")   # one of the day's AI calls; past it, Ask's own rules
         ask_model.TURN.wait = free_slot
         try:
@@ -1011,7 +1017,8 @@ async def ask(request: Request, later: BackgroundTasks, who: dict = Depends(user
     ("Also close", "Pick a different survey question"), kept in their Ask log (api/ask_log.py); {"history": [{question,
     asked_as?, key?, headline?, memory?}, …]}: the page's earlier turns, newest last (memory: an agent answer's own, sent
     back as it came), read by the AI agent when config/access.yml ask_agent (or CIP_ASK_AGENT) is on or shadow
-    (ask_answer); a malformed one is dropped (read_history)."""
+    (ask_answer); a malformed one is dropped (read_history). {"state": …, "patch": {…}}: Ask V2's conversation id and a
+    follow-up chip's typed change, checked against the catalog and this person's access (api/ask_v2.py), when ask_v2 is on."""
     started = time.monotonic()
     body = await team.json_body(request)
     question = str(body.get("question") or "")
@@ -1020,7 +1027,8 @@ async def ask(request: Request, later: BackgroundTasks, who: dict = Depends(user
     answer = await ask_answer(who, question, quick=body.get("quick") is True, check=body.get("check") is True, key=text("key"),
                               previous=text("previous"), previous_key=text("previous_key"),
                               weighted=body.get("weighted") is True and access.allows(who, "weighted"),   # only for who has them (review, 30 Nov 2026)
-                              market=market, history=read_history(body.get("history")), later=later)
+                              market=market, history=read_history(body.get("history")), later=later,
+                              state=text("state"), patch=body.get("patch") if isinstance(body.get("patch"), dict) else None)
     ask_log.record(request, who, question, answer, started, market=market, picked_key=text("key"), correction=body.get("correction") is True)
     return answer
 

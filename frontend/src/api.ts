@@ -292,6 +292,7 @@ export interface AskLayout { type: string; lead: string; cards: (AskTile & { ton
                              chart: { kind: "line" | "columns" | "bars" | "paired"; categories: string[]; dates?: string[];
                                       series: { name: string; data: (number | null)[] }[]; sides?: string[]; small?: boolean[];
                                       grains?: string[]; grain?: string; ranges?: string[];   // a line's period buttons, by how often it is asked
+                                      unit?: "%" | "pts";   // Ask V2: a net balance or a change is in percentage points
                                       unusual?: { date: string; label: string }[] };
                              notes: string[]; survey: string; source: string; title: string }
 export interface Answer { answer: string; no_source: boolean; mode: "figures" | "none" | "choose"; chart: AskChart | null;
@@ -302,7 +303,8 @@ export interface Answer { answer: string; no_source: boolean; mode: "figures" | 
                           suggestions: { qcode: string; text: string; family: string; key: string; alt?: boolean; label?: string }[];   // label: name, survey, last asked
                           read_as?: { label: string; value: string }[];   // a combined question's plan in words (api/ask_plan.py answer)
                           understood?: string; link?: { to: string; label: string } | null; unsure?: boolean; check?: boolean; changed?: string; verify?: { question: string; key: string; code: string; family: string; focus: string[]; kind: string; cut: string; period: string };
-                          tiles?: AskTile[]; takeaway?: string; next?: { question: string; key?: string; label?: string; market?: "US" | "CN" }[];
+                          tiles?: AskTile[]; takeaway?: string; next?: { question: string; key?: string; label?: string; market?: "US" | "CN"; patch?: Record<string, unknown> }[];
+                          status?: string; state?: string;   // Ask V2 (api/ask_v2.py): answered, partial, needs_clarification, not_covered…; the conversation's id
                           layout?: AskLayout | null;   // next[].market: a "Same in China" chip
                           markets?: { market: "US" | "CN"; label: string }[];   // Both markets ask this: which results (api/assistant.py ask)
                           notice?: string;   // said above the answer: "The China survey does not ask this, so these are US results."

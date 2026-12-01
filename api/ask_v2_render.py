@@ -70,7 +70,7 @@ def card(label: str, value: str, note: str = "", tone: str = "") -> dict:
 
 def status_only(status: str, message: str, options: list[dict] | None = None) -> dict:
     """An answer with no figures: a clarification, not covered, unavailable."""
-    return {"answer": message, "no_source": True, "mode": "choose" if options else "none", "chart": None, "table": None,
+    return {"answer": message, "headline": message, "no_source": True, "mode": "choose" if options else "none", "chart": None, "table": None,
             "sources": [], "suggestions": [], "status": status, "understood": "v2", "facts": [],
             "next": [{"question": o["label"], "label": o["label"], "patch": o["patch"]} for o in options or []],
             "layout": {"type": status, "lead": message, "cards": [], "chart": {"kind": "bars", "categories": [], "series": []},
@@ -91,13 +91,13 @@ def page(question: str, result: dict, index) -> dict:
     if main is None:
         return status_only("temporarily_unavailable" if plan.metrics else "not_covered",
                            "No survey this account can see has figures for that question in the period asked.")
-    if plan.intent == "compare_metrics":
+    if plan.intent == "compare_metrics" and len(result["metrics"]) >= 2:
         built = two_metrics(result)
     elif plan.intent == "by_group" and main.get("groups"):
         built = by_group(result, main)
     elif main.get("rows"):
         built = grid(result, main, question)
-    elif plan.intent == "level" and main["metric"].measure == "share" and main.get("fact") is not None and not main.get("ranking"):
+    elif plan.intent == "level" and main["metric"].measure == "share" and main.get("fact") is not None:   # the answer named, never the top one
         built = level(result, main)
     elif main.get("change") and main.get("fact") is not None:
         built = over_time(result, main, question)
@@ -137,8 +137,9 @@ def two_metrics(result: dict) -> tuple:
     cards = [card(f"Bought {m['metric'].label}", pct(m["fact"]), f"any category, {m['label']}", "main" if m is hi else "") for m in (hi, lo)]
     cards.append(card("Gap", f"{gap:.1f} pts", f"{hi['metric'].label} minus {lo['metric'].label}"))
     if a["trend"]:
-        chart = {"kind": "line", "categories": [p for p, _ in a["trend"]],
-                 "series": [{"name": m["metric"].label, "data": [round(v, 1) if v is not None else None for _, v in m["trend"]]} for m in (a, b)]}
+        days = sorted({(d, p) for m in (a, b) for p, _, d in m["trend"]})   # both lines on the same dates; a date one lacks is a gap
+        chart = {"kind": "line", "categories": [p for _, p in days], "dates": [d for d, _ in days],
+                 "series": [{"name": m["metric"].label, "data": [dict((d, v) for _, v, d in m["trend"]).get(d) for d, _ in days]} for m in (a, b)]}
     else:
         chart = {"kind": "bars", "categories": [m["metric"].label for m in (a, b)], "series": [{"name": a["label"], "data": [a["fact"]["value"], b["fact"]["value"]]}]}
     notes = ["People could choose several categories; a figure is the share who bought at least one, in store and online counted separately (one person can do both)."]
@@ -146,33 +147,77 @@ def two_metrics(result: dict) -> tuple:
 
 
 def by_group(result: dict, main: dict) -> tuple:
-    """One figure in each group: highest and lowest among groups with a reliable base, and everyone."""
-    plan = result["plan"]
-    rows = main["groups"]
-    reliable = [g for g in rows if not g.get("small")]
-    hi, lo = max(reliable, key=lambda g: g["value"]), min(reliable, key=lambda g: g["value"])
-    what = ", ".join(main["metric"].answers) or main["info"]["name"]
-    everyone = main["fact"]
-    lead = (f"{hi['what']} were the most likely to name {what} ({pct(hi)}) and {lo['what']} the least ({pct(lo)}), "
-            f"against {pct(everyone)} of all {who_of(result, main['info'])} in {main['label']}.")
-    cards = [card("Highest", pct(hi), hi["what"], "main"), card("Lowest", pct(lo), lo["what"]), card("All respondents", pct(everyone), main["label"])]
-    chart = {"kind": "columns", "categories": [g["what"] for g in rows] + ["All"], "series": [{"name": what, "data": [g["value"] for g in rows] + [everyone["value"]]}],
-             "small": [bool(g.get("small")) for g in rows] + [False]}
-    notes = [f"{g['what']}: base {g['base']}, read with caution; not ranked." for g in rows if g.get("small")]
-    return lead, cards, chart, what, [main], notes
+    """Each group's figure: for one answer, the highest and lowest among groups with a reliable base and everyone; for
+    several, a bar per group for each answer and which group leads on each."""
+    rows = [g for g in main["groups"] if g["values"]]
+    labels = list(dict.fromkeys(label for g in rows for label in g["values"]))
+    name = lambda label: "the net balance" if label == "net" else "any of the answers" if label == "any" else label   # noqa: E731
+    reliable = [g for g in rows if not g["small"]]   # a small group is shown, never called highest or lowest
+    notes = [f"{g['group']}: base {g['base']}, read with caution; not ranked." for g in rows if g["small"]]
+    who = who_of(result, main["info"])
+    if len(labels) == 1 and len([g for g in reliable if labels[0] in g["values"]]) < 2:   # one group with a reliable base: no highest or lowest
+        label = labels[0]
+        lead = "By group: " + "; ".join(f"{g['group']} {pct(g['values'][label]) if label != 'net' else points(g['values'][label]['value'])}"
+                                       f"{' (small base)' if g['small'] else ''}" for g in rows if label in g["values"]) + f" ({main['label']})."
+        chart = {"kind": "columns", "categories": [g["group"] for g in rows if label in g["values"]], "small": [g["small"] for g in rows if label in g["values"]],
+                 "series": [{"name": name(label), "data": [g["values"][label]["value"] for g in rows if label in g["values"]]}]}
+        return lead, [], chart, name(label), [main], notes + ["Too few groups have a reliable base to call one highest or lowest."]
+    if len(labels) == 1:
+        label = labels[0]
+        ranked = [g for g in reliable if label in g["values"]]
+        hi, lo = max(ranked, key=lambda g: g["values"][label]["value"]), min(ranked, key=lambda g: g["values"][label]["value"])
+        everyone = main.get("fact")
+        lead = (f"{hi['group']} were the most likely to name {name(label)} ({pct(hi['values'][label])}) and {lo['group']} the least "
+                f"({pct(lo['values'][label])})" + (f", against {pct(everyone)} of all {who}" if everyone else "") + f" in {main['label']}.")
+        if label == "net":
+            lead = (f"By group, {hi['group']} had the highest net balance ({points(hi['values'][label]['value'])} percentage points) and "
+                    f"{lo['group']} the lowest ({points(lo['values'][label]['value'])}), {main['label']}.")
+        cards = [card("Highest", pct(hi["values"][label]) if label != "net" else f"{points(hi['values'][label]['value'])} pts", hi["group"], "main"),
+                 card("Lowest", pct(lo["values"][label]) if label != "net" else f"{points(lo['values'][label]['value'])} pts", lo["group"])]
+        if everyone:
+            cards.append(card("All respondents", pct(everyone) if label != "net" else f"{points(everyone['value'])} pts", main["label"]))
+        categories = [g["group"] for g in rows] + (["All"] if everyone else [])
+        chart = {"kind": "columns", "categories": categories, "small": [g["small"] for g in rows] + ([False] if everyone else []),
+                 **({"unit": "pts"} if label == "net" else {}),
+                 "series": [{"name": name(label), "data": [g["values"][label]["value"] for g in rows] + ([everyone["value"]] if everyone else [])}]}
+        return lead, cards, chart, name(label), [main], notes
+    if not reliable:   # every group small: their figures, no group called highest
+        chart = {"kind": "columns", "categories": [g["group"] for g in rows], "small": [True for _ in rows],
+                 "series": [{"name": label, "data": [g["values"].get(label, {}).get("value") for g in rows]} for label in labels]}
+        return (f"By group ({who}, {main['label']}): every group's base is under {RULES['caution_base']}, so none is called highest or lowest.",
+                [], chart, ", ".join(labels[:3]), [main], notes)
+    leads = []
+    for label in labels[:3]:
+        ranked = [g for g in reliable if label in g["values"]]
+        if ranked:
+            top = max(ranked, key=lambda g: g["values"][label]["value"])
+            leads.append(f"{label} was highest among {top['group']} ({pct(top['values'][label])})")
+    lead = "By group, " + "; ".join(leads) + f" ({who}, {main['label']})."
+    cards = [card(label, pct(max((g["values"][label] for g in reliable if label in g["values"]), key=lambda f: f["value"])),
+                  f"highest: {max((g for g in reliable if label in g['values']), key=lambda g: g['values'][label]['value'])['group']}")
+             for label in labels[:3]]
+    chart = {"kind": "columns", "categories": [g["group"] for g in rows],
+             "series": [{"name": label, "data": [g["values"].get(label, {}).get("value") for g in rows]} for label in labels]}
+    return lead, cards, chart, ", ".join(labels[:3]), [main], notes
 
 
 def grid(result: dict, main: dict, question: str) -> tuple:
     """A grid's items ranked by net balance (increase minus decrease)."""
     rows = main["rows"]
     top = rows[0]
+    if "options" in top:   # a named answer across the grid's rows ("very concerned" about each)
+        said = " or ".join(top["options"])
+        lead = f"{top['row']} ranks first: {pct(top['net'])} said “{said}” ({who_of(result, main['info'])}, {main['label']})."
+        cards = [card(r["row"], pct(r["net"]), " or ".join(r["options"]), "main" if i == 0 else "") for i, r in enumerate(rows[:3])]
+        chart = {"kind": "bars", "categories": [r["row"] for r in rows], "series": [{"name": said, "data": [r["net"]["value"] for r in rows]}]}
+        return lead, cards, chart, said, [main], []
     up, down = side_word(main["info"], "positive"), side_word(main["info"], "negative")
     pressure = re.search(run.RULES["intents"]["pressure"], question, re.I)
     lead = (f"{top['row']} {'face' if top['row'].endswith('s') else 'faces'} the most pressure: " if pressure else f"{top['row']} ranks first: ") + \
         f"{pct(top['up'])} said spending {up}d, against {pct(top['down'])} who said it {down}d (net {points(top['net']['value'])} percentage points), {main['label']}."
     cards = [card(r["row"], f"{points(r['net']['value'])} pts", f"{pct(r['up'])} {up}, {pct(r['down'])} {down}", "main" if i == 0 else "")
              for i, r in enumerate(rows[:3])]
-    chart = {"kind": "bars", "categories": [r["row"] for r in rows], "series": [{"name": "Net balance (points)", "data": [r["net"]["value"] for r in rows]}]}
+    chart = {"kind": "bars", "unit": "pts", "categories": [r["row"] for r in rows], "series": [{"name": "Net balance (points)", "data": [round(r["net"]["value"], 1) for r in rows]}]}
     return lead, cards, chart, "net balance", [main], [f"Net balance: the share saying {up} minus the share saying {down}, in percentage points."]
 
 
@@ -184,7 +229,11 @@ def over_time(result: dict, main: dict, question: str) -> tuple:
     gaining = re.search(r"\b(gain|los)", question, re.I)
     verb = "gaining" if change["value"] > 0 else "losing" if change["value"] < 0 else "holding steady"
     first = f"{what} is {verb}: " if gaining else ""
-    if what.lower() == "yes":   # a yes/no question's figure is its subject: "Current use of GLP-1 drugs rose to 15.8%"
+    if now["unit"] == "pts":   # a net balance moving: in points, never a share of people
+        subject = main["info"]["name"] or main["info"]["text"]
+        lead = (f"The net balance on {subject.lower()} ({side_word(main['info'], 'positive')} minus {side_word(main['info'], 'negative')}) was "
+                f"{points(now['value'])} percentage points in {main['label']}, against {points(was['value'])} in {was['period']} ({change_words(change)}).")
+    elif what.lower() == "yes":   # a yes/no question's figure is its subject: "Current use of GLP-1 drugs rose to 15.8%"
         subject = main["info"]["name"] or main["info"]["text"]
         moved = "rose" if change["value"] > 0 else "fell" if change["value"] < 0 else "held"
         lead = f"{subject} {moved} to {pct(now)} of {who} in {main['label']}, from {pct(was)} in {was['period']} ({change_words(change)})."
@@ -192,7 +241,8 @@ def over_time(result: dict, main: dict, question: str) -> tuple:
         lead = f"{first}{pct(now)} of {who} named {what} in {main['label']}, {change_words(change)} on {was['period']} ({pct(was)})."
     if main.get("significant") is False:
         lead += " The change is within the survey's margin of error."
-    cards = [card("Now", pct(now), main["label"], "main"), card("Before", pct(was), was["period"]),
+    shown = (lambda f: f"{points(f['value'])} pts") if now["unit"] == "pts" else pct
+    cards = [card("Now", shown(now), main["label"], "main"), card("Before", shown(was), was["period"]),
              card("Change", f"{points(change['value'])} pts", "statistically significant" if main.get("significant") else
                   "not statistically significant" if main.get("significant") is False else "difference", "up" if change["value"] > 0 else "down" if change["value"] < 0 else "same")]
     chart = line(main, what)
@@ -223,8 +273,11 @@ def level(result: dict, main: dict) -> tuple:
         if no:
             cards.append(card("No", pct(no), main["label"]))
     chart = line(main, what)
+    if detail and detail["now"]["n"] < RULES["hidden_base"]:   # too few to say what they did (config hidden_base)
+        result["notes"].append(f"Only {detail['now']['n']} people were asked the follow-up, too few to show.")
+        detail = None
     if detail:
-        top = [f for f in detail["ranking"] if f["base"] >= RULES["hidden_base"]][:3]
+        top = detail["ranking"][:3]
         lead += f" Among them (base {detail['now']['n']}), the most common answers were {listed(top)}."
         cards.append(card("Most common", pct(top[0]), top[0]["what"]))
         if yes_no or not main["trend"]:
@@ -270,10 +323,11 @@ def scale(result: dict, main: dict) -> tuple:
 
 
 def line(main: dict, name: str) -> dict:
-    points_ = [(p, v) for p, v in main.get("trend", []) if v is not None]
+    points_ = [(p, v, d) for p, v, d in main.get("trend", []) if v is not None]
     if len(points_) < 2:
         return {"kind": "bars", "categories": [main["label"]], "series": [{"name": name, "data": [main["fact"]["value"]]}]}
-    return {"kind": "line", "categories": [p for p, _ in points_], "series": [{"name": name, "data": [round(v, 1) for _, v in points_]}]}
+    return {"kind": "line", "categories": [p for p, _, _ in points_], "dates": [d for _, _, d in points_],
+            "series": [{"name": name, "data": [round(v, 1) for _, v, _ in points_]}]}
 
 
 def movers(result: dict) -> tuple:
@@ -290,12 +344,15 @@ def movers(result: dict) -> tuple:
             f"from {pct(top['before'])} in {result['before_label']}.")
     cards = [card(r["info"]["name"] or r["row"]["answer"], f"{points(r['fact']['value'])} pts", f"{r['row']['answer']}: {pct(r['now'])}", "main" if i == 0 else "")
              for i, r in enumerate(rows[:3])]
-    chart = {"kind": "bars", "categories": [name(r) for r in rows], "series": [{"name": f"Change, {plan.period.label} vs {result['before_label']} (points)", "data": [r["fact"]["value"] for r in rows]}]}
+    chart = {"kind": "bars", "unit": "pts", "categories": [name(r) for r in rows], "series": [{"name": f"Change, {plan.period.label} vs {result['before_label']} (points)", "data": [round(r["fact"]["value"], 1) for r in rows]}]}
     notes = [f"Compared {result['eligible']} weekly questions asked in both months with at least {RULES['movers']['minimum_base']} people each month; "
              "each month is the mean of its weekly shares; the largest change per question is shown; a change in points is not a test of significance."]
+    def seen(r):   # the newest wave of it this person may see (run.movers kept it), its date and code
+        sid = r["row"]["sid"]
+        return sid, next(d for d, s, _ in r["info"]["waves"] if s == sid), next(c for _, s, c in r["info"]["waves"] if s == sid)
     result["sources"] = [{"id": r["row"]["key"], "key": r["row"]["key"], "question": r["info"]["text"], "name": r["info"]["name"], "family": r["info"]["family"],
-                          "survey_id": r["info"]["waves"][-1][1], "wave_date": r["info"]["waves"][-1][0], "qcode": r["info"]["waves"][-1][2],
-                          "waves": 0, "base": r["row"]["n"], "link": f"/w/{r['info']['waves'][-1][1]}/questions/{r['info']['waves'][-1][2]}"} for r in rows[:3]]
+                          "survey_id": seen(r)[0], "wave_date": seen(r)[1], "qcode": seen(r)[2],
+                          "waves": 0, "base": r["row"]["n"], "link": f"/w/{seen(r)[0]}/questions/{seen(r)[2]}"} for r in rows[:3]]
     return lead, cards, chart, "changes", [], notes
 
 
@@ -317,18 +374,21 @@ def not_covered(question: str, result: dict) -> dict:
 def finish(question: str, result: dict, lead: str, cards: list, chart: dict, title: str, used: list, notes: list | None = None, index=None) -> dict:
     plan = result["plan"]
     sources = result["sources"]
+    for series in chart["series"]:   # shown to one decimal, as every sentence and card (the facts keep the exact values)
+        series["data"] = [round(v, 1) if isinstance(v, float) else v for v in series["data"]]
     first = used[0]["info"] if used else None
     family = first["family"] if first else "CSI-US"
     span = used[0]["label"] if used else plan.period.label
     bases = "; ".join(f"{(s['name'] or s['qcode'])}: n={s['base']}" + (f" across {len(s['bases'])} surveys ({min(b for _, b in s['bases'])}–{max(b for _, b in s['bases'])} each)"
                                                                      if len(s.get("bases") or []) > 1 else "") for s in sources[:3])
     weighting = "Census-weighted" if plan.weighted else "unweighted"
-    out = {"answer": lead, "no_source": False, "mode": "figures", "chart": None, "status": "answered", "understood": "v2",
+    old_chart = {"type": "line" if chart["kind"] == "line" else "bar", "categories": chart["categories"], "unit": "%",
+                 "series": [{"name": s["name"], "data": s["data"]} for s in chart["series"]]} if chart["categories"] else None
+    out = {"answer": lead, "headline": lead, "no_source": False, "mode": "figures", "chart": old_chart, "status": "answered", "understood": "v2",
            "table": {"head": ["Answer", *[s["name"] for s in chart["series"]]],
-                     "rows": [[c, *[s["data"][i] for s in chart["series"]]] for i, c in enumerate(chart["categories"])], "bases": []},
+                     "rows": [[c, *[s["data"][i] if i < len(s["data"]) else None for s in chart["series"]]] for i, c in enumerate(chart["categories"])], "bases": []},
            "sources": sources, "suggestions": [], "facts": result["facts"].items,
-           "scope": {"country": "CN" if family.endswith("CN") else "US", "period": span, "waves": sum(len(m["now"]["waves"]) for m in used) if used else 0,
-                     "base": used[0]["now"]["n"] if used else None},
+           "scope": scope_of(used, family, span),
            "weighting": "weighted" if plan.weighted else "unweighted",
            "layout": {"type": plan.intent, "lead": lead, "cards": cards[:3], "chart": chart,
                       "notes": list(dict.fromkeys((notes or []) + result["notes"] + [f"Figures are {weighting} shares of people asked unless stated."])),
@@ -336,6 +396,14 @@ def finish(question: str, result: dict, lead: str, cards: list, chart: dict, tit
                       "source": f"{survey_name(family, 'CN' if family.endswith('CN') else 'US')}, {span}; {bases}", "title": title},
            "next": follow_ups(result, index)}
     return out
+
+
+def scope_of(used: list, family: str, span: str) -> dict:
+    """The weeks the answer's figures and line cover ("2 Nov 2026 – 23 Nov 2026"), as the page and the scorer read them."""
+    dates = sorted(set().union(*(m.get("covered", set()) for m in used))) if used else []
+    period = (label_date(dates[0]) if len(dates) == 1 else f"{label_date(dates[0])} – {label_date(dates[-1])}") if dates else span
+    return {"country": "CN" if family.endswith("CN") else "US", "period": period, "waves": len(dates),
+            "base": used[0]["now"]["n"] if used else None}
 
 
 def follow_ups(result: dict, index) -> list[dict]:

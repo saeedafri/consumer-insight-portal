@@ -43,7 +43,8 @@ const Lead = ({ text }: { text: string }) =>
 /** The layout's chart as an ECharts option: a line on a real time axis (dashed across long gaps, a value on each reading
  *  when few, the latest labelled), vertical columns (a scale's sides shaded, small groups faded), or paired columns. */
 function layoutOption(chart: AskLayout["chart"]) {
-  const pct = { valueFormatter: (v: unknown) => (v == null ? "not asked" : `${v}%`) };
+  const unit = chart.unit === "pts" ? " pts" : "%";   // a net balance or change (Ask V2) is in points, never a share
+  const pct = { valueFormatter: (v: unknown) => (v == null ? "not asked" : `${v}${unit}`) };
   const colours = chart.series.length === 1 ? [C.red] : chart.kind === "paired" ? [C.s3, C.red] : [C.red, ...blues(chart.series.length - 1)];
   if (chart.kind === "line") {
     const dates = chart.dates ?? chart.categories;
@@ -69,14 +70,23 @@ function layoutOption(chart: AskLayout["chart"]) {
   }
   const shade = (i: number, n: number) => chart.small?.[i] ? { color: colours[n], opacity: 0.4 }
     : chart.sides?.[i] === "positive" ? { color: C.s1 } : chart.sides?.[i] === "negative" ? { color: C.red } : chart.sides ? { color: C.grey } : { color: colours[n] };
+  if (chart.kind === "bars") {   // a ranking: horizontal bars, the first at the top (client document, 30 Nov 2026)
+    return { tooltip: { trigger: "axis", axisPointer: { type: "shadow" }, ...pct },
+             legend: chart.series.length > 1 ? { bottom: 0, type: "scroll" } : undefined,
+             grid: { left: 8, right: 48, top: 8, bottom: chart.series.length > 1 ? 40 : 8, containLabel: true },
+             yAxis: { type: "category", inverse: true, data: chart.categories, axisLabel: { width: 220, overflow: "truncate" } },
+             xAxis: { type: "value", axisLabel: { formatter: `{value}${unit}` } },
+             series: chart.series.map((s, n) => ({ name: s.name, type: "bar", barMaxWidth: 28, data: s.data.map((v, i) => ({ value: v, itemStyle: shade(i, n) })),
+               label: { show: true, position: "right", formatter: (p: { value: number | null }) => (p.value == null ? "" : `${p.value}${unit}`) } })) };
+  }
   return { tooltip: { trigger: "axis", axisPointer: { type: "shadow" }, ...pct },
            legend: chart.series.length > 1 ? { bottom: 0, type: "scroll" } : undefined,
            grid: { left: 8, right: 16, top: 28, bottom: chart.series.length > 1 ? 40 : 8, containLabel: true },
            xAxis: { type: "category", data: chart.categories, axisLabel: { interval: 0, rotate: chart.categories.length > 6 ? 35 : 0, width: 120, overflow: "truncate" } },
-           yAxis: { type: "value", axisLabel: { formatter: "{value}%" } },
+           yAxis: { type: "value", axisLabel: { formatter: `{value}${unit}` } },
            series: chart.series.map((s, n) => ({ name: s.name, type: "bar", barMaxWidth: 48,
              data: s.data.map((v, i) => ({ value: v, itemStyle: shade(i, n) })),
-             label: { show: chart.categories.length <= 16, position: "top", formatter: (p: { value: number | null }) => (p.value == null ? "" : `${p.value}%`) } })) };
+             label: { show: chart.categories.length <= 16, position: "top", formatter: (p: { value: number | null }) => (p.value == null ? "" : `${p.value}${unit}`) } })) };
 }
 
 /** An answer not laid out yet (a combined question, an "among" group): its chart as the server drew it, one view. */
@@ -149,7 +159,7 @@ function Figures({ table }: { table: NonNullable<Answer["table"]> }) {
   </table>;
 }
 
-function Reply({ question, answer, folded, onAsk, onMarket }: { question: string; answer: Answer; folded: boolean; onAsk: (q: string, key?: string, correction?: boolean) => void; onMarket: (m: Market) => void }) {
+function Reply({ question, answer, folded, onAsk, onMarket }: { question: string; answer: Answer; folded: boolean; onAsk: (q: string, key?: string, correction?: boolean, patch?: Record<string, unknown>) => void; onMarket: (m: Market) => void }) {
   useTheme();
   const [opened, open] = useState(false);
   const layout = answer.layout ?? null;
@@ -185,7 +195,7 @@ function Reply({ question, answer, folded, onAsk, onMarket }: { question: string
       const lines = layout.chart.kind === "line";
       const answerRows = layout.chart.categories.map((c, i) => [c, ...layout.chart.series.map(s => s.data[i])]);
       return downloadBook("xlsx", file, [
-        { title: "Answer", header: [lines ? "Survey" : "Answer", ...layout.chart.series.map(s => s.name)], rows: answerRows, unit: "%",
+        { title: "Answer", header: [lines ? "Survey" : "Answer", ...layout.chart.series.map(s => s.name)], rows: answerRows, unit: layout.chart.unit === "pts" ? undefined : "%",   // points export as plain numbers
           chart: lines ? "line" : "column", notes: [question, layout.lead, ...layout.cards.map(c => `${c.label}: ${c.value} (${c.note})`),
                                                     `Question asked: “${source?.question ?? ""}”`, `Source: ${layout.source}`, ...layout.notes] },
         ...(table ? [{ title: "Every survey result", header: table.head, rows: table.rows, unit: "%" as const, notes }] : [])]);
@@ -228,7 +238,7 @@ function Reply({ question, answer, folded, onAsk, onMarket }: { question: string
               <span className="k-label">{t.label}</span><span className="k-value">{t.value}</span><span className="k-note">{t.note}</span></li>)}</ul>}
         {!!answer.overview?.length && <ul className="ask-points">{answer.overview.map(o => <li key={o.qcode}><b>{o.name}</b>: <Lead text={o.text} /></li>)}</ul>}
         {(layout || chart) && <div className="ask-chart">
-          <div className="ask-chart-top"><div><h3>{layout?.title || source?.name || question}</h3><p className="small muted">% of people asked{layout?.chart.kind === "line" ? ", in each survey" : ""}</p></div>
+          <div className="ask-chart-top"><div><h3>{layout?.title || source?.name || question}</h3><p className="small muted">{layout?.chart.unit === "pts" ? "Percentage points" : "% of people asked"}{layout?.chart.kind === "line" ? ", in each survey" : ""}</p></div>
             {layout?.chart.kind === "line" && source && <div className="ask-periods">
               {!!layout.chart.ranges?.length && <span className="seg" role="group" aria-label="Time range">{layout.chart.ranges.map(r =>
                 <button key={r} type="button" onClick={() => onAsk(withPeriod(question, r === "Last 12 months" ? "in the last 12 months, each survey" : r.toLowerCase()), source.key)}>{r}</button>)}</span>}
@@ -264,7 +274,7 @@ function Reply({ question, answer, folded, onAsk, onMarket }: { question: string
     </div>}
     {!!answer.next?.length && <div className="ask-more">
       <h3 className="ask-dig">Dig deeper</h3>
-      <div className="ask-chips">{answer.next.map(n => <button key={n.label ?? n.question} type="button" title={n.question} onClick={() => n.market ? onMarket(n.market) : onAsk(n.question, n.key)}>
+      <div className="ask-chips">{answer.next.map(n => <button key={n.label ?? n.question} type="button" title={n.question} onClick={() => n.market ? onMarket(n.market) : onAsk(n.question, n.key, false, n.patch)}>
         {n.label ?? n.question}</button>)}</div>
     </div>}
     </div>
@@ -317,7 +327,7 @@ export default function Ask() {
   /** Keep one active question so a late reply cannot overwrite a newer one or reappear after clearing. */
   /** fresh: a question from History, asked in a new conversation (no earlier answer to read it with, the selector's market).
       correction: another survey question picked for the answer ("Also close", "Pick a different…"), kept in the Ask log. */
-  const ask = async (question: string, key?: string, chosen?: Market, fresh = false, correction = false) => {
+  const ask = async (question: string, key?: string, chosen?: Market, fresh = false, correction = false, patch?: Record<string, unknown>) => {
     question = question.trim();
     if (question.length < 3) { setError("Type a question first."); return; }
     active.current?.abort();
@@ -341,7 +351,10 @@ export default function Ask() {
     const body = { question, market: chosen ?? (fresh ? null : threadMarket) ?? market, ...(key ? { key } : {}), ...(weighted ? { weighted: true } : {}),
                    ...(correction ? { correction: true } : {}), history: turns,
                    ...(last ? { previous: last.answer.asked_as ?? last.answer.corrected ?? last.question } : {}),
-                   ...(last?.answer.sources.length ? { previous_key: last.answer.sources[0].key } : {}) };
+                   ...(last?.answer.sources.length ? { previous_key: last.answer.sources[0].key } : {}),
+                   // Ask V2: the server's id for this conversation and a follow-up chip's typed change, checked by the server
+                   ...(!fresh && replies.length && replies[replies.length - 1].answer.state ? { state: replies[replies.length - 1].answer.state } : {}),
+                   ...(patch ? { patch } : {}) };
     try {
       // one request: the server checks the survey match with the AI only when its own reader is unsure or the question
       // joins things; a quick request first, then a check, did the search and reader work twice (Gemini's review, 30 Nov 2026)
@@ -407,7 +420,7 @@ export default function Ask() {
       </div>}
       {replies.map((r, i) => <div key={r.id} className="ask-turn" ref={i === replies.length - 1 ? newest : undefined}>
         <Reply question={r.question} answer={r.answer} folded={i < replies.length - 1}
-               onAsk={(q, key, correction) => void ask(q, key, undefined, false, correction)} onMarket={m => { setThreadMarket(m); void ask(r.question, undefined, m); }} /></div>)}
+               onAsk={(q, key, correction, patch) => void ask(q, key, undefined, false, correction, patch)} onMarket={m => { setThreadMarket(m); void ask(r.question, undefined, m); }} /></div>)}
       {/* one answer only, shown once checked: no quick answer that may then change (P4, 07-ai-roadmap-architecture.md) */}
       {busy && <div className="ask-turn"><p className="ask-bubble">{asked.current}</p>
         <div className="ask-past"><p className="small muted" role="status">Checking survey questions…</p></div></div>}

@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import calendar
 import os
+import re
 import threading
 import time
 import uuid
@@ -102,6 +103,13 @@ def compare_waves(index, key: str, plan: plans.Plan, now: list[int], visible: se
     if not now or plan.compare == "none":
         return [], ""
     last = max(now, key=lambda s: index.waves[s]["wave_date"])
+    first_day = min(index.waves[s]["wave_date"] for s in now)
+    compare = "prior_period" if plan.compare == "prior_wave" and len(now) > 1 else plan.compare   # a month is compared with the month before
+    if compare != plan.compare or compare in ("prior_month", "prior_period"):   # strictly before the weeks counted, never inside them
+        earlier = sorted({d[:7] for d, _ in waves if d < first_day and d[:7] < first_day[:7]})
+        return (month_waves(waves, earlier[-1]), month_name(earlier[-1])) if earlier else ([], "")
+    if plan.compare == "period" and plan.compare_period:
+        return [sid for d, sid in waves if plan.compare_period.first <= d <= plan.compare_period.last], plan.compare_period.label
     if plan.compare == "prior_wave":
         sid = run.prior_wave(index, key, last)
         return ([sid], f"the survey of {label_date(index.waves[sid]['wave_date'])}") if sid in visible else ([], "")
@@ -113,12 +121,6 @@ def compare_waves(index, key: str, plan: plans.Plan, now: list[int], visible: se
         earlier = f"{int(month[:4]) - 1}{month[4:]}"
         found = month_waves(waves, earlier)
         return (found, month_name(earlier)) if found else ([], "")
-    if plan.compare in ("prior_month", "prior_period"):
-        month = index.waves[last]["wave_date"][:7]
-        earlier = sorted({d[:7] for d, _ in waves if d[:7] < month})
-        if not earlier:
-            return [], ""
-        return month_waves(waves, earlier[-1]), month_name(earlier[-1])
     return [], ""
 
 
@@ -144,10 +146,8 @@ def trend_points(index, key: str, plan: plans.Plan, now: list[int], visible: set
     elif plan.period.kind == "all":
         first = waves[0][0]
     else:
-        y, m = int(last[:4]), int(last[5:7]) - plan.trend_months
-        while m <= 0:
-            y, m = y - 1, m + 12
-        first = f"{y}-{m:02d}-01"
+        months = int(last[:4]) * 12 + int(last[5:7]) - 1 - plan.trend_months   # arithmetic, not a loop (review: a patch of 10^15 months)
+        first = f"{months // 12:04d}-{months % 12 + 1:02d}-01"
     inside = [(d, sid) for d, sid in waves if first <= d <= last]
     if plan.trend == "weekly" or len(inside) <= RULES["weekly_points_up_to"] and plan.period.kind == "range":
         return [(d, [sid]) for d, sid in inside]
@@ -180,9 +180,9 @@ def headline(metric: plans.Metric, info: dict, found: dict) -> float | None:
         return found["any"]
     if metric.measure == "net":
         return run.net(found["values"], info["sides"])[2]
-    if metric.answers:
+    if metric.answers and (info["shape"] != "multi" or len(metric.answers) == 1):   # one side of a scale, or one list answer
         return sum(found["values"].get(a, 0.0) for a in metric.answers)
-    return None
+    return None   # several answers of a list are never added up: each is its own figure
 
 
 def execute(plan: plans.Plan, index, published: Path, visible: set[int]) -> dict:
@@ -205,6 +205,9 @@ def execute(plan: plans.Plan, index, published: Path, visible: set[int]) -> dict
                 month = index.waves[now[0]]["wave_date"][:7]
                 now, label = month_waves(visible_waves(index, metric.key, visible), month), month_name(month)
                 notes.append(f"Only {sizes['n']} {population_name(plan)} answered in the latest survey, so the figures cover {label}.")
+        if plan.period.kind == "year" and plan.intent != "compare_time" and plan.period.first[:4] == plans.anchor_of(index, info["family"])[:4]:
+            now, label = [max(now, key=lambda sid: index.waves[sid]["wave_date"])], ""   # "on Halloween this year": the latest reading
+            label = f"the survey of {label_date(index.waves[now[0]]['wave_date'])}"
         if plan.period.kind == "year" and plan.intent == "compare_time":   # "this year": the latest month against the one before
             month = max(index.waves[s]["wave_date"] for s in now)[:7]
             now, label = month_waves(visible_waves(index, metric.key, visible), month), month_name(month)
@@ -223,15 +226,26 @@ def execute(plan: plans.Plan, index, published: Path, visible: set[int]) -> dict
                 up, down, _ = run.net(found["values"], info["sides"])
                 entry["sides"] = (facts.add(up, "%", "better side", **about), facts.add(down, "%", "worse side", **about))
         if metric.measure == "rank" or (metric.measure == "share" and info["shape"] == "multi"):
-            entry["ranking"] = sorted((facts.add(v, "%", a, **about) for a, v in found["values"].items() if run.ranked(a)),
-                                      key=lambda f: -f["value"])
-        if metric.measure == "grid_net":
+            named = set(metric.answers) if len(metric.answers) > 1 else None   # "Walmart and Target": those two only
+            entry["ranking"] = sorted((facts.add(v, "%", a, **about) for a, v in found["values"].items()
+                                       if run.ranked(a) and (named is None or a in named)), key=lambda f: -f["value"])
+        if metric.measure == "grid_net":   # each row: the named options' share, else the scale's net
+            options = [a for a in metric.answers if a in info["answers"]]
             rows = []
-            for row in (metric.answers or info["rows"]):
+            for row in ([a for a in metric.answers if a in info["rows"]] or info["rows"]):
                 cell = run.measure(index, published, metric.key, now, population, plan.weighted, False, row)
-                if cell:
+                if not cell:
+                    continue
+                here = {**about, "base": cell["n"]}
+                if options or not info["scale"]:
+                    if not options:   # one answer for every row: the grid's most common answer overall, never each row's own
+                        options = [max(info["answers"], key=lambda a: sum((run.measure(index, published, metric.key, now, population, plan.weighted,
+                                                                                         False, r) or {"values": {}})["values"].get(a, 0.0) for r in info["rows"]))]
+                    chosen = options
+                    rows.append({"row": row, "net": facts.add(sum(cell["values"].get(a, 0.0) for a in chosen), "%", f"{row}: {' or '.join(chosen)}", **here),
+                                 "options": chosen})
+                else:
                     up, down, gap = run.net(cell["values"], info["sides"])
-                    here = {**about, "base": cell["n"]}
                     rows.append({"row": row, "net": facts.add(gap, "pts", row, **here),
                                  "up": facts.add(up, "%", f"{row}: increased", **here),
                                  "down": facts.add(down, "%", f"{row}: decreased", **here)})
@@ -244,19 +258,24 @@ def execute(plan: plans.Plan, index, published: Path, visible: set[int]) -> dict
                 entry["before"] = facts.add(value, entry["fact"]["unit"], entry["fact"]["what"], key=metric.key, period=before_label,
                                             base=was["n"], dates=[d for d, _ in was["waves"]], method=was["method"])
                 entry["change"] = facts.add(entry["fact"]["value"] - value, "pts", "change", period=f"{label} vs {before_label}")
-                label_of = metric.answers[0] if metric.measure == "share" and len(metric.answers) == 1 else "any"
-                entry["significant"] = None if plan.weighted or metric.measure == "net" else run.significant(found, was, label_of)
+                labels = ["any"] if metric.measure == "reach" else metric.answers   # the answers the share adds up
+                entry["significant"] = None if plan.weighted or metric.measure == "net" or not labels else run.significant(found, was, labels)
         elif before and entry.get("ranking"):   # a ranking: the change for its #1 against the comparable wave
             was = run.measure(index, published, metric.key, before, population, plan.weighted, metric.base == "all")
             top = entry["ranking"][0]
             if was and top["what"] in was["values"]:
                 entry["before"] = facts.add(was["values"][top["what"]], "%", top["what"], period=before_label, base=was["n"])
                 entry["change"] = facts.add(top["value"] - was["values"][top["what"]], "pts", "change", period=f"{label} vs {before_label}")
-                entry["significant"] = run.significant(found, was, top["what"]) if not plan.weighted else None
+                entry["significant"] = run.significant(found, was, [top["what"]]) if not plan.weighted else None
         if plan.group_by and metric.role == "main":
-            entry["groups"] = groups(plan, metric, info, index, published, now, population, facts, about)
+            shown = (["net"] if metric.measure == "net" else ["any"] if metric.measure == "reach" else
+                     metric.answers if metric.answers and (info["shape"] == "multi" or len(metric.answers) == 1) else
+                     [" or ".join(metric.answers)] if metric.answers else   # one figure: the answers added up, named as such
+                     [f["what"] for f in (entry.get("ranking") or sorted(entry.get("answers") or [], key=lambda f: -f["value"]))[:5]])
+            entry["groups"] = groups(plan, metric, info, index, published, now, population, facts, about, shown)
         points = trend_points(index, metric.key, plan, now, visible) if metric.role != "detail" else []
         entry["trend"] = []
+        entry["covered"] = {d for d, _ in found["waves"]} | set(entry["before"]["dates"] if entry.get("before") and entry["before"].get("dates") else [])
         if points and len(points[0][0]) == 7:
             notes.append("The line shows each month's mean of its weekly shares.")
             gaps = missing_months(points[0][0], points[-1][0], {p for p, _ in points})
@@ -264,7 +283,9 @@ def execute(plan: plans.Plan, index, published: Path, visible: set[int]) -> dict
                 notes.append(f"No survey asked it in {', '.join(gaps)}; those months are not drawn.")
         for point, sids in points:
             value = headline(metric, info, run.measure(index, published, metric.key, sids, population, plan.weighted, metric.base == "all"))
-            entry["trend"].append((month_name(point)[:3] + " " + point[:4] if len(point) == 7 else label_date(point), value))
+            entry["covered"] |= {index.waves[sid]["wave_date"] for sid in sids}
+            entry["trend"].append((month_name(point)[:3] + " " + point[:4] if len(point) == 7 else label_date(point), value,
+                                   f"{point}-15" if len(point) == 7 else point))   # the page draws a real time axis (mid-month)
         result["metrics"].append(entry)
         result["sources"].append(source(index, info, found))
     if plan.status == "not_covered" and plan.options:   # the closest question's own figure, named first
@@ -283,17 +304,26 @@ def population_name(plan: plans.Plan) -> str:
     return " and ".join(p.get("name") or ", ".join(p["members"]) for p in plan.population)
 
 
-def groups(plan, metric, info, index, published, now, population, facts, about) -> list[dict]:
-    """The metric in each group of the split, and everyone; small bases flagged (config caution_base)."""
+def groups(plan, metric, info, index, published, now, population, facts, about, shown: list[str]) -> list[dict]:
+    """Each group of the split: its base, whether it is small (config caution_base), and a fact per answer shown
+    ("net" for a scale's balance, "any" for a list's reach)."""
     out = []
-    for group in group_members(index, published, now[-1], plan.group_by):
-        found = run.measure(index, published, metric.key, now, population + [{"cut": plan.group_by, "members": [group]}],
+    sets = [(g["name"], g["members"]) for g in RULES["split_groups"].get(plan.group_by, [])] or \
+        [(RULES["group_names"].get(g, g), [g]) for g in group_members(index, published, now[-1], plan.group_by)]
+    for name, members in sets:
+        found = run.measure(index, published, metric.key, now, population + [{"cut": plan.group_by, "members": members}],
                             plan.weighted, metric.base == "all")
-        value = headline(metric, info, found)
-        if value is not None:
-            name = RULES["group_names"].get(group, group)
-            out.append(facts.add(value, "pts" if metric.measure == "net" else "%", name, **{**about, "base": found["n"], "group": name},
-                                 small=found["n"] < RULES["caution_base"]))
+        if found is None:
+            continue
+        here = {**about, "base": found["n"], "group": name}
+        values = {}
+        for label in shown:
+            value = run.net(found["values"], info["sides"])[2] if label == "net" else found["any"] if label == "any" else \
+                (sum(found["values"].get(a, 0.0) for a in metric.answers) if label == " or ".join(metric.answers) and info["shape"] != "multi"
+                 else found["values"].get(label))
+            if value is not None:
+                values[label] = facts.add(value, "pts" if label == "net" else "%", f"{label}, {name}", **here)
+        out.append({"group": name, "base": found["n"], "small": found["n"] < RULES["caution_base"], "values": values})
     return out
 
 
@@ -314,6 +344,10 @@ def source(index, info: dict, found: dict) -> dict:
 def movers(plan, index, published, visible, result) -> dict:
     """What changed most: every weekly question asked in both months, ranked by change (config movers)."""
     family = "CSI-US"
+    if not plan.period.first:   # "what changed the most since the survey began": the latest month against the one before
+        newest = plans.anchor_of(index, family)
+        first, last = plans.month_bounds(int(newest[:4]), int(newest[5:7]))
+        plan.period = plans.Period(kind="month", first=first, last=last, label=month_name(newest[:7]), origin="default")
     first, last = plan.period.first, plan.period.last
     y, m = int(first[:4]), int(first[5:7])
     py, pm = (y, m - 1) if m > 1 else (y - 1, 12)
@@ -333,7 +367,7 @@ def movers(plan, index, published, visible, result) -> dict:
 
 # ---------------------------------------------------------------- one request
 def answer(question: str, index, published: Path, visible: set[int], who: dict, weighted: bool = False,
-           state: str | None = None, patch: dict | None = None) -> dict:
+           state: str | None = None, patch: dict | None = None, market: str | None = None) -> dict:
     """The answer to one turn, in the page's shape (api/ask_v2_render.py), with the plan, its facts and the state id to
     send back with the next turn."""
     started = time.perf_counter()
@@ -344,12 +378,19 @@ def answer(question: str, index, published: Path, visible: set[int], who: dict, 
     if patch is not None:
         if previous is None and not patch.get("metrics"):
             return render.status_only("needs_clarification", "That follow-up has expired: ask the question again.")
-        plan = plans.apply(plans.Patch.model_validate(patch), previous or plans.Plan())
+        try:
+            plan = plans.apply(plans.Patch.model_validate(patch), previous or plans.Plan())
+        except ValueError:   # pydantic's ValidationError: a patch this page never sends
+            return render.status_only("needs_clarification", "That follow-up could not be read: ask the question again.")
     elif previous is not None:
         found = plans.follow_up(question, previous, index, published, visible)
         plan = plans.apply(found, previous) if found else None
-    if plan is None:
-        plan = plans.build(question, index, published, visible, weighted)
+    if plan is None:   # a new question; "they"/"them" keeps the last turn's survey country (China's people stay China's)
+        country = None
+        if previous is not None and previous.metrics and re.search(r"\b(they|them|their|those)\b", question, re.I):
+            info = run.concept(index, published, previous.metrics[0].key)
+            country = info["country"] if info else None
+        plan = plans.build(question, index, published, visible, weighted, country or (market if market in ("US", "CN") else None))
     plan.weighted = weighted and access.allows(who, "weighted")
     unknown = [m.key for m in plan.metrics if m.key not in index.docs or visible.isdisjoint(index.docs[m.key]["surveys"])]
     if unknown:   # a patch naming a question this person may not see, or that no longer exists: never computed

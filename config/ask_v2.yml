@@ -20,6 +20,16 @@ weekly_points_up_to: 13
 # within this many days
 year_ago_days: 10
 
+# --- not covered ---------------------------------------------------------------------------------------------------------
+# the search model's closeness (bge-small's own scale) under which no survey question is close enough: the answer says the
+# surveys do not cover it and offers the nearest. Set on the development sets (dev, golden, real, hard; 1 Dec 2026):
+# 3 of 515 answerable questions fell under 0.72, against 11 of 22 that no survey asks. 0.04 lower when the question names
+# one of the candidate's answers.
+not_covered_below: 0.70
+# chat shorthand read as words before anything else ("how many ppl r on ozempic")
+shorthand: {ppl: people, r: are, u: you, ur: your, bout: about, abt: about, w/: with, b/c: because, bc: because, pct: percent,
+            "%": " percent", thx: thanks, yr: year, yrs: years, wk: week, wks: weeks, mo: month, mos: months, govt: government}
+
 # --- bases ---------------------------------------------------------------------------------------------------------------
 # as api/ask_layout.py SMALL and HIDDEN: under caution a figure is marked "small base" and never called highest or
 # lowest; under hidden it is left out of sentences and cards (it stays in the chart and table)
@@ -49,6 +59,13 @@ groups:
   - {words: '\bmillennials?\b', cut: generation, members: [Millennial], name: "Millennials"}
   - {words: '\bgen ?x\b', cut: generation, members: [GenX], name: "Gen X"}
   - {words: '\b(baby )?boomers?\b', cut: generation, members: [Boomer], name: "Boomers"}
+  - {words: '\b(aged? )?18 ?(to|-|–) ?29\b|\bunder 30\b', cut: age_band, members: ["18-29"], name: "adults aged 18–29"}
+  - {words: '\b(aged? )?30 ?(to|-|–) ?44\b', cut: age_band, members: ["30-44"], name: "adults aged 30–44"}
+  - {words: '\b(aged? )?45 ?(to|-|–) ?60\b', cut: age_band, members: ["45-60"], name: "adults aged 45–60"}
+  - {words: '\b(over|above) 60\b|\b6[01] ?(\+|and over|or older)', cut: age_band, members: ["Over 60"], name: "adults over 60"}
+  - {words: '\b(aged? )?18 ?(to|-|–) ?25\b', cut: age_band, members: ["18-25"], name: "adults aged 18–25"}
+  - {words: '\b(aged? )?26 ?(to|-|–) ?41\b', cut: age_band, members: ["26-41"], name: "adults aged 26–41"}
+  - {words: '\btier ?1\b', cut: urbanicity, members: ["Tier 1 city"], name: "Tier 1 city residents"}
   - {words: '\b(women|female|females)\b', cut: gender, members: [Female], name: "women"}
   - {words: '\b(men|male|males)\b', cut: gender, members: [Male], name: "men"}
   - {words: '\burban\b', cut: urbanicity, members: [Urban], name: "urban adults"}
@@ -56,24 +73,30 @@ groups:
   - {words: '\brural\b', cut: urbanicity, members: [Rural], name: "rural adults"}
   - {words: '\b(the )?south(ern)?\b', cut: census_region, members: [South], name: "adults in the South"}
   - {words: '\b(the )?north ?east\b', cut: census_region, members: [Northeast], name: "adults in the Northeast"}
-  - {words: '\b(the )?mid ?west\b', cut: census_region, members: [Midwest], name: "adults in the Midwest"}
+  - {words: '\b(the )?mid ?west(ern)?\b', cut: census_region, members: [Midwest], name: "adults in the Midwest"}
   - {words: '\b(the )?west(ern)?\b', cut: census_region, members: [West], name: "adults in the West"}
 # a split by a cut: "by generation", "which generation", "across age groups"
 splits:
   generation: '\bgenerations?\b|\bby gen\b'
   gender: '\bby (gender|sex)\b|\bmen (and|vs\.?|versus|or) women\b|\bwomen (and|vs\.?|versus|or) men\b|\bgenders?\b'
   age_band: '\bage (groups?|bands?)\b|\bby age\b|\bwhich age\b|\bages\b'
-  income_band: '\b(by|across|each) (household )?income\b|\bincome (groups?|bands?|levels?)\b|\bwhich income\b'
+  income_band: '\b(by|across|each|with|vs\.?) (household )?income\b|\bincome (groups?|bands?|levels?)\b|\bwhich income\b'
   census_region: '\bby region\b|\bregions\b|\bwhich region\b'
   urbanicity: '\burbanicity\b|\burban,? suburban\b|\bcity tiers?\b'
 group_names: {GenZ: Gen Z, Millennial: Millennials, GenX: Gen X, Boomer: Boomers, Female: women, Male: men}
+# a split that shows groups of bands, not every band: household income as the weekly report's three groups
+split_groups:
+  income_band:
+    - {name: "Under $50K", members: ["under $25,000", "$25,000 - $49,999"]}
+    - {name: "$50K–$99K", members: ["$50,000 - $99,999"]}
+    - {name: "$100K+", members: ["$100,000 - $149,999", "$150,000 - $199,999", "$200,000 or greater"]}
 
 # --- what is asked --------------------------------------------------------------------------------------------------------
 intents:
   # a forecast of the future: the surveys measure expectations, never forecasts (client: out of scope, offer occasions)
-  forecast: '\bwill (consumers|people|shoppers|americans|they|spending|sales)\b.*\b(next|coming|future|202\d)\b|\bforecast|\bpredict|\bproject(ed|ion)s?\b'
+  forecast: '\bforecast|\bpredict|\bproject(ed|ion)s?\b|\bwill\b.*\bnext (year|month|quarter)\b|\bwill\b.*\b20(2[7-9]|3\d)\b'
   # a measure the surveys do not take: sales, market share, revenue (they ask what people report buying)
-  sales: '\bbest[- ]?sell(ing|er|ers)\b|\btop[- ]?selling\b|\bmarket share\b|\brevenue\b|\bsales (of|figures|volume)\b|\bunits sold\b'
+  sales: '\bbest[- ]?sell(ing|er|ers)\b|\btop[- ]?selling\b|\bmarket share\b|\bshare of the [\w\s]*market\b|\brevenue\b|\bsales (of|figures|volume|growth)\b|\bsame[- ]store sales\b|\bunits sold\b|\bstock price\b|\bprofits?\b'
   movers: '\b(what|which)\b.*\b(changed|moved|shifted)\b.*\bmost\b|\bbiggest (change|changes|movers?|shifts?|swings?)\b|\bwhat changed\b'
   rank: '\b(which|what|top|most|leading|ranking|rank|biggest|largest|highest|popular|favou?rite)\b'
   pressure: '\b(pressure|squeez|strain|rising costs|costs? (going|gone) up)\w*'

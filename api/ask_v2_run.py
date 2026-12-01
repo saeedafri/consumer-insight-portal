@@ -63,7 +63,8 @@ def shape_of(question: dict) -> str:
 
 
 def answer_of(row: list, shape: str) -> str:
-    return clean(row[2] if shape == "multi" else row[4])
+    """An answer's label: a list's item (row[2]), else the option (row[4]); China's files keep some in the other field."""
+    return clean((row[2] or row[4]) if shape == "multi" else (row[4] or row[2]))
 
 
 def labels_of(question: dict) -> tuple[list[str], list[str]]:
@@ -99,7 +100,8 @@ def concept(index, published: Path, key: str) -> dict | None:
     answers, rows = labels_of(question)
     shape = shape_of(question)
     sides = {a: side_of(a) for a in answers} if shape != "multi" else {}
-    return {"key": key, "text": doc["text"], "name": doc.get("name") or "", "family": doc["family"], "study": doc["study_type"],
+    country = index.waves[waves[-1][1]].get("country") or ("CN" if doc["family"].endswith("CN") else "US")
+    return {"key": key, "text": doc["text"], "name": doc.get("name") or "", "family": doc["family"], "study": doc["study_type"], "country": country,
             "area": doc.get("area", ""), "waves": waves, "shape": shape, "answers": answers, "rows": rows,
             "scale": sum(1 for s in sides.values() if s == "positive") >= 1 and sum(1 for s in sides.values() if s == "negative") >= 1,
             "sides": sides}
@@ -245,14 +247,15 @@ def prior_wave(index, key: str, sid: int) -> int | None:
     return earlier[-1] if earlier else None
 
 
-def significant(now: dict, before: dict, label: str) -> bool | None:
-    """The ETL's two-proportion test at 95%, only for two single, unweighted waves (independent samples); None otherwise."""
+def significant(now: dict, before: dict, labels: list[str]) -> bool | None:
+    """The ETL's two-proportion test at 95%, only for two single, unweighted waves (independent samples); None otherwise.
+    labels: the answers making the share (added up: one-answer questions only), or ["any"] for a list's reach."""
     if len(now["waves"]) != 1 or len(before["waves"]) != 1:
         return None
-    if label == "any":
+    if labels == ["any"]:
         a, b = now["any"] * now["n"] / 100, before["any"] * before["n"] / 100
     else:
-        a, b = now["counts"].get(label, 0.0), before["counts"].get(label, 0.0)
+        a, b = (sum(found["counts"].get(label, 0.0) for label in labels) for found in (now, before))
     return p_value(a, now["n"], b, before["n"]) < 0.05
 
 
@@ -285,7 +288,7 @@ def movers(index, published: Path, family: str, study: str, now: tuple[str, str]
         x, y = measure(index, published, key, a, weighted=weighted), measure(index, published, key, b, weighted=weighted)
         if not x or not y or x["n"] < rules["minimum_base"] or y["n"] < rules["minimum_base"]:
             continue
-        rows = [{"key": key, "answer": label, "now": x["values"][label], "before": y["values"][label],
+        rows = [{"key": key, "answer": label, "now": x["values"][label], "before": y["values"][label], "sid": max(a, key=lambda s: index.waves[s]["wave_date"]),
                  "change": x["values"][label] - y["values"][label], "n": x["n"], "n_before": y["n"]}
                 for label in x["values"] if label in y["values"] and ranked(label)]
         rows.sort(key=lambda r: -abs(r["change"]))
