@@ -218,9 +218,13 @@ function Highlights({ data, sides, series, mode }: { data: Data; sides: Side[]; 
       .filter(g => !isFiller(g.group) && g.theirs).sort((a, b) => b.mine / b.theirs - a.mine / a.theirs)[0];
     if (!top || top.mine / shoppers.n <= top.theirs / base.n) return { value: "–", note: `no group stands out against ${base.label.toLowerCase()}` };   // mass merchants: every adult asked
     const [mine, theirs] = [pct(share(top.mine, shoppers.n)), pct(share(top.theirs, base.n))];
+    if (mode === "retailer" || mode === "retailers") {
+      const note = `${mine} of shoppers`;
+      return { value: top.group, note, short: <>{top.group}<small>{note}</small></> };
+    }
     return { value: top.group, short: `${top.group} · ${mine} vs ${theirs}`, note: `${mine} of shoppers vs ${theirs} of ${base.label.toLowerCase()}` };
   };
-  type Line = { who: string; value: string; note: string; colour: string; short?: string };   // short: the value with its share, on a line
+  type Line = { who: string; value: string; note: string; colour: string; short?: ReactNode };   // short: the value with its share, on a line
   const cards: { title: string; target: string; lines: Line[] }[] = [];
   if (mode === "sector" || mode === "sectors") {
     const lines = sides.map((side, s) => {
@@ -254,9 +258,11 @@ function Highlights({ data, sides, series, mode }: { data: Data; sides: Side[]; 
          note: figure ? `Very or somewhat positive · ${fmtDate(figure[0])} · ${baseText(figure[2])}` : market.sector ? `Not asked in the ${market.name.toLowerCase()} survey` : "No sector module asked about it" })) });
   }
   const go = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });   // a card's chart
+  const compareRows = mode === "retailers" && series.length > 1;
   return <section aria-label="At a glance">
     {mode === "retailer" && <h2 className="glance-name">{series[0]?.label}</h2>}
-    <div className={`grid g${Math.min(4, cards.length)}`}>{cards.map((c, i) =>
+    <div className={`grid g${Math.min(4, cards.length)}${compareRows ? " retailer-highlights" : ""}`}
+         style={compareRows ? { "--retailer-count": series.length } as React.CSSProperties : undefined}>{cards.map((c, i) =>
       <FigureCard key={c.title} title={c.title} value={c.lines[0].value} note={c.lines[0].note} lead={i === 0} onClick={() => go(c.target)}>
         {c.lines.length > 1 ? <ul className="glance-lines">{c.lines.map(l =>
           <li key={l.who}><b style={{ color: l.colour }}>{l.who}</b><span>{l.short ?? l.value}</span></li>)}</ul> : undefined}

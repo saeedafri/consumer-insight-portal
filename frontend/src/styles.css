@@ -543,6 +543,16 @@ dl.facts dd { margin: 0; font-weight: 600; }
 .glance-lines li + li { border-top: 1px solid var(--line); }
 .glance-lines b { font-weight: 650; }
 .glance-lines span { margin-left: auto; font: 750 18px/1.25 var(--font-head); letter-spacing: -.02em; text-align: right; }
+.glance-lines small { display: block; margin-top: 2px; font: 400 12px/1.4 var(--font-body); letter-spacing: normal; color: var(--ink-2); }
+/* Cards on the same line share a heading track and one track per selected retailer, even when a value wraps. */
+.retailer-highlights > .glance-tile { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: subgrid; grid-row: span calc(var(--retailer-count) + 1); row-gap: 0; }
+.retailer-highlights .glance-lines { grid-template-rows: subgrid; grid-row: span var(--retailer-count); row-gap: 0; }
+.retailer-highlights .glance-lines li { display: grid; grid-template-columns: minmax(0, 1fr) fit-content(65%); gap: 8px; min-height: 59px; overflow-wrap: anywhere; align-content: start; }
+@media (max-width: 900px) {
+  .retailer-highlights { grid-auto-rows: 1fr; }
+  .retailer-highlights > .glance-tile { grid-row: auto; grid-template-rows: auto 1fr; }
+  .retailer-highlights .glance-lines { grid-row: auto; grid-template-rows: repeat(var(--retailer-count), 1fr); }
+}
 .glance-name { margin: 0 0 12px; font: var(--t-h2); }   /* one retailer's name above its cards */
 .card[id] { scroll-margin-top: 132px; }   /* a card scrolled to clears the sticky header and the page's bar */
 .glance-row + .glance-row { margin-top: 16px; }   /* Home's week at a glance: its two rows of three */

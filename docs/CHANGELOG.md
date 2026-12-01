@@ -8,7 +8,7 @@ The API and the MCP connector are documented in [API.md](API.md).
 
 ### Retailer databank chart labels and filters
 
-The purchase chart shows the selected period and filters below its description. Week by week, purchase mix and consumer sentiment now identify whose percentages are shown. The shopper profile labels the gender split, annual household income and the grey comparison markers.
+The purchase chart shows the selected period and filters below its description. Week by week, purchase mix and consumer sentiment now identify whose percentages are shown. The shopper profile labels the gender split, annual household income and the grey comparison markers. The summary cards align each retailer across the row. The generation and income cards show the group name with its share of shoppers below.
 
 ### Ask CIP V2: a new answer path, switched off until it passes its checks
 
