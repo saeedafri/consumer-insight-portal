@@ -21,6 +21,28 @@
 # and each compares with the one a year before (etl/serving.YEAR_DAYS). Applied at load; for waves already
 # loaded, re-run the family step as docs/technical/08-operations-runbook.md describes.
 family:
+  # Weekly US tracker waves from Nov 2020 to Jun 2022 whose SurveyMonkey titles did not begin with "Shopping and spending"
+  # (e.g. "Shopping habits, spending...", "Shopper survey...", "Coronavirus and Shopping..."), plus 297588860 (1 Dec 2020).
+  CSI-US:
+    - "297181607"               # 313 · 2020-11-24 · Shopping and Black Friday
+    - "297588860"               #       2020-12-01 · Copy of Shopping and Black Friday (441 completes, distinct from Nov 24)
+    - "298010804"               # 314 · 2020-12-08 · Coronavirus, Shopping and the Holidays: Dec 8
+    - "298415697"               # 315 · 2020-12-15 · Coronavirus and Shopping: Dec 15
+    - "298599858"               # 316 · 2020-12-21 · Coronavirus and Shopping: Dec 21
+    - "305705204"               # 338 · 2021-05-03 · Shopping habits, spending, and important shopping factors: May 3
+    - "306183229"               # 339 · 2021-05-10 · Shopping habits, spending, and travel: May 10
+    - "306531959"               # 340 · 2021-05-17 · Shopping habits, spending, and Memorial Day: May 17
+    - "306737906"               # 341 · 2021-05-24 · Shopping habits, spending, and Prime Day: May 24
+    - "311314810"               # 357 · 2021-09-06 · Shopping behaviors and holiday fulfillment: Sep 6
+    - "312559845"               # 362 · 2021-10-04 · Shopping behavior and spending habits: Oct 4
+    - "312883126"               # 363 · 2021-10-11 · Shopping habits and the holiday season: Oct 11
+    - "314519804"               # 368 · 2021-11-15 · Shopping habits and the holiday season: Nov 15
+    - "314859140"               # 369 · 2021-11-22 · Shopping behaviors and resale: Nov 22
+    - "319073683"               # 388 · 2022-03-14 · Shopping behaviors, luxury shopping, department stores: March 14, 2022
+    - "505054616"               # 389 · 2022-03-21 · Shopper survey, including beauty shopping and autonomous delivery: March 21, 2022
+    - "506452414"               # 403 · 2022-06-06 · Spending behavior, luxury shopping and department stores: June 6, 2022
+    - "401717944"               # 404 · 2022-06-13 · Shopper survey, including beauty shopping: June 13, 2022
+    - "506835207"               # 405 · 2022-06-20 · Shopper survey, including home-furniture/décor shopping and Prime Day: June 20, 2022
   HOLIDAY_SHOPPING:             # annual
     - "311513587"               # survey_id 361 · Holiday 2021 Shopping and Spending (SurveyMonkey)
     - SV_5iEwVt7DCv68iMK        # 126 · Holiday 2023 Shopping and Spending (Qualtrics)

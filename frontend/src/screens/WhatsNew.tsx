@@ -4,6 +4,12 @@ import { Link } from "react-router";
 
 type Entry = { title: string; body: string; shot?: string; alt?: string; link?: [string, string] };
 const RELEASES: { date: string; entries: Entry[] }[] = [{
+  date: "2 December 2026",
+  entries: [
+    { title: "2020–2022 weekly tracker waves and 2021 demographics restored",
+      body: "Nineteen weekly US tracker surveys from November 2020 to June 2022 that were filed as one-off studies because of their older SurveyMonkey titles (plus the 1 December 2020 survey) are now part of the weekly US tracker, and the four 2021 waves that lacked respondent demographics (8 June, 12 July, 6 September and 13 September 2021) now have full gender, age, income and region profiles. All 52 weeks of 2021 now appear without gaps on In store vs online and the other weekly screens, with 284 weeks in total from 24 November 2020 to 30 November 2026.", link: ["/channels", "Open In store vs online"] },
+  ],
+}, {
   date: "1 December 2026",
   entries: [
     { title: "Retailer databank chart labels and filters",

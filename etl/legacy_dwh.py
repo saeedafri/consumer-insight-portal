@@ -56,9 +56,10 @@ def legacy_qtype(family: Optional[str], title: str, max_per_response: Optional[i
 
 def study_for(title: str, completes: int, legacy_id: str = "") -> tuple[str, str]:
     """(family, study type). A study config/survey_map.yml `family` lists keeps that family across its retitled years."""
-    if _TRACKER.match(title or ""):
+    family = survey_map.family_for(legacy_id)
+    if _TRACKER.match(title or "") or family == "CSI-US":
         return "CSI-US", "tracker"
-    family = survey_map.family_for(legacy_id) or re.sub(r"[^A-Z0-9]+", "_", (title or "").upper()).strip("_")[:60] or "ADHOC"
+    family = family or re.sub(r"[^A-Z0-9]+", "_", (title or "").upper()).strip("_")[:60] or "ADHOC"
     return family, "annual" if completes >= 1500 else "adhoc"
 
 

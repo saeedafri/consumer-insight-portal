@@ -37,7 +37,7 @@ const SURVEYS = {
   US: { family: "CSI-US", store: ["q2", "Q4"], online: ["q3", "Q5"], storeWording: /in a store in the past two weeks/i,
         onlineWording: /online in the past two weeks/i, source: "Coresight Research US Consumer Survey, weekly tracker, about " +
         "400 US adults a week; questions q2 (in a store) and q3 (online), asked as Q11_2/Q11_3, Q9_1/Q9_2 and Q5_1/Q5_2 from " +
-        "December 2020 to July 2022, Q4/Q5 to December 2023, Q2/Q3 to April 2025 and q0004/q0005 in May 2025, past two weeks" },
+        "November 2020 to July 2022, Q4/Q5 to December 2023, Q2/Q3 to April 2025 and q0004/q0005 in May 2025, past two weeks" },
   CN: { family: "CSI-CN", store: ["Q5", ""], online: ["Q6", ""], storeWording: /purchased in physical stores/i,
         onlineWording: /purchased online/i, source: "Coresight Research China Consumer Survey, weekly, about 550 adults in " +
         "China a week; questions Q5 (in physical stores) and Q6 (online), past two weeks" },

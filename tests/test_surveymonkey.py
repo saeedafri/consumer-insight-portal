@@ -230,3 +230,10 @@ def test_one_bad_wave_does_not_stop_the_rest(monkey, monkeypatch):
     monkeypatch.setattr(legacy_dwh, "load_legacy", lambda lid: (_ for _ in ()).throw(RuntimeError("x")) if lid == "A" else loaded.append(lid))
     monkeypatch.setattr("sys.argv", ["legacy_dwh", "--all", "--era", "surveymonkey"])
     assert legacy_dwh.main() == 1 and loaded == ["B"]
+
+
+def test_retitled_weekly_waves_listed_in_survey_map_stay_in_csi_us_tracker():
+    """Weekly waves whose 2020-2022 titles did not start with 'Shopping and spending' still classify as CSI-US tracker."""
+    assert legacy_dwh.study_for("Shopping habits, spending, and travel: May 10", 418, "306183229") == ("CSI-US", "tracker")
+    assert legacy_dwh.study_for("Shopper survey, including beauty shopping: June 13, 2022", 439, "401717944") == ("CSI-US", "tracker")
+    assert legacy_dwh.study_for("Copy of Shopping and Black Friday", 441, "297588860") == ("CSI-US", "tracker")
