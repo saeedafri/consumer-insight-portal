@@ -61,6 +61,18 @@ def test_a_wave_gets_finished_rows_with_its_prior_week_and_honest_flags(csi_db):
     assert tuple(wave) == (266, None, "not_loaded")              # last year's week is hibernated: reported, not substituted
 
 
+def test_an_answer_longer_than_the_serving_column_is_cut_not_refused(csi_db):
+    long = "Yes, " + "x" * 300   # srv_result keeps 255 characters; MySQL refused the 17 Mar 2025 wave's rows whole
+    with csi_db.begin() as conn:
+        seed(conn, 266, date(2026, 10, 5), qualified=10, xm1_yes=4, xm1_base=10)
+        add_question(conn, 266, "XM2", "Long answers", 4, 10, labels=(long, "No"))
+    serving.build_wave(266)
+    with csi_db.connect() as conn:
+        label = conn.execute(sa.text("SELECT option_label FROM srv_result WHERE survey_id = 266 AND qcode = 'XM2'"
+                                     " AND option_label LIKE 'Yes,%' AND dim = 'total'")).scalar()
+    assert label == long[:255]
+
+
 def test_a_reused_code_is_not_compared_with_last_weeks_different_question(csi_db):
     with csi_db.begin() as conn:   # 4 Dec 2023: Q13 was footwear the week before, Cyber Monday this week; both Yes/No
         seed(conn, 134, date(2023, 11, 27), qualified=400, xm1_yes=120, xm1_base=400,

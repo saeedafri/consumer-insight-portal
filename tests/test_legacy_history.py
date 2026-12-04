@@ -293,6 +293,16 @@ def test_qualtrics_export_parses_types_and_drops_personal_and_system_columns(tmp
     assert [label for _, label in grid.rows] == ["Amazon.com", "CVS"]
 
 
+def test_qualtrics_export_reads_sheet0_not_an_analysts_cut_down_copy_in_front(tmp_path):
+    path = qualtrics_file(tmp_path)
+    wb = openpyxl.load_workbook(path)
+    wb.active.title = "Sheet0"
+    wb.create_sheet("Sheet0 (2)", 0).append(["StartDate", "EndDate", "Duration (in seconds)", "ResponseId", "B1"])
+    wb.save(path)
+    questions, records = qualtrics_export.parse_export(path)
+    assert len(records) == 3 and "B10" in {q.qcode for q in questions}
+
+
 def test_qualtrics_export_loads_harmonises_and_finds_state_by_wording(csi_db, tmp_path):
     sid = qualtrics_export.ingest_export(qualtrics_file(tmp_path), "2025-05-12")
     with csi_db.connect() as conn:

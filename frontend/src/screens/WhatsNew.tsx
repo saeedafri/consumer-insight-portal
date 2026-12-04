@@ -4,6 +4,13 @@ import { Link } from "react-router";
 
 type Entry = { title: string; body: string; shot?: string; alt?: string; link?: [string, string] };
 const RELEASES: { date: string; entries: Entry[] }[] = [{
+  date: "4 December 2026",
+  entries: [
+    { title: "Missing US and China weeks filled, and 2022 demographics",
+      body: "Twenty-six weekly US tracker surveys that never reached the data warehouse (10 October 2022, 8 May 2023 and 24 weeks from 24 June 2024 to 30 June 2025) are now in the portal, loaded from the Qualtrics exports on SharePoint, so the US tracker now has every week from November 2020 to today. Eight China weeks are added (12 December 2022, 9 January, 6 March, 10 July, 27 November and 4 December 2023, 4 and 11 March 2024), each equal to Baidu's own topline on all 123 figures. Ten US waves from 25 April to 25 July 2022 now have gender, age, income and region from the analysts' 2022 workbook, so they appear in demographic cuts. A Qualtrics export whose first sheet is a shortened copy now loads from Qualtrics' own sheet, and a loaded Qualtrics week reaches the screens straight away. An answer longer than 255 characters no longer stops a week's figures from being built: the screens show its first 255 characters.",
+      link: ["/channels", "Open In store vs online"] },
+  ],
+}, {
   date: "2 December 2026",
   entries: [
     { title: "2020–2022 weekly tracker waves and 2021 demographics restored",

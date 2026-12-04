@@ -212,6 +212,10 @@ def rows_for(wave: dict, cells: list[dict]) -> list[dict]:
     for c in waves.get(sid, {"own": {}})["own"].values():
         row = {k: c[k] for k in ("survey_id", "qcode", "dim", "dim_value", "item_id", "option_id", "question_id", "qtype",
                                  "item_label", "option_code", "option_label", "sort_order", "concept_option_id", "n", "base_n")}
+        # srv_result keeps 255 characters of a label (sql/005_serving.sql); cip_item keeps 1000, and a 2025 Qualtrics
+        # answer of 256+ refused the whole wave's rows (4 Dec 2026). The full wording stays in cip_item.
+        row["item_label"] = row["item_label"][:255]
+        row["option_label"] = row["option_label"] and row["option_label"][:255]
         row["pct"] = round(100 * c["n"] / c["base_n"], 3)
         flags = ["small_base"] if c["base_n"] < SMALL_BASE else []
         for name, other in (("prior", wave["prior"]), ("ly", wave["ly"])):

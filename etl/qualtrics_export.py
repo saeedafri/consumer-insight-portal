@@ -55,7 +55,10 @@ def _multi_stem(cols: list[int], headers: list[str], values: dict[int, set]):
 
 def parse_export(path) -> tuple[list, list[dict]]:
     """-> (ParsedQuestions, loader records in the Forsta label convention)."""
-    ws = openpyxl.load_workbook(path, read_only=True, data_only=True).worksheets[0]
+    book = openpyxl.load_workbook(path, read_only=True, data_only=True)
+    # Qualtrics names its sheet "Sheet0"; analysts sometimes put a cut-down copy in front of it ("Sheet0 (2)",
+    # Oct 28 2024 and Jun 30 2025 on SharePoint), which would load as a wave missing most of its questions
+    ws = book["Sheet0"] if "Sheet0" in book.sheetnames else book.worksheets[0]
     rows = ws.iter_rows(values_only=True)
     codes = [re.sub(r"\s+(?=_)", "", str(c or "").strip()) for c in next(rows)]   # "B9C _10_TEXT"
     headers = [clean_text(t or "") for t in next(rows)]
@@ -166,6 +169,7 @@ def ingest_export(path, wave: str, family: str = "CSI-US") -> int:
                  harmonise.harmonise_survey(survey_id))
         log.info("Cube: %d cells", cube.refresh_wave(survey_id))
         index_survey(survey_id)
+        serving.build_wave(survey_id)   # the screens read srv_*: without it the wave stays off them until a full rebuild
     except BaseException as exc:   # a kill too (SIGTERM is SystemExit under etl/loaders.py etl_lock)
         finish_run(run, len(records), loaded or 0, error=f"{type(exc).__name__}: {exc}"[:2000])
         intact = loaded is None and previous == "verified"   # the answers write is one transaction: it never committed
@@ -176,6 +180,7 @@ def ingest_export(path, wave: str, family: str = "CSI-US") -> int:
         raise
     finish_run(run, len(records), loaded)
     set_load_status(survey_id, "verified")
+    serving.rebuild_dependants(survey_id)   # next week now has this one to compare with
     return survey_id
 
 
