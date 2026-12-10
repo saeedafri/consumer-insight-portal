@@ -1,8 +1,9 @@
 # The weekly topic screens (frontend/src/screens/Weekly.tsx; the manager's roadmap of 27 Nov 2026): Activities &
-# retailers (/app/activities), Spending pressure (/app/spending), Consumer sentiment & outlook (/app/sentiment).
+# retailers (/app/activities), Spending pressure (/app/spending), Consumer sentiment & outlook (/app/sentiment); and In
+# store vs online (/app/channels, frontend/src/screens/Channels.tsx), one topic per market.
 # etl/weekly_topics.py reads this at every publish and writes api/v1/weekly/<topic>.json.gz from the US weekly tracker's
-# published question files; the screen only draws what it is given. A topic's key is its address and its menu
-# (config/access.yml features).
+# published question files (a topic's `family` names another tracker: China's); the screen only draws what it is given.
+# A topic's key is its address and its menu (config/access.yml features), unless it names its menu in `feature`.
 #
 # Each tab is one question:
 #   codes     the question files holding it (newest code first): the tracker renumbered its questions, and an older
@@ -113,3 +114,43 @@ topics:
         all: Whether respondents expect the economy to be better or worse over the next 12 months; net better in points
         each: Each group's answer; net better in points
         asked: question CS2 (asked as Q12 to Q46, the code changing most weeks, from October 2023 to April 2025 and as q010 in May 2025), next 12 months
+  # In store vs online: a tab per channel, which the screen pairs category by category (Channels.tsx). Q4/Q5 held these
+  # from Aug 2022 to Dec 2023; q2/q3's joined parts hold the same weeks (and 1 Jul 2024, which only q2's has)
+  channels:
+    title: In store vs online
+    lede: Percentage of respondents who bought each category in a store or online.
+    tabs:
+      - name: In a store
+        codes: [q2, Q4]
+        wording: in a store in the past two weeks
+        answer: Category
+        all: Percentage of respondents who bought each category in a store in the past two weeks
+        each: Percentage of each group who bought it in a store
+        asked: question q2 (asked as Q11_2, Q9_1 and Q5_1 from November 2020 to July 2022, Q4 to December 2023, Q2 to April 2025 and q0004 in May 2025), past two weeks
+      - name: Online
+        codes: [q3, Q5]
+        wording: online in the past two weeks
+        answer: Category
+        all: Percentage of respondents who bought each category online in the past two weeks
+        each: Percentage of each group who bought it online
+        asked: question q3 (asked as Q11_3, Q9_2 and Q5_2 from November 2020 to July 2022, Q5 to December 2023, Q3 to April 2025 and q0005 in May 2025), past two weeks
+  channels_cn:
+    title: In store vs online
+    lede: Percentage of respondents who bought each category in a store or online.
+    family: CSI-CN
+    feature: channels   # the same menu as the US file
+    tabs:
+      - name: In a store
+        codes: [Q5]
+        wording: purchased in physical stores
+        answer: Category
+        all: Percentage of respondents who bought each category in physical stores in the past two weeks
+        each: Percentage of each group who bought it in physical stores
+        asked: question Q5 (in physical stores), past two weeks
+      - name: Online
+        codes: [Q6]
+        wording: purchased online
+        answer: Category
+        all: Percentage of respondents who bought each category online in the past two weeks
+        each: Percentage of each group who bought it online
+        asked: question Q6 (online), past two weeks

@@ -1,11 +1,8 @@
 // What In store vs online (screens/Channels.tsx) and the weekly topic screens (screens/Weekly.tsx: Activities &
 // retailers, Spending pressure, Consumer sentiment) share: the group in the address and its name, the trend's weeks, a
-// figure's rounding, a small base's warning, a value axis's minus sign (the Weekly report's axes too). And In store vs online's share lookup over a weekly survey's published question files
-// (api/v1/questions/<family>/tracker/<code>.json.gz, every group with exact counts, fetched once and cached): a question
-// asked under more than one code over the years is joined by its wording, and a code that also held other questions in
-// other weeks counts only the weeks asked with that wording (the weekly topic screens get theirs from the ETL instead,
-// etl/weekly_topics.py, which joins them the same way).
-import type { QuestionFile } from "./api";
+// figure's rounding, a small base's warning, a value axis's minus sign (the Weekly report's axes too). All of them read
+// the figures the ETL computes (etl/weekly_topics.py → api/v1/weekly/<topic>.json.gz): nothing is joined here.
+import type { WeeklyTab } from "./api";
 import { fmtDate, SMALL_BASE } from "./stats";
 
 export type Week = [number, string];   // [survey_id, date]
@@ -21,10 +18,6 @@ export const baseText = (n: number | null | undefined) => `n ${n ?? "–"}${n !=
 export const rowLabel = (row: string, n: number | null | undefined) => `${groupLabel(row)}${n != null && n < SMALL_BASE ? " ⚠" : ""}`;
 /** A value axis's numbers with a true minus (−10), as every figure writes it: ECharts' own "{value}" writes a hyphen. */
 export const axisNumber = (unit = "") => (v: number) => `${v < 0 ? "−" : ""}${Math.abs(v)}${unit}`;
-/** Answers that are no answer, left out of In store vs online's rankings: "None of these", the catch-all "Other"
- *  ("Other (please specify)"), "Don't know" / "Don't recall", "Prefer not to say"; a real answer that starts with Other
- *  ("Other savings / investments") stays. The same rule as config/weekly_topics.yml leave_out, which the ETL reads. */
-export const SKIP = /^(none of|other\s*($|[-–(])|don.?t (know|recall)|prefer not)/i;
 
 /** The group in the address (g, "dim:value"): itself when this week has answers from it, else its kind's first group,
  *  else everyone. */
@@ -50,30 +43,16 @@ export function drawnWeeks(span: Week[], answered: (w: Week) => boolean) {
            rangeText: drawn.length ? `${fmtDate(drawn[0][1])} to ${fmtDate(drawn.at(-1)![1])}` : "no weeks" };
 }
 
-/** Question files as one share lookup, over the weeks that asked `wording`: share(survey_id, "dim:value", answer)
- *  → % of the group asked, or null; base(survey_id, "dim:value") → people asked; weeks: survey_id → date; labels:
- *  every answer those weeks gave. An answer is its label, or "row: label" for a grid's row (Utilities: Notable
- *  increase), as api/ask_figures.py names them. */
-export function shares(files: QuestionFile[], wording: RegExp) {
-  const cells = new Map<string, [number | null, number]>();
-  const bases = new Map<string, number>();
-  const weeks = new Map<number, string>(), labels = new Set<string>();
-  for (const file of files) {
-    const kept = file.waves.map(w => wording.test(file.versions[w[2] - 1] ?? ""));
-    file.waves.forEach((w, i) => kept[i] && weeks.set(w[0], w[1]));
-    file.w.forEach((w, k) => {
-      if (!kept[w]) return;
-      const [item, , answer] = file.answers[file.a[k]];
-      const label = item && item !== answer ? `${item}: ${answer}` : item || answer;
-      const group = `${file.waves[w][0]}|${file.cuts[file.c[k]].join(":")}`;
-      labels.add(label);
-      cells.set(`${group}|${label}`, [file.n[k], file.b[k]]);
-      bases.set(group, file.b[k]);   // one base for every answer of a group's week (every row of a grid is asked)
-    });
-  }
-  const share = (survey: number, cut: string, label: string) => {
-    const cell = cells.get(`${survey}|${cut}|${label}`);
-    return cell && cell[0] != null && cell[1] ? 100 * cell[0] / cell[1] : null;
+/** A weekly topic tab's figures (etl/weekly_topics.py), by survey_id and "dim:value": value → % of the group asked who
+ *  gave the answer, or null; base → people asked. Read by Weekly.tsx and Channels.tsx. */
+export function tabFigures(tab: WeeklyTab) {
+  const groups = new Map(tab.groups.map(([w, c, base, people]) => [`${tab.weeks[w][0]}|${tab.cuts[c].join(":")}`, [base, people] as const]));
+  const answerAt = new Map(tab.answers.map((a, i) => [a, i]));
+  return {
+    base: (survey: number, cut: string) => groups.get(`${survey}|${cut}`)?.[0] ?? null,
+    value: (survey: number, cut: string, answer: string) => {
+      const group = groups.get(`${survey}|${cut}`), n = group?.[1][answerAt.get(answer) ?? -1];
+      return group && n != null ? 100 * n / group[0] : null;
+    },
   };
-  return { share, base: (survey: number, cut: string) => bases.get(`${survey}|${cut}`) ?? null, weeks, labels };
 }

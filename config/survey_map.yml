@@ -91,6 +91,7 @@ topics:
   - {family: "CSI-CN", priority: 10, pattern: "^S[1-5]$",                       topic: DEMOGRAPHICS}
   - {family: "CSI-CN", priority: 20, pattern: "^Q[1-6]$",                       topic: SHOPPING}
   - {family: "CSI-CN", priority: 30, pattern: "^Q[7-9]$",                       topic: SENTIMENT}
+  - {family: "CSI-CN", priority: 40, pattern: "^SD\\d",                         topic: HOLIDAY_SHOPPING}   # Singles' Day 2024
 
   # ── Applies to every survey: technical/paradata variables ───────────────
   - {family: "*", priority: 900, pattern: "^(record|uuid|date|markers|status|source|session|url|list|decLang|userAgent|dcua|RID|start_date|conditions)$", topic: TECHNICAL}

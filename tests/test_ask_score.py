@@ -108,6 +108,7 @@ def test_saved_rows_and_report_distinguish_answer_routes(agent, monkeypatch, tmp
     arguments = ["ask_score.py", "--published", str(tmp_path), "--sets", "natural", "--out", str(output)]
     monkeypatch.setattr(sys, "argv", arguments + (["--agent", "mock"] if agent else []))
 
+    monkeypatch.setattr(ask_score.logging, "disable", lambda level: None)   # main() mutes logging for the whole test run
     assert ask_score.main() == 0
     rows = json.loads(output.read_text())
     routes = ["portal_bypass", "agent_served", "pipeline_fallback"] if agent else ["portal_bypass", "pipeline_direct", "pipeline_direct"]

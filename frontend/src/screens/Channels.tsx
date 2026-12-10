@@ -1,9 +1,9 @@
 // In store vs online (/app/channels): which categories people bought in a store and which online in the past two weeks,
-// from a weekly survey chosen with the Market filter: the US tracker's Q4/Q5 (Aug 2022 to Dec 2023), then Q2/Q3 and q2/q3
-// (from Jan 2024, and Dec 2020 to Jul 2022 under older codes the publish joins by wording), or China's Q5/Q6 (from Feb 2023).
-// Its published question files (every group, exact counts; etl → api/v1/questions/CSI-US/tracker/q2|q3|Q4|Q5.json.gz,
-// CSI-CN/tracker/Q5|Q6.json.gz) are fetched once and cached; every pick of week, group or category is computed here in
-// the browser, so nothing runs on the server when someone changes a filter.
+// from a weekly survey chosen with the Market filter: the US tracker's q2/q3 (Nov 2020 to today under the codes the publish
+// joins by wording), or China's Q5/Q6 (from Feb 2023). Each market is one small file the ETL builds at every publish
+// (etl/weekly_topics.py → api/v1/weekly/channels|channels_cn.json.gz; config/weekly_topics.yml): per week and group the
+// people asked and each category's people, in a store and online. Only the chosen market's file is fetched, once; every
+// pick of week, group or category only divides and draws here, so nothing runs on the server when a filter changes.
 // Opened from the left menu (Core research) and the Home page's cards (China's widest gap opens it on China); market,
 // week, group, category and the trend's date range are kept in the address. Respondent group is one group at a time:
 // Everyone (the default), or a kind (gender, age, income…) and one of its groups, its first by default, with no "All"
@@ -15,8 +15,8 @@
 // chosen.
 import { useMemo, useRef } from "react";
 import { useSearchParams } from "react-router";
-import { CUT_NAMES, isFiller, useQuestion, useWaves } from "../api";
-import type { QuestionFile } from "../api";
+import { CUT_NAMES, useWeeklyTopic } from "../api";
+import type { WeeklyTab } from "../api";
 import ChartTable from "../components/ChartTable";
 import EChart, { axisText, downloadPng, tooltip, valueText } from "../components/EChart";
 import type { Chart } from "../components/EChart";
@@ -26,38 +26,31 @@ import { downloadTable } from "../csv";
 import type { Format } from "../csv";
 import { C, useTheme } from "../theme";
 import { fmtDate, pts } from "../stats";
-import { baseText, chosenCut, drawnWeeks, EVERYONE, figure, groupLabel, rowLabel, shares, SKIP, time, trendWeeks } from "../weekly";
+import { baseText, chosenCut, drawnWeeks, EVERYONE, figure, groupLabel, rowLabel, tabFigures, time, trendWeeks } from "../weekly";
 
 const pct = (v: number | null | undefined) => v == null ? "–" : `${v.toFixed(1)}%`;
 
-// Each market's weekly survey: its in-store and online questions (newest code first) and the wording of the weeks that
-// count. The US tracker renumbered the two, and a code also held other questions in other weeks (q2 was "places you are
-// avoiding" until Dec 2023, Q4 a food-retailer question from Jan 2024): only the weeks whose wording is this question count.
+// Each market's file (which questions and weeks: config/weekly_topics.yml) and source line.
 const SURVEYS = {
-  US: { family: "CSI-US", store: ["q2", "Q4"], online: ["q3", "Q5"], storeWording: /in a store in the past two weeks/i,
-        onlineWording: /online in the past two weeks/i, source: "Coresight Research US Consumer Survey, weekly tracker, about " +
+  US: { topic: "channels", source: "Coresight Research US Consumer Survey, weekly tracker, about " +
         "400 US adults a week; questions q2 (in a store) and q3 (online), asked as Q11_2/Q11_3, Q9_1/Q9_2 and Q5_1/Q5_2 from " +
         "November 2020 to July 2022, Q4/Q5 to December 2023, Q2/Q3 to April 2025 and q0004/q0005 in May 2025, past two weeks" },
-  CN: { family: "CSI-CN", store: ["Q5", ""], online: ["Q6", ""], storeWording: /purchased in physical stores/i,
-        onlineWording: /purchased online/i, source: "Coresight Research China Consumer Survey, weekly, about 550 adults in " +
+  CN: { topic: "channels_cn", source: "Coresight Research China Consumer Survey, weekly, about 550 adults in " +
         "China a week; questions Q5 (in physical stores) and Q6 (online), past two weeks" },
 };
 
+/** A tab of the market's file: value and base (weekly.ts tabFigures), its weeks (survey_id → date) and categories. */
+const lookup = (tab: WeeklyTab) => ({ ...tabFigures(tab), weeks: new Map(tab.weeks), labels: new Set(tab.answers) });
+
 export default function Channels() {
-  const waves = useWaves().data;
   const [params, setParams] = useSearchParams();
   const barChart = useRef<Chart | null>(null), lineChart = useRef<Chart | null>(null);
   const market = params.get("market") === "CN" ? "CN" : "US", survey = SURVEYS[market];
-  const tracker = waves?.find(w => w.survey_family === survey.family && w.study_type === "tracker");
-  const codes = [...survey.store, ...survey.online];   // four: "" is a question this survey does not have
-  const files = [useQuestion(tracker, codes[0]), useQuestion(tracker, codes[1]), useQuestion(tracker, codes[2]), useQuestion(tracker, codes[3])];
+  const file = useWeeklyTopic(survey.topic);
   useTheme();   // a theme switch re-renders, so the series take the new theme's colours (C)
-  const loaded = files.map(f => f.data);
   const data = useMemo(() => {
-    if (codes.some((code, i) => code && !loaded[i])) return null;
-    const [store1, store2, online1, online2] = loaded;
-    const store = shares([store1, store2].filter(Boolean) as QuestionFile[], survey.storeWording);
-    const online = shares([online1, online2].filter(Boolean) as QuestionFile[], survey.onlineWording);
+    if (!file.data) return null;
+    const [store, online] = file.data.tabs.map(lookup);   // the file's tabs: In a store, Online
     const weeks = [...store.weeks].filter(([id]) => online.weeks.has(id)).sort((x, y) => y[1].localeCompare(x[1]));   // newest first
     // the online list adds a note to an answer ("Books, movies, music or video games (incl. digital purchases)"): an
     // online answer that is an in-store one plus " (…)" is that answer, else Books never pairs and is left out
@@ -65,17 +58,17 @@ export default function Channels() {
       const own = [...store.labels].find(s => l.startsWith(`${s} (`));
       return own && !online.labels.has(own) ? [[own, l] as const] : [];
     }));
-    return { weeks, cuts: store1!.cuts, inStore: store.share, storeLabels: store.labels, storeBase: store.base, onlineBase: online.base,
-             onLine: (week: number, cut: string, label: string) => online.share(week, cut, onlineName.get(label) ?? label),
+    // household income's "Prefer not to say / answer" is no group: the ETL leaves it out of both charts (the research team, 25 Nov 2026)
+    return { weeks, cuts: file.data.tabs[0].cuts, inStore: store.value, storeLabels: store.labels, storeBase: store.base, onlineBase: online.base,
+             onLine: (week: number, cut: string, label: string) => online.value(week, cut, onlineName.get(label) ?? label),
              labels: new Set([...online.labels, ...onlineName.keys()]) };
-  }, [market, ...loaded]);   // the market and its four files
+  }, [file.data]);
   // another market has other weeks, groups and categories: only the market is kept
   const chooseMarket = (m: string) => setParams(m === "US" ? {} : { market: m }, { replace: true });
-  const failed = files.find(f => f.error)?.error;
   // a market whose questions cannot be read still offers the way back to the US
   const back = market !== "US" && <p><button type="button" className="btn-chip" onClick={() => chooseMarket("US")}>Show the United States</button></p>;
-  if (!waves || files.some(f => f.isLoading)) return <SkeletonScreen kind="page" />;
-  if (failed) return <>{back}<Failure error={failed} /></>;
+  if (file.isLoading) return <SkeletonScreen kind="page" />;
+  if (file.error) return <>{back}<Failure error={file.error} /></>;
   if (!data || !data.weeks.length) return <>{back}<Empty>In store and online buying has not been asked yet.</Empty></>;
   const pick = (k: string, v: string) => setParams(p => { p.set(k, v); return p; }, { replace: true });
   const at = Math.max(0, data.weeks.findIndex(w => String(w[0]) === params.get("w")));
@@ -85,9 +78,7 @@ export default function Channels() {
   // say it (etl/glance.py compare_label)
   const vs = !prior ? "vs the survey before" : time(date) - time(prior[1]) === 7 * 86_400_000 ? "vs last week"
     : `vs ${new Date(`${prior[1]}T00:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric" })}`;
-  // household income's "Prefer not to say / answer" is no group: left out of both charts (the research team, 25 Nov 2026)
-  const cuts = data.cuts.filter(c => !(c[0] === "income_band" && isFiller(c[1])));
-  const offered = cuts.filter(c => [...data.storeLabels].some(l => data.inStore(week, c.join(":"), l) != null));
+  const offered = data.cuts.filter(c => [...data.storeLabels].some(l => data.inStore(week, c.join(":"), l) != null));
   const kinds = [...new Set(offered.map(c => c[0]))];
   // the group (g): a group this week has no answers from gives way to its kind's first group, then to everyone
   const cut = chosenCut(offered, params.get("g") ?? "");
@@ -98,7 +89,7 @@ export default function Channels() {
   const chooseKind = (k: string) => chooseGroup(offered.find(c => c[0] === k)!.join(":"));   // a kind opens on its first group
   const kindOptions = kinds.map(k => <option key={k} value={k}>{k === "total" ? "Everyone" : CUT_NAMES[k] ?? k}</option>);
   // the categories this week asked both ways, biggest in store first
-  const categories = [...data.storeLabels].filter(l => data.labels.has(l) && !SKIP.test(l) && data.inStore(week, cut, l) != null)
+  const categories = [...data.storeLabels].filter(l => data.labels.has(l) && data.inStore(week, cut, l) != null)
     .sort((x, y) => (data.inStore(week, cut, y) ?? 0) - (data.inStore(week, cut, x) ?? 0));
   const category = categories.includes(params.get("c") ?? "") ? params.get("c")! : categories[0];
   const kindName = CUT_NAMES[kind] ?? kind;

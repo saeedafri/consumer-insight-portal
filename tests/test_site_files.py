@@ -37,20 +37,21 @@ def test_gzipped_copy_is_sent_when_the_browser_accepts_it(tmp_path):
 @pytest.mark.skipif(not shutil.which("node"), reason="node is not installed: the image build runs this script itself")
 def test_build_announces_the_portal_code_the_first_scripts_load(tmp_path):
     """frontend/scripts/preload-portal.mjs (npm run build): the files named inside the page's first scripts are
-    preloaded from the page's <head>; files the HTML already names are not repeated."""
+    preloaded from the page's <head>; files the HTML already names are not repeated; the page's own async scripts are
+    asked at high priority (Chrome held them 0.5-1.1 s behind /me and /waves, 10 Dec 2026)."""
     chunks = tmp_path / "out/_next/static/chunks"
     chunks.mkdir(parents=True)
     (chunks / "runtime.js").write_text('load("static/chunks/portal.js", "static/chunks/portal.css", "static/chunks/runtime.js")')
     (chunks / "portal.js").write_text("")
     (tmp_path / "out/app").mkdir()
     page = tmp_path / "out/app/index.html"
-    page.write_text('<!DOCTYPE html><html><head><script src="/_next/static/chunks/runtime.js"></script></head></html>')
+    page.write_text('<!DOCTYPE html><html><head><script src="/_next/static/chunks/runtime.js" async=""></script></head></html>')
     script = Path(__file__).resolve().parents[1] / "frontend/scripts/preload-portal.mjs"
     subprocess.run(["node", str(script)], cwd=tmp_path, check=True, capture_output=True)
     html = page.read_text()
     assert '<head><link rel="preload" as="script" href="/_next/static/chunks/portal.js"/>' in html
     assert '<link rel="preload" as="style" href="/_next/static/chunks/portal.css"/>' in html
-    assert html.count("runtime.js") == 1
+    assert html.count("runtime.js") == 1 and 'runtime.js" async="" fetchpriority="high">' in html
 
 
 def test_a_missing_file_is_a_404_and_is_not_cached_for_a_year(tmp_path, monkeypatch):
@@ -81,7 +82,7 @@ def test_a_location_that_picks_a_stored_file_names_its_captures():
     running the locations in a test nginx: 7 of 9 files missed, 9 of 9 served once named). Named captures survive it."""
     locations = (Path(__file__).resolve().parents[1] / "deploy" / "cip_locations.conf").read_text()
     picks = [line for line in locations.splitlines() if "try_files" in line and "$gz" in line]
-    assert len(picks) == 7 and not [line for line in picks if re.search(r"\$\d", line)]
+    assert len(picks) == 8 and not [line for line in picks if re.search(r"\$\d", line)]
 
 
 def test_nginx_sends_a_stored_gzip_payload_only_to_a_client_that_accepts_gzip():
@@ -90,8 +91,8 @@ def test_nginx_sends_a_stored_gzip_payload_only_to_a_client_that_accepts_gzip():
     deploy = Path(__file__).resolve().parents[1] / "deploy"
     assert re.search(r"map \$http_accept_encoding \$gz \{ ~\*gzip \.gz; default \.plain; \}", (deploy / "nginx.conf").read_text())
     locations = (deploy / "cip_locations.conf").read_text()
-    # 7: the weekly topic screens' files (api/v1/weekly/<topic>, 27 Nov 2026) joined the six
-    assert ".json.gz @api" not in locations and locations.count(".json$gz @api") == locations.count("add_header Content-Encoding gzip") == 7
+    # 7: the weekly topic screens' files (api/v1/weekly/<topic>, 27 Nov 2026) joined the six; 8: a tracker's history (10 Dec)
+    assert ".json.gz @api" not in locations and locations.count(".json$gz @api") == locations.count("add_header Content-Encoding gzip") == 8
 
 
 def test_calculations_guide_carries_text_only():

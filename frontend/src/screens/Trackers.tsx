@@ -1,14 +1,13 @@
 // A tracker's own page (/app/trackers/<code>): one topic dashboard (GenAI, GLP-1, financial health…) on its own, not only
 // inside a wave that carried it. Pick the topic and the week; the page shows that week's "at a glance" (the same Glance a
 // wave's Overview shows) and every headline figure over all the weeks the tracker ran. All from files the ETL already
-// publishes (api/v1/dashboards/<code>/<survey_id>.json.gz, a few KB each, fetched once and cached): nothing is computed
+// publishes: the chosen week's api/v1/dashboards/<code>/<survey_id>.json.gz, and every week in one
+// api/v1/dashboards/<code>/history.json.gz (one request, not one per week), fetched once and cached: nothing is computed
 // on the server. Opened from the left menu (Trackers) and the Home page; topic and week are kept in the address. Export
 // downloads every week as a workbook laid out like the Databank's sheets (trackerBook), or the chosen week on its own
 // (weekSheet).
-import { useMemo } from "react";
-import { useQueries } from "@tanstack/react-query";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
-import { allowed, dashboardQuery, useDashboard, useMe, useWaves } from "../api";
+import { allowed, useDashboard, useDashboardHistory, useMe, useWaves } from "../api";
 import type { Dashboard, Metric } from "../api";
 import ChartTable from "../components/ChartTable";
 import EChart, { axisText, tooltip, valueText } from "../components/EChart";
@@ -31,8 +30,8 @@ export default function Trackers() {
   const { data: waves, isLoading, error } = useWaves();
   useTheme();   // a theme switch re-renders, so the lines take the new theme's colours
   const weeks = (waves ?? []).filter(w => w.dashboards?.includes(code));   // newest first
-  const all = useQueries({ queries: weeks.map(w => dashboardQuery(code, w.survey_id)) });
-  const history = useMemo(() => all.map(q => q.data).filter((d): d is Dashboard => !!d), [all]);
+  const all = useDashboardHistory(code, weeks.length > 0);   // not before the waves say this tracker has weeks
+  const history = weeks.flatMap(w => all.data?.[w.survey_id] ?? []);   // the weeks this person sees, newest first
   if (isLoading) return <SkeletonScreen kind="page" />;
   if (error || !waves) return <Failure error={error} />;
   const name = [...TRACKERS, ...SECTOR_DASHBOARDS].find(([c]) => c === code)?.[1] ?? code;
@@ -62,11 +61,11 @@ export default function Trackers() {
         {weeks.map(w => <option key={w.survey_id} value={w.survey_id}>{fmtDate(w.wave_date)} · n={w.qualified_n}</option>)}</select></label>
       <Link className="btn" to={`/w/${week.survey_id}`}>Open this week's survey</Link>
       <ExportButtons pin={false} deck={false} onExport={format => {
-        if (all.some(q => q.isLoading)) throw new Error("Still loading the weeks: try again in a moment");   // a week that failed is left out
+        if (!history.length) throw new Error(all.isLoading ? "Still loading the weeks: try again in a moment" : "The weeks did not load: reload the page");
         return downloadBook(format, `${history[0].title} ${weeks[0].wave_date}`, trackerBook(history));
       }} view={{ whole: "every week", one: "this week", onExport: format => {
         const d = history.find(board => board.wave.survey_id === week.survey_id);
-        if (!d) throw new Error(all.some(q => q.isLoading) ? "Still loading this week: try again in a moment" : "This week's figures did not load: reload the page");
+        if (!d) throw new Error(all.isLoading ? "Still loading this week: try again in a moment" : "This week's figures did not load: reload the page");
         const sheet = weekSheet(d);
         return downloadTable(format, `${d.title} ${week.wave_date}`, sheet.header, sheet.rows, sheet.notes);
       } }} />
@@ -75,6 +74,7 @@ export default function Trackers() {
     <Glance code={code} id={week.survey_id} />
     <TileDonuts code={code} id={week.survey_id} />
 
+    {all.error && <Failure error={all.error} />}
     {tiles.length > 0 && history.length > 1 && <Card title="Headline figures over time" sub={`% of respondents, each week the tracker ran (${history.length} of ${weeks.length} loaded)${
       history.some(d => tiles.some(k => rebased(d.tiles[k]))) ? "; a hollow point was asked of a different group than the week it is compared with" : ""}`}>
       <ChartTable head="Headline figure" dates={oldestFirst.map(d => d.wave.week_of)} lines={tiles.map((k, i) => ({ name: label(k), color: colours[i],

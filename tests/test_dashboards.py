@@ -214,3 +214,22 @@ def test_a_week_that_routed_nobody_to_a_question_is_not_its_comparison(monkeypat
     walmart = board["lists"]["top"][0]
     assert (walmart["label"], walmart["prior_week"], walmart["vs_prior"]) == ("Walmart", "2026-03-09", 10.8)   # 30.8% vs 20.0%
     assert board["tiles"]["bought"]["vs_prior"] == 0.0   # the tile compares with 1 Jun, which asked FW1
+
+
+def test_a_trackers_every_week_is_published_in_one_file(tmp_path):
+    """The Trackers page reads every week from history.json.gz in one request, not one per week (42 for GenAI on staging,
+    10 Dec 2026); the next publish's history and list headings never read that file as a week."""
+    import gzip
+    import json
+    from etl.publish import write
+    folder = tmp_path / "api/v1/dashboards/social_commerce"
+    folder.mkdir(parents=True)
+    for sid in (410, 415):
+        (folder / f"{sid}.json.gz").write_bytes(gzip.compress(json.dumps({"title": "Social Commerce", "wave": {"survey_id": sid}}).encode()))
+    dashboards.name_lists(tmp_path, write)
+    assert dashboards.write_histories(tmp_path, write) > 0
+    dashboards.name_lists(tmp_path, write)
+    dashboards.write_histories(tmp_path, write)
+    history = json.loads(gzip.decompress((folder / "history.json.gz").read_bytes()))
+    assert {k: d["wave"]["survey_id"] for k, d in history.items()} == {"410": 410, "415": 415}
+    assert history["415"]["list_heads"]["top"] == "Top platforms"   # the weeks as served, with their headings

@@ -1072,3 +1072,16 @@ def test_a_question_waiting_on_openai_frees_its_slot_and_only_a_paid_call_spends
         return api.ASK_IN_FLIGHT._value
     monkeypatch.setattr(api, "ASK_IN_FLIGHT", asyncio.Semaphore(20))
     assert asyncio.run(left_while_waiting()) == 20
+
+
+def test_a_dashboards_every_week_answers_only_the_weeks_the_person_sees(portal, monkeypatch):
+    """GET /api/v1/dashboards/{code}/history (the Trackers screen, 10 Dec 2026): "history" is not read as a wave number,
+    the dashboard's own rule applies, and a client gets only the weeks it may open."""
+    import api.main as main
+    monkeypatch.setattr(main, "STORE", {("budget", 415): main.to_payload({"week": 415}), ("budget", 300): main.to_payload({"week": 300}),
+                                        ("other", 415): main.to_payload({"week": 0})})
+    weeks = lambda cookie: json.loads(call("/api/v1/dashboards/budget/history", cookie)[2])   # noqa: E731
+    assert weeks(signed("ana@coresight.com")) == {"415": {"week": 415}, "300": {"week": 300}}
+    assert weeks(signed("max@zeta.com")) == {"415": {"week": 415}}   # zeta may not open survey 300
+    monkeypatch.setitem(RULES, "features", [f for f in RULES["features"] if f != "dashboards"])
+    assert call("/api/v1/dashboards/budget/history", signed("ana@coresight.com"))[0] == 403

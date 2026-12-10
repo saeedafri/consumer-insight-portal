@@ -159,3 +159,18 @@ def test_a_folder_named_a_month_away_from_its_answers_loads_as_the_answers_week(
     answers is a typo, so the answers' week is kept; a name a week or two off is the analysts' convention and wins."""
     assert baidu_qss_export.load(RAW, TOPLINE, wave_date="2026-09-26")["wave"] == "2026-10-26"
     assert baidu_qss_export.load(RAW, TOPLINE, wave_date="2026-10-19")["wave"] == "2026-10-19"
+
+
+def test_the_2024_singles_day_week_keeps_the_trackers_codes_and_loads_its_own_questions():
+    """18 Nov 2024 (fielded 15 Nov) left out the tracker's Q2-Q3, numbered Q4-Q9 as Q2-Q7 and asked 25 Singles' Day
+    questions as Q8-Q32: each is read by its Chinese wording (config/china_codebook.yml by_wording), so every one of
+    Baidu's 316 figures is equal and the tracker's questions keep their usual codes."""
+    found = baidu_qss_export.preview(FIXTURES / "baidu_raw_2024-11-15_singles_day.csv",
+                                     FIXTURES / "baidu_topline_2024-11-18_singles_day.xls")
+    assert (found["respondents"], found["matched"], found["problems"]) == (555, 316, [])
+    by_code = {q["qcode"]: q for q in found["questions"]}
+    assert "Q2" not in by_code and "Q3" not in by_code   # not asked that week
+    assert by_code["Q4"]["answers"][0] == ["Met friends or family in the same city", 195, 35.1]
+    assert by_code["Q9"]["answers"][0] == ["Positive", 278, 50.1]
+    assert by_code["SD24_Q8"]["answers"] == [["Yes", 374, 67.4], ["No", 181, 32.6]]
+    assert by_code["SD24_Q10"]["base"] == 181   # asked only of those who bought nothing

@@ -16,9 +16,21 @@ document.documentElement.dataset.theme = t || (matchMedia("(prefers-color-scheme
 const EVERY_SCREEN = ["/api/v1/me", "/api/v1/waves"];   // also preloaded from <head> (below)
 // The wave screens that open its book: the routes in src/main.tsx (a new wave screen that needs the book goes here too)
 const BOOK_SCREENS = "questions|crosstab|trends|compare|audience|changes|survey";
+// Screens whose data has a fixed address: asked with the HTML, not after the screen's code and charts have loaded
+// (2.3-2.8 s cold from India, 10 Dec 2026). The hooks in src/api.ts use the same addresses.
+const SCREEN_DATA: Record<string, string[]> = {
+  "/app/sectors": ["/api/v1/sectors"], "/app/retailers": ["/api/v1/retailers"], "/app/expectations": ["/api/v1/expectations"],
+  "/app/activities": ["/api/v1/weekly/activities"], "/app/spending": ["/api/v1/weekly/spending"],
+  "/app/sentiment": ["/api/v1/weekly/sentiment"],
+};
 const early = `window.__early = {};
 function ask(u) { window.__early[u] = fetch(u, { credentials: "same-origin" }); }
 ${JSON.stringify([...EVERY_SCREEN, "/api/v1/reports"])}.forEach(ask);   // reports: the menu's weekly-report link
+(${JSON.stringify(SCREEN_DATA)}[location.pathname.replace(/\\/$/, "")] || []).forEach(ask);
+if (/^\\/app\\/channels\\/?$/.test(location.pathname))   // In store vs online: the market in the address (screens/Channels.tsx)
+  ask(/[?&]market=CN(&|$)/.test(location.search) ? "/api/v1/weekly/channels_cn" : "/api/v1/weekly/channels");
+var tracker = location.pathname.match(/^\\/app\\/trackers\\/(\\w+)\\/?$/);   // a tracker named in the address: its every week
+if (tracker) ask("/api/v1/dashboards/" + tracker[1] + "/history");
 var wave = location.pathname.match(/^\\/app\\/w\\/(\\d+)(\\/(${BOOK_SCREENS})(\\/.*)?)?\\/?$/);
 if (wave) ask("/api/v1/waves/" + wave[1] + "/book");
 var report = location.pathname.match(/^\\/app\\/w\\/(\\d+)\\/report\\/?$/);

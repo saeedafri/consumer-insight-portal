@@ -20,5 +20,11 @@ const links = [...later].map(name => name.endsWith(".css")
   ? `<link rel="preload" as="style" href="/_next/${name}"/>`
   : `<link rel="preload" as="script" href="/_next/${name}"/>`).join("");
 if (!html.includes("<head>")) throw new Error(`${page}: no <head> to add the preloads to`);
-writeFileSync(page, html.replace("<head>", `<head>${links}`));
+// The page's own scripts at high priority: Next.js marks them async (low), and Chrome holds low-priority requests until
+// the high ones (the stylesheets, /me, /waves) are done, 0.5-1.1 s of every cold page from India. A/B on staging,
+// 10 Dec 2026, median of 4 cold runs: 130-245 ms sooner on four screens of five, the fifth within noise.
+const raised = html.replace(/<script src="([^"]+)" async="">/g, '<script src="$1" async="" fetchpriority="high">')
+  .replace(/fetchPriority="low"/g, 'fetchPriority="high"');
+if (raised === html) throw new Error(`${page}: no async script found to raise (has Next.js changed how it writes them?)`);
+writeFileSync(page, raised.replace("<head>", `<head>${links}`));
 console.log(`preload-portal: ${later.size} files announced in ${page}`);

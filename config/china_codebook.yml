@@ -11,9 +11,11 @@
 # The older positional converter ("Consumer Tracker English.xlsx") is not used: its Q8/Q9 rows put "Pessimistic"
 # beside 积极 (positive).
 #
-# The questions never change between weeks, only the people. An answer's code is its place in its list, so add a
-# new answer at the END of its list: codes already loaded keep their meaning. A Chinese wording this file does not
-# know stops the load and is named, so nothing untranslated reaches the screens.
+# The tracker's questions (S1-Q9) are asked every week; a week's extra questions (the SD24_ Singles' Day ones, 18 Nov
+# 2024) are loaded in the weeks whose files hold them. A question neither the raw export nor the topline holds was not
+# asked that week and is left out of it. An answer's code is its place in its list, so add a new answer at the END of
+# its list: codes already loaded keep their meaning. A Chinese wording this file does not know stops the load and is
+# named, so nothing untranslated reaches the screens.
 
 family: CSI-CN
 questions:
@@ -182,6 +184,316 @@ questions:
       "消极": "Negative"
       "和现在一样": "Same as now"
       "不知道": "Don't know"
+  # Singles' Day 2024 (双十一, 11 Nov), asked after the tracker in the week of 18 Nov 2024 (fielded 15 Nov) as its
+  # Q8-Q32: the code keeps Baidu's number. The analysts wrote no English for them; translated from Baidu's Chinese.
+  SD24_Q8:
+    text: "Did you make any purchases during this year's Singles' Day shopping festival?"
+    type: single
+    answers:
+      "有": "Yes"
+      "没有": "No"
+  SD24_Q9:
+    text: "Which categories of products did you buy through the Singles' Day promotions?"
+    type: multi
+    answers:
+      "珠宝首饰或手表": "Jewelry or watches"
+      "美容护肤产品或化妆品": "Beauty, skincare or cosmetics"
+      "运动健身产品（不包括运动服装及运动鞋）": "Sports and fitness products (excl. sportswear and athletic footwear)"
+      "服饰，鞋等时尚产品": "Apparel, footwear and other fashion products"
+      "家居装潢产品": "Home improvement products"
+      "个人清洁洗护用品（包括成人及婴儿洗发水，沐浴露，牙膏等）": "Personal care products (incl. adult and baby shampoo, body wash, toothpaste)"
+      "箱包": "Luggage and bags"
+      "家电（包括电冰箱，电视机，洗衣机等）": "Home appliances (incl. refrigerators, TVs, washing machines)"
+      "健康产品（包括维生素，药，血压计等居家健康监测仪）": "Health products (incl. vitamins, medicine, home health monitors such as blood pressure monitors)"
+      "日常家居产品（包括清洁产品，卫生纸，洗衣类产品）": "Household essentials (incl. cleaning products, toilet paper, laundry products)"
+      "家具及居家装饰产品": "Furniture and home décor"
+      "书籍，音乐及电影，电子游戏": "Books, music, movies and video games"
+      "玩具": "Toys"
+      "宠物产品": "Pet products"
+      "食物或酒水饮料（包括生鲜食品）": "Food, alcohol or other beverages (incl. fresh food)"
+      "电子产品（包括智能手机，笔记本电脑，游戏机等）": "Electronics (incl. smartphones, laptops, game consoles)"
+      "汽车": "Cars"
+      "以上皆无": "None of the above"
+  SD24_Q10:
+    text: "Why did you not make any purchases during the Singles' Day shopping festival? (Select all that apply)"
+    type: multi
+    answers:
+      "我觉得折扣不吸引人": "I did not find the discounts attractive"
+      "我没有需要购买的东西": "There was nothing I needed to buy"
+      "个人财务状况变化": "A change in my personal finances"
+      "储蓄或预算限制": "Saving or budget limits"
+      "我已经在其他节日购物了": "I had already shopped during other shopping festivals"
+      "我已经在平常的直播活动中购物了": "I had already bought in regular livestream sales"
+      "我已经在平常的时间去购物了，没有特意留意促銷活动": "I shop at ordinary times and did not look out for the promotions"
+      "其他（请注明）": "Other (please specify)"
+  SD24_Q11:
+    text: "What was the main reason you made purchases during the Singles' Day shopping festival?"
+    type: single
+    answers:
+      "吸引人的折扣和优惠": "Attractive discounts and deals"
+      "我想要的特定产品/品牌打折": "Specific products/brands I wanted were discounted"
+      "这是我养成的习惯": "It is a habit I have formed"
+      "其他（请注明）": "Other (please specify)"
+  SD24_Q12:
+    text: "About how much did you spend during this year's Singles' Day shopping festival?"
+    type: single
+    answers:
+      "300元以下": "Under RMB 300"
+      "301到500元": "RMB 301-500"
+      "501到1000元": "RMB 501-1,000"
+      "1001到1500元": "RMB 1,001-1,500"
+      "1501到3000元": "RMB 1,501-3,000"
+      "3001到5000元": "RMB 3,001-5,000"
+      "超过5001元": "Over RMB 5,001"
+  SD24_Q13:
+    text: "About how much did you spend during last year's Singles' Day shopping festival?"
+    type: single
+    answers:
+      "零": "Nothing"
+      "300元以下": "Under RMB 300"
+      "301到500元": "RMB 301-500"
+      "501到1000元": "RMB 501-1,000"
+      "1001到1500元": "RMB 1,001-1,500"
+      "1501到3000元": "RMB 1,501-3,000"
+      "3001到5000元": "RMB 3,001-5,000"
+      "超过5001元": "Over RMB 5,001"
+  SD24_Q14:
+    text: "About how much did you spend during the Singles' Day shopping festival before the pandemic (2019)?"
+    type: single
+    answers:
+      "零": "Nothing"
+      "300元以下": "Under RMB 300"
+      "301到500元": "RMB 301-500"
+      "501到1000元": "RMB 501-1,000"
+      "1001到1500元": "RMB 1,001-1,500"
+      "1501到3000元": "RMB 1,501-3,000"
+      "3001到5000元": "RMB 3,001-5,000"
+      "超过5001元": "Over RMB 5,001"
+  SD24_Q15:
+    text: "Compared with last year, what are the reasons your spending during this year's Singles' Day shopping festival changed?"
+    type: multi
+    answers:
+      "消费没有变化": "My spending did not change"
+      "更好的折扣": "Better discounts"
+      "个人财务状况变化": "A change in my personal finances"
+      "新的需求或兴趣购买": "New needs or interests to buy for"
+      "对过去购买/交易失望": "Disappointed with past purchases/deals"
+      "储蓄或预算限制": "Saving or budget limits"
+      "政府消费券或以旧换新计划": "Government consumption vouchers or trade-in schemes"
+      "平台提供的消费卷和红包": "Coupons and red packets from the platforms"
+      "其他（请注明）": "Other (please specify)"
+  SD24_Q16:
+    text: "On which platforms did you browse products during Singles' Day? (Select all that apply)"
+    type: multi
+    answers:
+      "天猫": "Tmall"
+      "淘宝": "Taobao"
+      "京东": "JD.com"
+      "拼多多": "Pinduoduo"
+      "小红书": "Xiaohongshu (RedNote)"
+      "抖音": "Douyin"
+      "快手": "Kuaishou"
+      "微信小程序": "WeChat Mini Programs"
+      "得物": "Dewu (Poizon)"
+      "识货": "Shihuo"
+      "其他（请注明）": "Other (please specify)"
+  SD24_Q17:
+    text: "On which platforms did you buy products during Singles' Day? (Select all that apply)"
+    type: multi
+    answers:
+      "天猫": "Tmall"
+      "淘宝": "Taobao"
+      "京东": "JD.com"
+      "拼多多": "Pinduoduo"
+      "小红书": "Xiaohongshu (RedNote)"
+      "抖音": "Douyin"
+      "快手": "Kuaishou"
+      "微信小程序": "WeChat Mini Programs"
+      "得物": "Dewu (Poizon)"
+      "其他（请注明）": "Other (please specify)"
+  SD24_Q18:
+    text: "Which of the following best describes your Singles' Day shopping journey? (Select all that apply)"
+    type: multi
+    answers:
+      "我浏览所有平台寻找最深的折扣。": "I browsed every platform for the deepest discounts."
+      "我没有特意找最深的折扣的平台，只看我平时用的平台。": "I did not look for the platform with the deepest discounts; I only looked at the platforms I usually use."
+      "我观看和享受短视频内容，看到想要的商品。": "I watched and enjoyed short videos and saw products I wanted."
+      "我在各个平台上寻找直播间的折扣优惠。": "I looked for livestream discounts on every platform."
+      "我只在我能信任其产品质量和真实性的平台上购买。": "I only bought on platforms whose product quality and authenticity I can trust."
+      "我使用识货选择在双十一有最优惠的平台买我喜欢的产品。": "I used Shihuo to choose the platform with the best Singles' Day deal for the products I like."
+      "我与朋友讨论在哪里获得最优惠的商品。": "I discussed with friends where to get the best deals."
+      "我先在小红书看其他用户的评价。": "I first read other users' reviews on Xiaohongshu."
+      "其他": "Other"
+  SD24_Q19:
+    text: "When shopping in the Singles' Day promotions, which factor matters most? (Select all that apply)"
+    type: multi
+    answers:
+      "最深的折扣": "The deepest discounts"
+      "质量": "Quality"
+      "真实性": "Authenticity"
+      "短视频内容": "Short-video content"
+      "促销折扣": "Promotional discounts"
+      "习惯（习惯使用某些平台）": "Habit (used to certain platforms)"
+      "直播内容": "Livestream content"
+      "直播折扣": "Livestream discounts"
+      "其他用户的评价": "Other users' reviews"
+      "朋友推荐": "Friends' recommendations"
+      "其他": "Other"
+  SD24_Q20:
+    text: "Did you watch any livestreams during the Singles' Day promotions?"
+    type: single
+    answers:
+      "是": "Yes"
+      "否": "No"
+  SD24_Q21:
+    text: "Why did you watch livestreams during Singles' Day?"
+    type: single
+    answers:
+      "娱乐": "Entertainment"
+      "了解更多关于产品的信息": "To learn more about the products"
+      "获得产品的特别折扣": "To get special discounts on products"
+      "其他（请注明）": "Other (please specify)"
+  SD24_Q22:
+    text: "When did you start buying products in the Singles' Day promotions?"
+    type: single
+    answers:
+      "双十一前一周": "One week before Singles' Day"
+      "双十一前两周": "Two weeks before Singles' Day"
+      "双十一前三周": "Three weeks before Singles' Day"
+      "双十一前四周": "Four weeks before Singles' Day"
+      "仅在双十一当天11/11": "Only on Singles' Day itself (11/11)"
+  SD24_Q23:
+    text: "Did you put off buying anything to wait for the Singles' Day promotions?"
+    type: single
+    answers:
+      "有": "Yes"
+      "没有": "No"
+  SD24_Q24:
+    text: "If not, why did you not wait for Singles' Day? (Select all that apply)"
+    type: multi
+    answers:
+      "我觉得折扣不再像以前那样吸引人": "The discounts are no longer as attractive as they used to be"
+      "我急需使用产品": "I needed the products urgently"
+      "全年有很多促销活动": "There are many promotions all year round"
+      "直播间的优惠已经跟双十一的折扣差不多": "Livestream deals are already about as good as Singles' Day discounts"
+      "使用识货app比较平日的最优惠的价格已经跟双十一的折扣差不多": "The best everyday prices found with the Shihuo app are already about as good as Singles' Day discounts"
+      "我已经觉得双十一没有以前那种购物气氛。": "Singles' Day no longer has the shopping atmosphere it used to."
+      "其他": "Other"
+  SD24_Q25:
+    text: "During the 2024 Singles' Day promotions, what share of the products you bought did you buy online and what share offline?"
+    type: single
+    answers:
+      "100%在线购买，0%线下购买": "100% online, 0% offline"
+      "90-99%在线购买，1-10%线下购买": "90-99% online, 1-10% offline"
+      "80-89%在线购买，11-20%线下购买": "80-89% online, 11-20% offline"
+      "70-79%在线购买，21-30%线下购买": "70-79% online, 21-30% offline"
+      "60-69%在线购买，31-40%线下购买": "60-69% online, 31-40% offline"
+      "50-59%在线购买，41-50%线下购买": "50-59% online, 41-50% offline"
+      "40-49%在线购买，51-60%线下购买": "40-49% online, 51-60% offline"
+      "30-39%在线购买，61-70%线下购买": "30-39% online, 61-70% offline"
+      "20-29%在线购买，71-80%线下购买": "20-29% online, 71-80% offline"
+      "10-19%在线购买，81-90%线下购买": "10-19% online, 81-90% offline"
+      "1-9%在线购买，91-99%线下购买": "1-9% online, 91-99% offline"
+      "0%在线，100%线下购买": "0% online, 100% offline"
+      "不记得": "Don't remember"
+  SD24_Q26:
+    text: "During last year's (2023) Singles' Day promotions, what share of the products you bought did you buy online and what share offline?"
+    type: single
+    answers: &online_offline
+      "100%在线购买，0%线下购买": "100% online, 0% offline"
+      "90-99%在线购买，1-10%线下购买": "90-99% online, 1-10% offline"
+      "80-89%在线购买，11-20%线下购买": "80-89% online, 11-20% offline"
+      "70-79%在线购买，21-30%线下购买": "70-79% online, 21-30% offline"
+      "60-69%在线购买，31-40%线下购买": "60-69% online, 31-40% offline"
+      "50-59%在线购买，41-50%线下购买": "50-59% online, 41-50% offline"
+      "40-49%在线购买，51-60%线下购买": "40-49% online, 51-60% offline"
+      "30-39%在线购买，61-70%线下购买": "30-39% online, 61-70% offline"
+      "20-29%在线购买，71-80%线下购买": "20-29% online, 71-80% offline"
+      "10-19%在线购买，81-90%线下购买": "10-19% online, 81-90% offline"
+      "1-9%在线购买，91-99%线下购买": "1-9% online, 91-99% offline"
+      "0%在线，100%线下购买": "0% online, 100% offline"
+      "不记得": "Don't remember"
+      "没有购物": "Did not shop"
+  SD24_Q27:
+    text: "How does your own interest in the Singles' Day promotions compare with a year ago?"
+    type: single
+    answers:
+      "更感兴趣": "More interested"
+      "不太感兴趣": "Less interested"
+      "没有变化": "No change"
+      "不确定": "Not sure"
+  SD24_Q28:
+    text: "Are this year's Singles' Day promotions bigger than a year ago?"
+    type: single
+    answers:
+      "是": "Yes"
+      "否": "No"
+      "变化不明显": "No clear change"
+      "不知道": "Don't know"
+  SD24_Q29:
+    text: "During the Singles' Day promotions before the pandemic (2019), what share of the products you bought did you buy online and what share offline?"
+    type: single
+    answers: *online_offline
+  SD24_Q30:
+    text: "How does your own interest in the Singles' Day promotions compare with before the pandemic (2019)?"
+    type: single
+    answers:
+      "更感兴趣": "More interested"
+      "不太感兴趣": "Less interested"
+      "没有变化": "No change"
+      "不确定": "Not sure"
+  SD24_Q31:
+    text: "Did you buy more or less in the Singles' Day promotions than before the pandemic (2019)?"
+    type: single
+    answers:
+      "更多": "More"
+      "更少": "Less"
+      "没有变化": "No change"
+      "不确定": "Not sure"
+  SD24_Q32:
+    text: "Are this year's Singles' Day promotions bigger than before the pandemic (2019)?"
+    type: single
+    answers:
+      "是": "Yes"
+      "否": "No"
+      "不明显": "Not clearly"
+      "不确定": "Not sure"
+
+# A question known by its Chinese wording (spaces ignored), whatever number a week gives it. 18 Nov 2024 left out the
+# tracker's Q2-Q3, so it numbered Q4-Q9 as Q2-Q7 and its Singles' Day questions as Q8-Q32 (etl/baidu_qss_export.py
+# question_code). Add a wording here only for a question whose number moved.
+by_wording:
+  "在过去两周里，您参与过下面列出的哪些活动？（请选择所有适用选项）": Q4
+  "在过去两周，您在线下商店购买过下面哪一类商品？（请选择所有适用选项）": Q5
+  "在过去两周，您在线上购买过下面哪一类商品？（请选取全部适合的选项）": Q6
+  "在过去的12个月您的个人财务状况有什么变化吗？（请选择一项）": Q7
+  "在未来12个月，您对您的个人财务状况有什么样的预期？（请选择一项）": Q8
+  "在未来12个月，您对经济的预期如何？": Q9
+  "您在今年的双十一购物节期间有消费吗？": SD24_Q8
+  "您通过双十一促销购买了哪些类别的商品？": SD24_Q9
+  "您在双十一购物节期间没有消费的原因是什么？（请选取全部适合的选项）": SD24_Q10
+  "促使您在双十一购物节期间消费的主要原因是什么？": SD24_Q11
+  "您在今年的双十一购物节期间大约花了多少钱？": SD24_Q12
+  "您在去年的双十一购物节期间大约花了多少钱？": SD24_Q13
+  "您在疫情前（2019年）的双十一购物节期间大约花了多少钱？": SD24_Q14
+  "与去年相比，您在今年双十一购物节期间消费变化的原因是什么？": SD24_Q15
+  "您在双十一期间浏览商品的平台有哪些？（选择所有适用的）": SD24_Q16
+  "您在双十一期间在哪个平台购买商品？（选择所有适用的）": SD24_Q17
+  "以下哪个最能描述您在双十一的购物历程？（选择所有适用的）": SD24_Q18
+  "在双十一促销中购物时，哪个因素最重要？（选择所有适用的）": SD24_Q19
+  "您在双十一促销期间观看过直播吗？": SD24_Q20
+  "您为什么在双十一期间观看直播？": SD24_Q21
+  "您何时开始购买双十一促销的商品？": SD24_Q22
+  "您有没有为了等待双十一的促销而推迟购买任何商品？": SD24_Q23
+  "如果没有，为什么不等到双十一？（选择所有适用的）": SD24_Q24
+  "在2024年双十一促销期间，您在线上和线下购买商品的比例是多少？": SD24_Q25
+  "在去年（2023年）的双十一促销期间，您在线上和线下购买商品的比例是多少？": SD24_Q26
+  "您自己对光棍节促销感兴趣的程度与一年前相比？": SD24_Q27
+  "今年的光棍节促销相比于一年前，促销力度是否更大？": SD24_Q28
+  "在疫情前（2019年）的光棍节促销期间，您在线上购买与线下购买的商品比例是多少？": SD24_Q29
+  "您自己对光棍节促销感兴趣的程度与2019年疫情前相比？": SD24_Q30
+  "您在光棍节促销期间的购买量与2019年疫情前相比，是更多还是更少？": SD24_Q31
+  "今年的光棍节促销相比于2019年疫情前，促销力度是否更大？": SD24_Q32
 
 # Earlier questionnaires' Chinese for an answer that is the same answer today (2023 to mid-2024 files), read as
 # today's wording by etl/baidu_qss_export.py today_wording(), so every year counts into one answer. S2's oldest band

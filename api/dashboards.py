@@ -354,10 +354,21 @@ def name_lists(out: Path, write) -> int:
     etl/publish.py write_views; after a restore (a deploy) the files are the backup's, as built; after a publish they
     have them already, so none is rewritten. Returns the bytes written."""
     size, config = 0, load_config()
-    for path in (out / "api/v1/dashboards").glob("*/*.json.gz"):
+    for path in (out / "api/v1/dashboards").glob("*/[0-9]*.json.gz"):   # the weeks, not history.json.gz
         if doc := add_list_heads(gzip.decompress(path.read_bytes()).decode(), path.parent.name, config):
             size += write(path.with_name(path.name.removesuffix(".json.gz")), doc)
     return size
+
+
+def write_histories(out: Path, write) -> int:
+    """Every week of each dashboard in one file, api/v1/dashboards/<code>/history.json.gz keyed by survey id: the Trackers
+    screen's chart and Excel read it in one request, not one per week (19 for the default tracker, 42 for GenAI on
+    staging, 10 Dec 2026). Called by etl/publish.py write_views after name_lists, so the weeks carry their headings.
+    Returns the bytes written."""
+    boards: dict = {}
+    for path in (out / "api/v1/dashboards").glob("*/[0-9]*.json.gz"):
+        boards.setdefault(path.parent, {})[int(path.name.removesuffix(".json.gz"))] = json.loads(gzip.decompress(path.read_bytes()))
+    return sum(write(folder / "history", weeks) for folder, weeks in boards.items())
 
 
 def build(code: str, survey_id: int) -> Optional[int]:

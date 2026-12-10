@@ -93,17 +93,18 @@ def test_two_files_of_one_question_join_by_wording_newest_week_first():
 
 
 def test_every_topic_is_a_menu_and_every_tab_is_complete():
-    """config/weekly_topics.yml: each topic's key is a feature of config/access.yml (its menu and address), and each tab
+    """config/weekly_topics.yml: each topic's menu (its key, or `feature`) is a feature of config/access.yml, and each tab
     names its codes, a wording that compiles, its words and one way of reading its answers."""
     topics = weekly_topics.settings()["topics"]
     features = yaml.safe_load((weekly_topics.CONFIG / "access.yml").read_text())["features"]
-    assert set(topics) == {"activities", "spending", "sentiment"} and set(topics) <= set(features)
+    assert set(topics) == {"activities", "spending", "sentiment", "channels", "channels_cn"}
+    assert {topic.get("feature", key) for key, topic in topics.items()} <= set(features)
     for topic in topics.values():
         assert topic["title"] and topic["lede"]
         for tab in topic["tabs"]:
             assert tab["codes"] and re.compile(tab["wording"]) and all(tab[k] for k in ("name", "answer", "all", "each", "asked"))
             assert not ("sums" in tab and "rows" in tab)
-    built = build(lambda code: ())   # no files yet (a fresh install): every topic still publishes, empty
+    built = build(lambda family, code: ())   # no files yet (a fresh install): every topic still publishes, empty
     assert all(tab["weeks"] == [] and tab["groups"] == [] for topic in built.values() for tab in topic["tabs"])
 
 
@@ -115,6 +116,6 @@ def test_publish_reads_a_code_in_any_spelling_and_writes_one_file_per_topic(tmp_
     file = question(["Which, if any, of these have you done in the past two weeks?"], [[725, "2026-11-23", 1]], met, [TOTAL], [(0, 0, 0, 242, 404)])
     (folder / "q1.json.gz").write_bytes(gzip.compress(json.dumps(file).encode()))
     written = {}
-    assert weekly_topics.publish(tmp_path, lambda path, data: written.setdefault(path.name, data) and 1) == 3
+    assert weekly_topics.publish(tmp_path, lambda path, data: written.setdefault(path.name, data) and 1) == 5
     activities = written["activities"]["tabs"][0]
-    assert set(written) == {"activities", "spending", "sentiment"} and figure(activities, 725, TOTAL, "Met up with friends") == 59.9
+    assert set(written) == set(weekly_topics.settings()["topics"]) and figure(activities, 725, TOTAL, "Met up with friends") == 59.9

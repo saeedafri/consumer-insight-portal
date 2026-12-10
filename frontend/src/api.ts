@@ -220,6 +220,9 @@ export const bookOf = (id: number, weighted = false) =>
 export const dashboardQuery = (code: string | undefined, id: number) =>
   ({ queryKey: ["dashboard", code, id], enabled: !!code && id > 0, ...forever, queryFn: () => get<Dashboard>(`/api/v1/dashboards/${code}/${id}`) });
 export const useDashboard = (code: string | undefined, id: number) => useQuery(dashboardQuery(code, id));
+/** Every week of one dashboard in one file, keyed by survey id (api/dashboards.py write_histories): the Trackers screen. */
+export const useDashboardHistory = (code: string, enabled: boolean) =>
+  useQuery({ queryKey: ["dashboard-history", code], ...forever, enabled, queryFn: () => get<Record<number, Dashboard>>(`/api/v1/dashboards/${code}/history`) });
 /** One question across every wave of its family and every cut, as compact columns (app/data/payloads.question_from):
  *  cell k is waves[w[k]] × cuts[c[k]] × answers[a[k]], n[k] people of b[k]. Compare and Trends slice it on screen. */
 export interface QuestionFile {

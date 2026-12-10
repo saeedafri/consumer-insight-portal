@@ -21,7 +21,7 @@ import type { Format } from "../csv";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { C, useTheme } from "../theme";
 import { fmtDate } from "../stats";
-import { axisNumber, baseText, chosenCut, drawnWeeks, EVERYONE, figure, groupLabel, rowLabel, time, trendWeeks } from "../weekly";
+import { axisNumber, baseText, chosenCut, drawnWeeks, EVERYONE, figure, groupLabel, rowLabel, tabFigures, time, trendWeeks } from "../weekly";
 
 const DAY = 86_400_000;
 const SURVEY = "Coresight Research US Consumer Survey, weekly tracker, about 400 US adults a week";
@@ -34,15 +34,7 @@ export default function Weekly() {
   useTheme();   // a theme switch re-renders, so the series take the new theme's colours (C)
   const data = useMemo(() => {
     if (!tab) return null;
-    // each week and group's people asked and each answer's people, by "survey_id|dim:value"
-    const groups = new Map(tab.groups.map(([w, c, base, people]) => [`${tab.weeks[w][0]}|${tab.cuts[c].join(":")}`, [base, people] as const]));
-    const answerAt = new Map(tab.answers.map((a, i) => [a, i]));
-    const base = (survey: number, cut: string) => groups.get(`${survey}|${cut}`)?.[0] ?? null;
-    const value = (survey: number, cut: string, answer: string) => {
-      const group = groups.get(`${survey}|${cut}`), n = group?.[1][answerAt.get(answer) ?? -1];
-      return group && n != null ? 100 * n / group[0] : null;
-    };
-    return { value, base, answers: tab.answers, cuts: tab.cuts, nets: new Set(tab.nets), weeks: tab.weeks };
+    return { ...tabFigures(tab), answers: tab.answers, cuts: tab.cuts, nets: new Set(tab.nets), weeks: tab.weeks };
   }, [tab]);
   if (isLoading) return <SkeletonScreen kind="page" />;
   if (error || !topic || !tab || !data) return <Failure error={error} />;

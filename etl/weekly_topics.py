@@ -1,10 +1,14 @@
 """The weekly topic screens' figures, computed by the ETL so the screens only draw (the manager's roadmap of 27 Nov 2026):
-Activities & retailers, Spending pressure and Consumer sentiment & outlook (frontend/src/screens/Weekly.tsx).
+Activities & retailers, Spending pressure and Consumer sentiment & outlook (frontend/src/screens/Weekly.tsx), and In store
+vs online (frontend/src/screens/Channels.tsx: channels for the US, channels_cn for China, one file per market so a US
+visitor never downloads China's figures).
 
 Who calls it: etl/publish.py write_views, after the per-question files are written, at every publish and after a
-restore. It reads only those files (api/v1/questions/CSI-US/tracker/<code>.json.gz: every week and group with exact
-counts, no database) and writes one file per topic, api/v1/weekly/<topic>.json.gz, which nginx sends
-(deploy/cip_locations.conf) and the API serves as a fallback (api/main.py weekly_topic).
+restore. It reads only those files (api/v1/questions/<family>/tracker/<code>.json.gz: every week and group with exact
+counts, no database; the US tracker unless a topic names its family) and writes one file per topic,
+api/v1/weekly/<topic>.json.gz, which nginx sends (deploy/cip_locations.conf) and the API serves as a fallback
+(api/main.py weekly_topic). A file's `joined` part counts too: its wording asked under another code in weeks this code
+asked another question (shared/data/payloads.same_wording_rows; in-store buying on 1 Jul 2024 is only there).
 
 Each tab is one question under its codes, a week counted only when asked with the tab's wording. Its answers are every
 answer given (a multiple-answer question), `sums` of a scale's answers, or each row of a grid added up by `rows`. A
@@ -47,16 +51,17 @@ def count_people(files: list[dict], wording: str) -> tuple[dict, dict, dict, lis
     people, asked, weeks = {}, {}, {}
     groups = list(dict.fromkeys(tuple(cut) for file in files for cut in file["cuts"]))
     for file in files:
-        kept = [bool(pattern.search(file["versions"][w[2] - 1] or "")) for w in file["waves"]]
-        for i, w in enumerate(file["waves"]):
-            if kept[i]:
-                weeks[w[0]] = w[1]
-        for w, c, a, n, b in zip(file["w"], file["c"], file["a"], file["n"], file["b"]):
-            if kept[w] and n is not None and b:
-                item, _, label = file["answers"][a]
-                group = (file["waves"][w][0], tuple(file["cuts"][c]))
-                people[(*group, name_answer(item, label))] = n
-                asked[group] = b
+        for part in filter(None, (file, file.get("joined"))):   # the joined part: same answers, cuts and wordings, own weeks
+            kept = [bool(pattern.search(file["versions"][w[2] - 1] or "")) for w in part["waves"]]
+            for i, w in enumerate(part["waves"]):
+                if kept[i]:
+                    weeks[w[0]] = w[1]
+            for w, c, a, n, b in zip(part["w"], part["c"], part["a"], part["n"], part["b"]):
+                if kept[w] and n is not None and b:
+                    item, _, label = file["answers"][a]
+                    group = (part["waves"][w][0], tuple(file["cuts"][c]))
+                    people[(*group, name_answer(item, label))] = n
+                    asked[group] = b
     return people, asked, weeks, groups
 
 
@@ -108,21 +113,20 @@ def build_tab(tab: dict, files: list[dict]) -> dict:
 
 
 def build(read_files) -> dict:
-    """Every topic of config/weekly_topics.yml, from `read_files` (code -> its published question files)."""
-    return {key: {"title": topic["title"], "lede": topic["lede"],
-                  "tabs": [build_tab(tab, [f for code in tab["codes"] for f in read_files(code)]) for tab in topic["tabs"]]}
+    """Every topic of config/weekly_topics.yml, from `read_files` ((family, code) -> its published question files)."""
+    def files(topic: dict, tab: dict) -> list[dict]:
+        return [f for code in tab["codes"] for f in read_files(topic.get("family", settings()["family"]), code)]
+    return {key: {"title": topic["title"], "lede": topic["lede"], "tabs": [build_tab(tab, files(topic, tab)) for tab in topic["tabs"]]}
             for key, topic in settings()["topics"].items()}
 
 
 def publish(out: Path, write) -> int:
     """Called by etl/publish.py write_views: api/v1/weekly/<topic>.json.gz for every topic, from the question files of
     the version being built (no database). Returns the bytes written."""
-    folder = out / "api/v1/questions" / settings()["family"] / settings()["study_type"]
-    spellings: dict[str, list[Path]] = {}   # every spelling of a code: the server's disk tells q1 from Q1, a Mac's does not
-    for path in folder.iterdir() if folder.is_dir() else []:
-        spellings.setdefault(path.name.lower(), []).append(path)
-
     @lru_cache(maxsize=None)
-    def read_files(code: str) -> tuple[dict, ...]:   # each file read once, though tabs share it (Q6: three)
-        return tuple(json.loads(gzip.decompress(p.read_bytes())) for p in spellings.get(f"{code.lower()}.json.gz", []))
+    def read_files(family: str, code: str) -> tuple[dict, ...]:   # each file read once, though tabs share it (Q6: three)
+        folder = out / "api/v1/questions" / family / settings()["study_type"]
+        name = f"{code.lower()}.json.gz"   # every spelling of a code: the server's disk tells q1 from Q1, a Mac's does not
+        return tuple(json.loads(gzip.decompress(p.read_bytes())) for p in (folder.iterdir() if folder.is_dir() else [])
+                     if p.name.lower() == name)
     return sum(write(out / "api/v1/weekly" / key, topic) for key, topic in build(read_files).items())

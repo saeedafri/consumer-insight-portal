@@ -4,6 +4,16 @@ import { Link } from "react-router";
 
 type Entry = { title: string; body: string; shot?: string; alt?: string; link?: [string, string] };
 const RELEASES: { date: string; entries: Entry[] }[] = [{
+  date: "10 December 2026",
+  entries: [
+    { title: "Faster first visits: In store vs online, the databanks and Trackers",
+      body: "In store vs online now opens from one file the publish prepares for each market (US: 0.27 MB to download instead of 0.8 MB, 0.9 MB of figures instead of 11 MB, worked out in about 8 ms instead of a 0.3-second freeze), and it now shows the week of 1 July 2024, which was missing. Every figure is the same as before. Trackers loads a tracker's every week in one request instead of one per week (42 for GenAI). In store vs online, Activities & retailers, Spending pressure, Consumer sentiment & outlook, the Sector and Retailer databanks, Expected vs actual and a tracker opened from its address now ask for their figures as the page arrives instead of after its code has loaded, and the portal's own code is asked for at high priority, so the browser no longer holds it back: in a test on staging from India, first visits came 0.25 to 0.75 seconds sooner. Logos and pictures are kept by the browser for a day instead of being checked on every page, and a newly published week is served within a second.",
+      link: ["/channels", "Open In store vs online"] },
+    { title: "More missing US and China weeks filled",
+      body: "The US weeks of 1, 8, 15 and 22 August 2022 now show the SurveyMonkey sample that Coresight's weekly reports used that month (1,822 people, from the analysts' September 2022 workbook), with gender, age, income and region, so their demographic lines no longer break; the Qualtrics test runs of those weeks stay in the portal as ad hoc studies. The week of 19 September 2022 now has its answers (411 people, from the Qualtrics export found on SharePoint). Two China weeks are added, 26 February 2024 and the Singles' Day edition of 18 November 2024, each equal to Baidu's own topline on every figure: that week's 25 Singles' Day questions are in English, and a China week whose questions were renumbered now loads by each question's Chinese wording.",
+      link: ["/channels", "Open In store vs online"] },
+  ],
+}, {
   date: "4 December 2026",
   entries: [
     { title: "Missing US and China weeks filled, and 2022 demographics",

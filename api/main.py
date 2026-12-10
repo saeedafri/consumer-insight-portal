@@ -404,14 +404,29 @@ async def latest(code: str, request: Request, who: dict = Depends(user)) -> Resp
     return await wave(code, LATEST.get(code, -1), request, who)
 
 
-@app.get("/api/v1/dashboards/{code}/{survey_id}")
-async def wave(code: str, survey_id: int, request: Request, who: dict = Depends(user)) -> Response:
-    # a tracker's dashboard (the Trackers menu, and its panel on a wave's Overview) has a menu of its own; the others
-    # are the Overview's topic dashboards (15 Nov 2026)
+def require_dashboard(who: dict, code: str) -> None:
+    """403 unless the person may open this dashboard: a tracker's (the Trackers menu, and its panel on a wave's Overview)
+    has a menu of its own; the others are the Overview's topic dashboards (15 Nov 2026)."""
     tracker = f"tracker_{code}"
     require_feature(who, tracker if tracker in access.rules()["features"] else "dashboards")
     if "*" not in who["products"] and code not in who["products"]:
         raise HTTPException(403, "Not included in your subscription")
+
+
+@app.get("/api/v1/dashboards/{code}/history")   # before /{survey_id}, which would read "history" as a wave number
+async def history(code: str, request: Request, who: dict = Depends(user)) -> Response:
+    """Every week of a dashboard the person may see, keyed by survey id (the Trackers screen). nginx sends the published
+    file (api/dashboards.py write_histories); this answers when it cannot: a filtered session, or no file yet."""
+    require_dashboard(who, code)
+    def build() -> Payload:   # kept per access scope until the next publish: up to 42 weeks to parse and gzip again
+        seen = {w["survey_id"] for w in all_waves() if access.sees(who, w)}
+        return to_payload({sid: json.loads(item.body) for (board, sid), item in STORE.items() if board == code and sid in seen})
+    return send_payload(request, await cached_payload((SERVING, "history", access.scope(who), code), build))
+
+
+@app.get("/api/v1/dashboards/{code}/{survey_id}")
+async def wave(code: str, survey_id: int, request: Request, who: dict = Depends(user)) -> Response:
+    require_dashboard(who, code)
     item = STORE.get((code, survey_id))
     if item is not None:
         await visible(who, survey_id)
@@ -566,11 +581,11 @@ async def public_facts(request: Request) -> Response:
 
 @app.get("/api/v1/weekly/{topic}")
 async def weekly_topic(topic: str, request: Request, who: dict = Depends(user)) -> Response:
-    """A weekly topic screen's figures (etl/weekly_topics.py; frontend/src/screens/Weekly.tsx): activities, spending or
-    sentiment, each its own menu (config/weekly_topics.yml)."""
+    """A weekly topic screen's figures (etl/weekly_topics.py; frontend/src/screens/Weekly.tsx, Channels.tsx): activities,
+    spending, sentiment or In store vs online (channels, channels_cn), each under its menu (config/weekly_topics.yml)."""
     if topic not in weekly_topics.settings()["topics"]:
         raise HTTPException(404, "No such topic")
-    require_feature(who, topic)
+    require_feature(who, weekly_topics.settings()["topics"][topic].get("feature", topic))   # channels_cn: channels' menu
     return await tracker_view(request, who, f"weekly/{topic}")
 
 

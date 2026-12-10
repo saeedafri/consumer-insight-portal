@@ -45,11 +45,11 @@ from shared.core.database import get_engine
 
 log = logging.getLogger("cip.baidu")
 CODEBOOK = Path(__file__).resolve().parents[1] / "config/china_codebook.yml"
-COLUMN = re.compile(r"^Q(\d+)\.([SQ]\d+)\.\s*.*?【(?:单选|多选)】(?:-(.*))?$")   # "Q8.Q3. <text>【多选】-<answer>"
+COLUMN = re.compile(r"^Q(\d+)\.([SQ]\d+)\.\s*(.*?)【(?:单选|多选)】(?:-(.*))?$")   # "Q8.Q3. <text>【多选】-<answer>"
 # a folder's week and its answers' week differ by 0-14 days (the analysts named weeks by fielding Monday until 2025, by
 # the week before since): further apart than this, the folder is misnamed and the answers decide
 MISNAMED_DAYS = 21
-TITLE = re.compile(r"^\d+\.(?:([SQ]\d+)\.)?\D")   # the topline's "8.Q3.<text>"; "15.H1.<text>" is a month's extra question
+TITLE = re.compile(r"^\d+\.(?:([SQ]\d+)\.)?(\D.*)")   # the topline's "8.Q3.<text>"; "15.H1.<text>" is a month's extra question
 
 
 def load_codebook() -> dict:
@@ -61,6 +61,12 @@ def today_wording(codebook: dict, qcode: str, chinese: Optional[str]) -> Optiona
     """An answer as today's questionnaire words it: 2023-24 files say "18-25 周岁" where today's say "18-25岁"
     (the codebook's older_wordings), so every year's files count into the same answer."""
     return codebook.get("older_wordings", {}).get(qcode, {}).get(chinese, chinese)
+
+
+def question_code(codebook: dict, number: Optional[str], wording: str) -> Optional[str]:
+    """The codebook's code of a question: the one its Chinese wording is listed under (by_wording: 18 Nov 2024 numbered
+    the tracker's Q4-Q9 as Q2-Q7 and its Singles' Day questions Q8-Q32), else the number the file gives it."""
+    return codebook.get("by_wording", {}).get(re.sub(r"\s", "", wording), number)
 
 
 def cell(value) -> Optional[str]:
@@ -107,8 +113,8 @@ def read_topline(path: Path) -> dict[str, dict]:
         if not first:
             continue
         if title := TITLE.match(first):
-            # a month's extra questions (luxury, 618, Singles Day, AI...) are not in the weekly tracker: skipped
-            qcode, current = title[1], None
+            # a month's extra question (luxury, 618, Singles Day, AI...) the codebook does not list is skipped
+            qcode, current = question_code(codebook, title[1], title[2]), None
             if qcode:
                 current = {"base": None, "counts": {}}
                 blocks.setdefault(qcode, []).append(current)
@@ -163,12 +169,13 @@ def tracker_columns(rows: list[list], codebook: dict) -> dict[str, str]:
     fit: dict[str, dict[str, int]] = {}
     for i, header in enumerate(cell(h) or "" for h in rows[0]):
         found = COLUMN.match(header)
-        if not found or found[2] not in codebook["questions"]:
+        qcode = found and question_code(codebook, found[2], found[3])
+        if qcode not in codebook["questions"]:
             continue
-        answers = codebook["questions"][found[2]]["answers"]
-        values = [found[3]] if found[3] is not None else [cell(r[i]) for r in rows[1:51] if i < len(r)]
-        score = fit.setdefault(found[2], {}).setdefault(found[1], 0)
-        fit[found[2]][found[1]] = score + sum(today_wording(codebook, found[2], v) in answers for v in values if v)
+        answers = codebook["questions"][qcode]["answers"]
+        values = [found[4]] if found[4] is not None else [cell(r[i]) for r in rows[1:51] if i < len(r)]
+        score = fit.setdefault(qcode, {}).setdefault(found[1], 0)
+        fit[qcode][found[1]] = score + sum(today_wording(codebook, qcode, v) in answers for v in values if v)
     return {qcode: max(blocks, key=blocks.get) for qcode, blocks in fit.items()}
 
 
@@ -187,9 +194,10 @@ def read_raw(path: Path, codebook: dict) -> tuple[list[ParsedQuestion], list[dic
         found = COLUMN.match(header)
         if not found:
             continue   # Baidu's own columns: user id, time taken, submit time, panel fields
-        if tracker.get(found[2], found[1]) != found[1]:
+        qcode = question_code(codebook, found[2], found[3])
+        if tracker.get(qcode, found[1]) != found[1]:
             continue   # a Singles' Day question under a tracker code: not the tracker's
-        qcode, answer = found[2], today_wording(codebook, found[2], found[3])
+        answer = today_wording(codebook, qcode, found[4])
         if qcode not in questions_zh and int(found[1]) < int(tracker.get("S1", 0)):
             continue   # a Singles' Day question asked before the tracker's own (Q10-Q17 on Nov 17 2025)
         if qcode not in questions_zh:
@@ -205,13 +213,14 @@ def read_raw(path: Path, codebook: dict) -> tuple[list[ParsedQuestion], list[dic
             place["items"].append((i, answer))
     if not columns:
         raise ValueError(f"{path.name} has no Baidu question columns ('Q1.S1. …【单选】'): is it the raw export?")
-    problems += [f"{qcode} is missing from the file" for qcode in questions_zh if qcode not in columns]
     problems += [f"{qcode} answer missing from the file: {answer}" for qcode, place in columns.items()
                  if questions_zh[qcode]["type"] == "multi"
                  for answer in questions_zh[qcode]["answers"] if answer not in {a for _, a in place["items"]}]
 
     questions = []
     for qcode, entry in questions_zh.items():
+        if qcode not in columns:
+            continue   # not asked this week: compare_with_topline stops the load if the topline has it
         english = list(entry["answers"].values())
         if entry["type"] == "single":
             questions.append(ParsedQuestion(qcode, entry["text"], "single", 1, len(english),
@@ -284,6 +293,9 @@ def compare_with_topline(questions: list[ParsedQuestion], records: list[dict], t
         listed = {answers.get(chinese) for chinese in theirs["counts"]}
         problems += [f"{question.qcode} '{english}': {n} in the raw file, not in the topline"
                      for english, n in ours.items() if n and english not in listed]
+    asked = {question.qcode for question in questions}
+    problems += [f"{qcode} is in the topline but missing from the raw file" for qcode in topline
+                 if qcode in codebook["questions"] and qcode not in asked]
     return matched, problems
 
 

@@ -7,6 +7,7 @@ screens stay fast whatever the number of users. Only search and not-yet-publishe
   <root>/.build-<version>/api/v1/waves.json.gz                      the survey picker
                           api/v1/waves/<id>/book.json.gz            every wave's questions × banner (one per wave)
                           api/v1/dashboards/<code>/<id>.json.gz     module dashboards (the business Databank tiles)
+                          api/v1/dashboards/<code>/history.json.gz  every week of one, keyed by survey id (Trackers)
                           api/v1/questions/<family>/<study>/<qcode>.json.gz   (every wave and cut: Compare, Trends)
                                                                     every question of every multi-wave family × banner
                           api/v1/waves/<id>/cuts/<qcode>.json.gz    answers counted by every cut (any two-cut crosstab)
@@ -328,11 +329,12 @@ def write_views(out: Path) -> int:
     Returns the bytes written."""
     size = weekly_report.publish(out, write)   # the weekly report of the recent tracker waves, from the question files
     size += sectors.publish(out, write)        # the Databank's sector tables, from the books and question files
-    size += weekly_topics.publish(out, write)  # Activities & retailers, Spending pressure, Consumer sentiment, from the question files
+    size += weekly_topics.publish(out, write)  # Activities & retailers, Spending pressure, Consumer sentiment, In store vs online, from the question files
     size += retailers.publish(out, write)      # the retailer comparison, from the weeks' respondent bitsets
     size += fieldwork.publish(out, write)      # the admins' Fieldwork screen, from Forsta's kept fieldwork records
     size += write(out / "api/v1/public/facts", site_facts(out))   # the public home page's live figures
     size += dashboards.name_lists(out, write)   # each tracker list's heading, its tab name in the tracker's Excel
+    size += dashboards.write_histories(out, write)   # each tracker's every week in one file, for its Trackers page
     size += glance.publish(out, write)         # Home's "This week at a glance", from the files written above
     size += expectations.publish(out, write)   # retail events: expected vs actual, plus the spend answers
     try:   # last, the data science team's respondent workbook, with every newer US week: its email waits on no screen
