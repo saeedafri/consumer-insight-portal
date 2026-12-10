@@ -126,7 +126,7 @@ def run(client=None) -> int:
         full = datetime.now().weekday() == FULL_CHECK_DAY and checked != today
         if not full and not ahead:   # nothing changed: the derived rows and published
             if kept and (publish.ROOT / "current").exists():   # numbers are as the last full check left them;
-                fieldwork.publish(publish.ROOT / "current", publish.write)   # only the Fieldwork file is new
+                fieldwork.publish(publish.ROOT / "current", publish.write, only=kept)   # only the kept surveys are new
             return 0
         if full:
             FULL_CHECKED.write_text(today)
@@ -165,7 +165,7 @@ def run(client=None) -> int:
             published = False
             tell(notify.failure, "publishing the portal files", str(exc))
     elif kept:                                      # no new version: only the Fieldwork file is refreshed in place
-        fieldwork.publish(publish.ROOT / "current", publish.write)
+        fieldwork.publish(publish.ROOT / "current", publish.write)   # all surveys: integrity.run() may have healed their figures
     for path in result["loaded"] if published else []:   # the team's email last: its dashboards and screens are live by now
         if path not in held:
             tell(notify.survey_loaded, forsta_etl.survey_id_of(path))

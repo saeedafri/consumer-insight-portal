@@ -228,6 +228,7 @@ def after_publish(out: Path) -> None:
     todo = [w["survey_id"] for w in sorted(waves, key=lambda w: str(w["wave_date"]), reverse=True) if w["survey_id"] not in seen][:NEW_PER_RUN]
     if not todo:
         return
+    del index   # check_surveys builds its own, with the names just written and vectors: never two Indexes held at once
     reports = check_surveys(published, todo)
     REPORT.write_text(json.dumps(sorted(reports + done, key=lambda r: r["wave_date"], reverse=True), indent=0))
     for r in reports:

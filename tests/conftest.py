@@ -67,6 +67,19 @@ import sqlalchemy as sa
 from shared.core import database, schema_upgrade
 
 
+
+def recorded_statements(engine, run) -> list[tuple[str, object]]:
+    """The SQL (with its parameters) that run() sends through engine: for tests that count the database reads a change
+    saves (tests/test_db_speed.py, tests/test_publish_speed.py)."""
+    seen = []
+    listen = lambda conn, cursor, sql, params, context, many: seen.append((sql, params))   # noqa: E731
+    sa.event.listen(engine, "before_cursor_execute", listen)
+    try:
+        run()
+    finally:
+        sa.event.remove(engine, "before_cursor_execute", listen)
+    return seen
+
 @pytest.fixture()
 def csi_db(tmp_path, monkeypatch):
     """A fresh schema-v2 SQLite database, used by every repository and

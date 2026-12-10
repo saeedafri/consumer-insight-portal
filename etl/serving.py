@@ -318,19 +318,19 @@ def drop_wave(conn, survey_id: int) -> None:
 def store_answers(conn, survey_id: int) -> int:
     """Replace the wave's srv_answer rows: every qualified single-choice answer and every multi item
     chosen, plus one base row (item 0, option 0) per respondent per multi question answered. The
-    rows are the cube's own, so any two-cut summed over one cut equals srv_result."""
+    rows are the cube's own, so any two-cut summed over one cut equals srv_result. One statement: the
+    answer join runs once for both kinds of row (NO_MERGE makes MySQL build x once and read it twice
+    instead of folding the join into each half; SQLite reads the hint as a comment)."""
     answers, cuts = ANSWER_ROWS.format(cuts=ANSWER_CUTS), ", ".join(CUTS)
     picked = ", ".join(f"x.{d}" for d in CUTS)
-    insert = f"INSERT INTO srv_answer (survey_id, qcode, item_id, option_id, respondent_id, {cuts})"
-    source = f"FROM ({answers}) x JOIN cip_question q ON q.question_id = x.qid"
+    source = "FROM x JOIN cip_question q ON q.question_id = x.qid"
     conn.execute(text("DELETE FROM srv_answer WHERE survey_id = :sid"), {"sid": survey_id})
-    chosen = conn.execute(text(
-        f"{insert} SELECT :sid, q.qcode, COALESCE(x.iid, 0), COALESCE(x.oid, 0), x.rid, {picked} {source}"
-        " WHERE x.multi = 0 OR x.code = 1"), {"sid": survey_id}).rowcount
-    bases = conn.execute(text(
-        f"{insert} SELECT DISTINCT :sid, q.qcode, 0, 0, x.rid, {picked} {source} WHERE x.multi = 1"),
+    return conn.execute(text(
+        f"INSERT INTO srv_answer (survey_id, qcode, item_id, option_id, respondent_id, {cuts}) WITH x AS ({answers})"
+        f" SELECT /*+ NO_MERGE(x) */ :sid, q.qcode, COALESCE(x.iid, 0), COALESCE(x.oid, 0), x.rid, {picked} {source}"
+        " WHERE x.multi = 0 OR x.code = 1"
+        f" UNION ALL SELECT /*+ NO_MERGE(x) */ DISTINCT :sid, q.qcode, 0, 0, x.rid, {picked} {source} WHERE x.multi = 1"),
         {"sid": survey_id}).rowcount
-    return chosen + bases
 
 
 def rebuild_dependants(survey_id: int) -> list[int]:

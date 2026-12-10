@@ -101,3 +101,17 @@ def test_a_sector_asked_of_every_adult_is_not_called_shoppers_and_a_named_survey
     markets = {m["name"]: m for m in doc["markets"]}
     assert (markets["Mass merchants and warehouse clubs"]["base"], markets["Mass merchants and warehouse clubs"]["shoppers"]) == ("adults asked", "adults")
     assert markets["Home furnishings"]["asked"] == [3] and markets["Home furnishings"]["shoppers"] == "home-furnishing buyers"
+
+
+def test_publish_reads_one_weeks_bitsets_at_a_time(tmp_path, monkeypatch):
+    """build() reads the weeks once, in order: publish() hands them over one at a time, not every week's bitsets in a
+    list at once (Dec 2026 audit)."""
+    events = []
+    for sid in (1, 2):
+        (tmp_path / f"api/v1/waves/{sid}").mkdir(parents=True)
+        (tmp_path / f"api/v1/waves/{sid}/people.json.gz").write_bytes(b"")
+    monkeypatch.setattr(retailers, "read_waves", lambda out, family, study: [{"survey_id": 1}, {"survey_id": 2}, {"survey_id": 3}])
+    monkeypatch.setattr(retailers, "read_people", lambda path: events.append(f"read {path.parent.name}") or {})
+    monkeypatch.setattr(retailers, "week_markets", lambda wave, people: events.append(f"use {wave['survey_id']}") or {})
+    retailers.publish(tmp_path, lambda path, data: 0)
+    assert events == ["read 1", "use 1", "read 2", "use 2"]   # week 3 has no people file

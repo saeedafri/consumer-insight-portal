@@ -31,3 +31,24 @@ def test_every_verified_answer_is_asked_again_and_one_no_longer_found_is_listed(
     check = json.loads(ask_quality.VERIFIED_REPORT.read_text())
     assert check["verified"] == 1 and check["right"] == 1 and check["wrong"] == []   # still answered from XQ1
     assert check["not_found"] == ["A question whose survey question is gone"]
+
+
+def test_after_a_publish_only_one_question_index_is_held_at_a_time(survey, tmp_path, monkeypatch):
+    """after_publish names new questions with one Index, then check_surveys builds another with vectors: both were held
+    at once (Dec 2026 audit). The first is let go before the second is built."""
+    import weakref
+    from api.ask_index import Index
+    out = tmp_path / "version"
+    (out / "api").mkdir(parents=True)
+    (out / "api" / "v1").symlink_to(tmp_path)   # the fixture's questions, as a published version holds them
+    (tmp_path / "waves.json.gz").write_bytes(gzip.compress(json.dumps(
+        [{"survey_id": 100 + i, "wave_date": d, "title": "Shopping and Spending", "modules": []} for i, d in enumerate(DATES)]).encode()))
+    built, alive = [], []
+    monkeypatch.setattr(ask_quality, "Index", lambda *a: (built.append(weakref.ref(index := Index(*a))), index)[1])
+    monkeypatch.setattr(ask_quality.os, "nice", lambda n: 0)
+    monkeypatch.setattr(ask_quality.ask_semantic, "name_new", lambda index, into: 0)
+    monkeypatch.setattr(ask_quality.ask_semantic, "rename_shared", lambda index, into: 0)
+    monkeypatch.setattr(ask_quality, "REPORT", tmp_path / "ask-quality.json")
+    monkeypatch.setattr(ask_quality, "check_surveys", lambda published, ids: alive.append(built[0]() is not None) or [])
+    ask_quality.after_publish(out)
+    assert len(built) == 1 and alive == [False]

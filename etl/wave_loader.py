@@ -292,7 +292,8 @@ def rebuild_question_bases(survey_id: int, drop_labels: bool = True) -> None:
                          FROM cip_answer a
                          JOIN cip_field f ON f.field_id = a.field_id
                          JOIN cip_respondent r ON r.respondent_id = a.respondent_id
-                        WHERE f.question_id = cip_question.question_id
+                        WHERE a.survey_id = :sid
+                          AND f.question_id = cip_question.question_id
                           AND r.is_qualified = 1
                           AND (a.value_code IS NOT NULL
                                OR a.value_label IS NOT NULL

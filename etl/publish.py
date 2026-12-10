@@ -33,6 +33,7 @@ from __future__ import annotations
 
 import argparse
 import gzip
+import hashlib
 import json
 import logging
 import os
@@ -47,7 +48,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timezone
 from pathlib import Path
 
-from sqlalchemy import text
+from sqlalchemy import inspect, text
 
 from shared.core.database import get_engine
 from shared.data import payloads
@@ -148,6 +149,7 @@ def _build(out: Path, version: str, root: Path, jobs: int) -> Path:
     size = write(out / "api/v1/waves", payloads.waves(by_wave))
 
     effective_workers = min(jobs, len(fresh)) if fresh else 0
+    memo: dict = {}   # this run's Census weights (payloads.remembered), shared by each wave's people file and the books
 
     def wave(sid: int) -> int:   # the book, and per question what any two-cut crosstab needs
         wave_start = time.perf_counter()
@@ -161,11 +163,11 @@ def _build(out: Path, version: str, root: Path, jobs: int) -> Path:
         del cuts
         people_start = time.perf_counter()
         with get_engine("app").connect() as conn:
-            people = payloads.people(conn, sid)
+            people = payloads.people(conn, sid, memo)
         people_seconds = time.perf_counter() - people_start
         written += write(out / f"api/v1/waves/{sid}/people", people)
         del people
-        written += write(out / f"api/v1/waves/{sid}/book", payloads.book(sid))
+        written += write(out / f"api/v1/waves/{sid}/book", payloads.book(sid, memo))
         log.info(
             "publish version=%s wave=%s fingerprint=srv_answer_group_and_extract "
             "expected_srv_answer_reads=2 workers_configured=%d workers_effective=%d "
@@ -176,6 +178,7 @@ def _build(out: Path, version: str, root: Path, jobs: int) -> Path:
         return written
     with ThreadPoolExecutor(max_workers=jobs) as pool:
         size += sum(pool.map(wave, fresh))
+    memo.clear()
     config = dashboards.load_config()
     for code, survey_id, body in boards:   # with each list's heading as the config has it now (a build keeps its day's)
         size += write(out / f"api/v1/dashboards/{code}/{survey_id}", dashboards.add_list_heads(body, code, config) or body.encode())
@@ -218,11 +221,14 @@ def _build(out: Path, version: str, root: Path, jobs: int) -> Path:
     # shared a wording (Q8_2, Q11…) gains new weeks at the next full rebuild (a `rules` bump), since rebuilding those 112
     # files every week made the weekly publish ~4x heavier, and Compare from an old wave only shows waves up to it
     wordings = {f: payloads.family_wordings(*f) for f in redo}
+    with get_engine("app").connect() as conn:   # and its waves, not once per file
+        family_waves = {f: payloads.family_waves(conn, *f) for f in redo}
     questions = sorted(redone)
 
     def question(q) -> int:   # Compare and Trends both read it
         family, study, qcode = q
-        data, target = payloads.question(family, study, qcode, wordings[(family, study)]), out / "api/v1/questions" / family / study / qcode
+        data = payloads.question(family, study, qcode, wordings[(family, study)], family_waves[(family, study)])
+        target = out / "api/v1/questions" / family / study / qcode
         if not data["waves"]:   # no wave asks it any more
             target.with_name(target.name + ".json.gz").unlink(missing_ok=True)
             return 0
@@ -230,29 +236,36 @@ def _build(out: Path, version: str, root: Path, jobs: int) -> Path:
     with ThreadPoolExecutor(max_workers=jobs) as pool:
         done = list(pool.map(question, questions))
     size += sum(done)
-    size += write_views(out)
+    # the Consumer Health workbook holds only the US weekly tracker's weeks (~450 MB at its peak to rebuild): with none
+    # rebuilt or removed, the live version's file is the same one, linked like an unchanged wave
+    us_weekly = (weekly_report.settings()["family"], weekly_report.settings()["study_type"])
+    inputs = dataset_inputs()
+    same_dataset = (not gone and us_weekly not in changed and last.get("dataset_inputs") == inputs
+                    and any((live / "api/v1/datasets").glob("Consumer_Health_*.xlsx")))
+    size += write_views(out, dataset=not (same_dataset and reuse("api/v1/datasets")))
     manifest = {"version": version, "built_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-                "serving_version": serving, "waves": len(ids), "books": len(ids), "dashboards": len(boards),
+                "serving_version": serving, "dataset_inputs": inputs, "waves": len(ids), "books": len(ids), "dashboards": len(boards),
                 "rebuilt_waves": len(fresh), "rebuilt_families": len(redo), "questions_written": len(done),
                 "bytes_written": size, "seconds": round(time.perf_counter() - start, 1), "jobs": jobs, "rules": rules,
                 "built": {sid: at for sid, (at, _, _) in waves.items()}}
-    check(out, manifest, ids)
+    check(out, manifest, fresh)
     (out / "manifest.json").write_text(json.dumps(manifest, indent=2))
     log.info("Built %s: %d of %d waves and %d families rebuilt, %.1f MB written in %.0f s",
              version, len(fresh), len(ids), len(redo), size / 2**20, manifest["seconds"])
     return out
 
 
-def check(out: Path, manifest: dict, ids: list[int]) -> None:
-    """Quality gates before anything goes live: every wave has a readable book with questions and readable respondent
-    bitsets, the picker lists every wave, no wave lost more than a tenth of its questions against the live version
-    (a broken load or harmonisation, not a real change), and no file is empty or corrupt."""
+def check(out: Path, manifest: dict, fresh: list[int]) -> None:
+    """Quality gates before anything goes live: the picker lists every wave, and every rebuilt wave (fresh: the others
+    are hard links to the live version's files, which passed these gates) has a readable book with questions and
+    readable respondent bitsets and lost no more than a tenth of its questions against the live version (a broken load
+    or harmonisation, not a real change)."""
     problems = []
     read = lambda rel, root=out: json.loads(gzip.decompress((root / rel).read_bytes()))
     live = out.parent / "current"
-    if len(read("api/v1/waves.json.gz")) != len(ids):
-        problems.append(f"picker does not list the {len(ids)} waves serving has")
-    for sid in ids:
+    if len(read("api/v1/waves.json.gz")) != manifest["waves"]:
+        problems.append(f"picker does not list the {manifest['waves']} waves serving has")
+    for sid in fresh:
         try:
             doc = read(f"api/v1/waves/{sid}/book.json.gz")
             if doc["wave"]["survey_id"] != sid or not isinstance(doc["questions"], list):
@@ -322,11 +335,24 @@ def backup(version: Path) -> None:
     log.info("Backed up %s to Azure Blob storage", version.name)
 
 
-def write_views(out: Path) -> int:
+def dataset_inputs() -> str:
+    """When the team's Consumer Health history was last loaded, and a hash of its rules file: with the US weekly weeks,
+    all the workbook is built from (etl/consumer_health.py), so _build reuses the live workbook only while both match
+    the live version's manifest (a reloaded history or a new rule rebuilds it; review of 11 Dec 2026)."""
+    engine = get_engine("app")
+    loaded = None
+    if "cip_dataset_history" in inspect(engine).get_table_names():
+        with engine.connect() as conn:
+            loaded = conn.execute(text("SELECT loaded_at FROM cip_dataset_history WHERE dataset = 'consumer_health'")).scalar()
+    rules = Path(__file__).resolve().parents[1] / "config/consumer_health.yml"
+    return f"{loaded}|{hashlib.sha256(rules.read_bytes()).hexdigest()[:16]}"
+
+
+def write_views(out: Path, dataset: bool = True) -> int:
     """The views built from a version's files (the weekly reports, the sector tables, the weekly topic screens,
-    expected vs actual, the fieldwork record, Home's week at a glance, the Consumer Health workbook): by every
-    publish, and again after a restore, so a new image's views appear at deploy without waiting for new data.
-    Returns the bytes written."""
+    expected vs actual, the fieldwork record, Home's week at a glance, the Consumer Health workbook unless dataset is
+    False): by every publish, and again after a restore, so a new image's views appear at deploy without waiting for
+    new data. Returns the bytes written."""
     size = weekly_report.publish(out, write)   # the weekly report of the recent tracker waves, from the question files
     size += sectors.publish(out, write)        # the Databank's sector tables, from the books and question files
     size += weekly_topics.publish(out, write)  # Activities & retailers, Spending pressure, Consumer sentiment, In store vs online, from the question files
@@ -337,6 +363,8 @@ def write_views(out: Path) -> int:
     size += dashboards.write_histories(out, write)   # each tracker's every week in one file, for its Trackers page
     size += glance.publish(out, write)         # Home's "This week at a glance", from the files written above
     size += expectations.publish(out, write)   # retail events: expected vs actual, plus the spend answers
+    if not dataset:
+        return size
     try:   # last, the data science team's respondent workbook, with every newer US week: its email waits on no screen
         from etl import consumer_health   # openpyxl loads numpy: here, not at the ETL's cold start (tests/test_etl_imports.py)
         size += consumer_health.publish(out)
@@ -446,7 +474,7 @@ def publish(root: Path = ROOT, jobs: int | None = None) -> Path:
 def warm_nginx(out: Path, waves: int = WARM_WAVES) -> int:
     """Ask nginx (CIP_NGINX_URL) for every this-week cross-tab of each weekly tracker's newest wave, as the screen asks for them (each
     question, both orders of every pair of cuts), so the first people to open a new wave find them already cached.
-    One at a time, resting as long as each took: at most half the one core, people's requests always go first. Other
+    One at a time, resting three times as long as each took: a quarter of the one core at most. Other
     weeks and waves are built on their first click (tens of ms) and cached from then on."""
     base = os.environ.get("CIP_NGINX_URL", "").rstrip("/")
     if not base:
@@ -491,7 +519,7 @@ def popular_urls(limit: int = POPULAR) -> list[str]:
 
 def ask_nginx(urls: list[str], what: str) -> int:
     """Ask nginx (CIP_NGINX_URL) for each URL as a signed-in reader would, so its answer is cached. One at a time,
-    resting as long as each took: at most half the core, people's requests always go first."""
+    resting three times as long as each took: a quarter of the core at most, people's requests always go first."""
     base = os.environ.get("CIP_NGINX_URL", "").rstrip("/")
     if not base or not urls:
         return 0
@@ -511,7 +539,9 @@ def ask_nginx(urls: list[str], what: str) -> int:
         except OSError:
             return False
         finally:
-            time.sleep(time.perf_counter() - took)   # rest as long as it took: half the core at most
+            # rest 3x as long as it took: ~6,000 warm-up requests after a publish, resting 1x, held half the one core
+            # (Dec 2026 audit); 3x leaves people three quarters of it
+            time.sleep(3 * (time.perf_counter() - took))
     start = time.perf_counter()
     ok = sum(map(get, urls))
     log.info("Warmed nginx: %d of %d %s in %.0f s", ok, len(urls), what, time.perf_counter() - start)

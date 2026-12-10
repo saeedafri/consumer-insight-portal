@@ -119,7 +119,8 @@ def test_the_workbook_keeps_the_history_and_the_teams_format(tmp_path):
     history = history_of(old)
     new = consumer_health.wave_rows({**WAVE, "wave_date": "2027-01-04", "source_ref": "selfserve/58f/270100"},
                        [person(1, "2027-01-04 12:00:00", "01/04/2027 11:50")], set())
-    path = consumer_health.save(tmp_path, history, new, [consumer_health.qa_line(WAVE, new)])
+    cells = [[r.get(c) for c in history["header"]] for r in new]   # as cip_weeks hands them over
+    path = consumer_health.save(tmp_path, history, cells, [consumer_health.qa_line(WAVE, new)])
     assert path.name == "Consumer_Health_Raw_Respondent_Data_Chronological_2026_2027.xlsx"
     book = load_workbook(path)
     assert book.sheetnames == ["Read Me", "2026", "2027", "Source QA", "Data Dictionary"]

@@ -467,13 +467,29 @@ def sign_ins(since: str) -> list[dict]:
 # (on /home, Azure's network storage) made GET /admin/metrics 2 s on staging and 145 ms on a Mac (12 Nov 2026); held
 # here, a refresh is ~2 ms on the same files. They are at most a minute old, the dashboard's own refresh interval.
 LOG_LISTS = {"machine": [], "problems": [], "restarts": [], "etl": [], "sign_ins": []}
+# (list, how it is read, the log files it reads): a list is read again only when one of its files changed (LOG_STAMPS),
+# so a quiet minute reads none of the ~28 MB of tails
+LOG_SOURCES = (("machine", machine_series, ("machine",)), ("problems", problems, ("api", "nginx-error", "etl")),
+               ("restarts", restarts, ("container",)), ("etl", etl_runs, ("etl",)), ("sign_ins", sign_ins, ("api",)))
+LOG_STAMPS: dict[str, tuple] = {}   # list → (path, size, mtime) of each of its files when it was last read
 
 
 def read_log_lists() -> None:
     """Re-read the machine samples, problems, restarts, ETL runs and sign-ins from the logs, every time range at once:
     the lists are in time order, so metrics() keeping a range afterwards gives what reading with that range gave."""
-    LOG_LISTS.update(machine=machine_series(""), problems=problems(""), restarts=restarts(""), etl=etl_runs(""),
-                     sign_ins=sign_ins(""))
+    for name, read, sources in LOG_SOURCES:
+        stamp = tuple(file_stamp(path_of(source)) for source in sources)
+        if LOG_STAMPS.get(name) != stamp:
+            LOG_LISTS[name], LOG_STAMPS[name] = read(""), stamp
+
+
+def file_stamp(path: Path) -> tuple | None:
+    """(path, size, last change) of a log file, None when it is not there: read_log_lists' "has it changed"."""
+    try:
+        found = path.stat()
+    except OSError:
+        return None
+    return str(path), found.st_size, found.st_mtime_ns
 
 
 def time_range(minutes: int, start: str, end: str) -> tuple[str, str]:
@@ -623,9 +639,17 @@ def ist(when: str) -> str:
 
 
 @router.get("/metrics/download")
-def download(minutes: int = Query(60, ge=5, le=400 * 24 * 60), who: dict = Depends(LOGS_PAGE), start: str = "", end: str = "") -> Response:
+async def serve_download(minutes: int = Query(60, ge=5, le=400 * 24 * 60), who: dict = Depends(LOGS_PAGE), start: str = "",
+                         end: str = "") -> Response:
+    """The Logs workbook's route: counted and built one at a time like every export (api/main.py build_export)."""
+    from api.main import build_export   # imported here: api/main.py imports this file
+    return await build_export(who["email"], download, minutes, who, start, end)
+
+
+def download(minutes: int, who: dict, start: str = "", end: str = "") -> Response:
     """The Logs page for a time range as one workbook: a sheet per table, the per-minute (or per-hour) figures with their
-    charts, every visitor, and the requests of the current request log in the range. Built on demand, never stored."""
+    charts, every visitor, and the requests of the current request log in the range. Built on demand, never stored
+    (serve_download, in a thread)."""
     from openpyxl import Workbook   # imported on use, as in api/exports.py: it costs the API ~25 MB
     from openpyxl.chart import BarChart, LineChart, Reference
     from openpyxl.styles import Font

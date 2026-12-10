@@ -6,7 +6,7 @@
 // out yet (a combined question, an "among" group) shows its headline, tiles and chart as before. A question it cannot place
 // shows the closest survey questions. The look follows the manager's ask-cip-in-platform-v4.html (28 Nov 2026): the question
 // as a chat bubble, the direct answer large and bold, an earlier answer folded to one line, one Export (Excel, with the chart).
-import { Fragment, useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { allowed, send, suggestAsk, useAskHistory, useMe } from "../api";
 import type { Answer, AskChart, AskLayout, AskOffer } from "../api";
@@ -160,10 +160,13 @@ function Figures({ table }: { table: NonNullable<Answer["table"]> }) {
 }
 
 function Reply({ question, answer, folded, onAsk, onMarket }: { question: string; answer: Answer; folded: boolean; onAsk: (q: string, key?: string, correction?: boolean, patch?: Record<string, unknown>) => void; onMarket: (m: Market) => void }) {
-  useTheme();
+  const theme = useTheme();
   const [opened, open] = useState(false);
   const layout = answer.layout ?? null;
   const chart = answer.chart;
+  // built once per answer and theme: a keystroke in the question box redraws this reply, never its chart's canvas
+  const chartOption = useMemo(() => layout ? layoutOption(layout.chart) : chart && chart.type !== "heatmap" ? option(chart) : undefined,
+    [layout, chart, theme]);
   const source = answer.sources[0];
   const alternative = answer.suggestions.find(s => s.alt);   // drawn only on an answer with figures
   const me = useMe().data;
@@ -245,9 +248,9 @@ function Reply({ question, answer, folded, onAsk, onMarket }: { question: string
               {!!layout.chart.grains?.length && <span className="seg" role="group" aria-label="Period">{layout.chart.grains.map(g =>
                 <button key={g} type="button" aria-pressed={layout.chart.grain === g} onClick={() => onAsk(withPeriod(question, GRAIN_WORDS[g] ?? ""), source.key)}>{g}</button>)}</span>}
             </div>}</div>
-          {layout ? <EChart option={layoutOption(layout.chart)} height={height} label={layout.lead} />
+          {layout ? <EChart option={chartOption!} height={height} label={layout.lead} />
             : chart?.type === "heatmap" ? <Heatmap chart={chart} />
-            : chart && <EChart option={option(chart)} height={height} label={answer.headline || question} />}
+            : chart && <EChart option={chartOption!} height={height} label={answer.headline || question} />}
           {(lineFoot || !!layout?.notes.length || !!answer.notes?.length) && <p className="small muted ask-foot">
             {[lineFoot, ...(layout?.notes ?? []), ...(layout ? [] : answer.notes ?? [])].filter(Boolean).join(" ")}</p>}
         </div>}

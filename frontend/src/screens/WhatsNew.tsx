@@ -4,6 +4,12 @@ import { Link } from "react-router";
 
 type Entry = { title: string; body: string; shot?: string; alt?: string; link?: [string, string] };
 const RELEASES: { date: string; entries: Entry[] }[] = [{
+  date: "11 December 2026",
+  entries: [
+    { title: "Faster screens and a lighter server, checked against the best advice on web speed",
+      body: "We read 30 of the most-watched talks and tutorials on web speed, caching, memory and search, plus Reddit threads and short explainers, checked the portal against them and fixed what applied. Activities & retailers, Spending pressure and Consumer sentiment now download only the tab on screen (Activities & retailers opens on 112 KB instead of 307 KB). Home asks for its figures together with the page, and Trends, Compare and Audiences ask for a question's figures without waiting for the wave's book. Turning weighting on no longer reloads the wave or shows a loading screen, and Trackers reuses a week it already has. Typing in Ask CIP no longer redraws the charts of earlier answers, hovering in Cross-tabs no longer redraws the tables, and the Survey Library filter and the Logs search stay smooth while you type. Asking or saving after a pause no longer fails as busy, board decks and the Logs workbook wait their turn like every other download, many people opening the same new figures after a publish start one build instead of up to eight, and old data versions are let go from memory. The weekly publish and the 30-minute fieldwork check repeat less work: only the surveys just collected are rebuilt, the Consumer Health workbook only when a US week changed, and each wave's answers are read from the database once. The public pages no longer scroll sideways at 1024 pixels wide. Every figure is the same as before." },
+  ],
+}, {
   date: "10 December 2026",
   entries: [
     { title: "Faster first visits: In store vs online, the databanks and Trackers",

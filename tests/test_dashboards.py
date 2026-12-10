@@ -233,3 +233,20 @@ def test_a_trackers_every_week_is_published_in_one_file(tmp_path):
     history = json.loads(gzip.decompress((folder / "history.json.gz").read_bytes()))
     assert {k: d["wave"]["survey_id"] for k, d in history.items()} == {"410": 410, "415": 415}
     assert history["415"]["list_heads"]["top"] == "Top platforms"   # the weeks as served, with their headings
+
+
+def test_each_trackers_history_is_written_before_the_next_trackers_weeks_are_read(tmp_path, monkeypatch):
+    """Every tracker's weeks were held at once until the last history was written (Dec 2026 audit): one at a time now."""
+    import gzip
+    import json
+    from pathlib import Path
+    for code in ("genai", "social_commerce"):
+        (tmp_path / f"api/v1/dashboards/{code}").mkdir(parents=True)
+        for sid in (410, 415):
+            (tmp_path / f"api/v1/dashboards/{code}/{sid}.json.gz").write_bytes(gzip.compress(json.dumps({"wave": sid}).encode()))
+    events, real = [], Path.read_bytes
+    monkeypatch.setattr(Path, "read_bytes", lambda self: events.append(f"read {self.parent.name}") or real(self))
+    dashboards.write_histories(tmp_path, lambda path, data: events.append(f"write {path.parent.name}") or 1)
+    codes = [e.split()[1] for e in events if e.startswith("write")]
+    assert sorted(codes) == ["genai", "social_commerce"]
+    assert events == [e for code in codes for e in (f"read {code}", f"read {code}", f"write {code}")]   # its weeks, its history

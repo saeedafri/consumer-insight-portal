@@ -308,9 +308,9 @@ def drop_unlisted_items(survey_id: int, questions: list) -> int:
         if not unlisted:
             return 0
         answered = {r[0] for r in conn.execute(text(
-            "SELECT DISTINCT f.item_id FROM cip_field f JOIN cip_answer a ON a.field_id = f.field_id WHERE f.item_id IN :ids"
-            " AND (COALESCE(a.value_code, 0) <> 0 OR a.value_number IS NOT NULL OR a.value_text IS NOT NULL)")
-            .bindparams(bindparam("ids", expanding=True)), {"ids": unlisted})}
+            "SELECT DISTINCT f.item_id FROM cip_field f JOIN cip_answer a ON a.field_id = f.field_id AND a.survey_id = :s"
+            " WHERE f.item_id IN :ids AND (COALESCE(a.value_code, 0) <> 0 OR a.value_number IS NOT NULL OR a.value_text IS NOT NULL)")
+            .bindparams(bindparam("ids", expanding=True)), {"ids": unlisted, "s": survey_id})}
         gone = [item for item in unlisted if item not in answered]
         if gone:
             conn.execute(text("DELETE FROM cip_item WHERE item_id IN :ids").bindparams(bindparam("ids", expanding=True)),

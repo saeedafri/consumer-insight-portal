@@ -399,3 +399,119 @@ def test_a_second_export_waits_for_the_first_then_is_told_busy(monkeypatch):
             return "busy"
         return "ran"
     assert aio.run(held()) == "busy"
+
+
+def test_the_board_deck_and_the_logs_workbook_wait_for_the_one_export_slot(monkeypatch):
+    """Both skipped the slot and built on the event loop's thread pool unqueued (review, 11 Dec 2026): now build_export."""
+    from types import SimpleNamespace
+    from api import metrics, team
+    monkeypatch.setattr(api, "EXPORT_SLOTS", asyncio.Semaphore(1))
+    monkeypatch.setattr(api, "EXPORT_WAIT", 0.05)
+    monkeypatch.setattr(api.access, "spend", lambda email, kind: True)
+
+    async def while_another_builds():
+        await api.EXPORT_SLOTS.acquire()
+        for route in (team.serve_deck(1, SimpleNamespace(state=SimpleNamespace(email="ana@coresight.com"))),
+                      metrics.serve_download(60, {"email": "ana@coresight.com"})):
+            with pytest.raises(api.HTTPException) as busy:
+                await route
+            assert busy.value.status_code == 503
+    asyncio.run(while_another_builds())
+
+
+def test_a_tracker_view_is_unzipped_once_per_publish(client, monkeypatch):
+    """A filtered session's tracker view was unzipped and hashed (and the glance trimmed) on every request; a file
+    rewritten inside the live version (the Fieldwork check, a deploy's restore) is read again (review of 11 Dec 2026)."""
+    put(api.PUBLISHED, "reports", {"surveys": [415]})
+    put(api.PUBLISHED, "glance", {"surveys": [{"name": "US", "survey_id": 415, "cards": []}]})
+    real, reads = api.published_file, []
+    monkeypatch.setattr(api, "published_file", lambda *parts: reads.append(parts) or real(*parts))
+    for _ in range(3):
+        assert client.get("/api/v1/reports").status_code == 200
+        assert client.get("/api/v1/glance").status_code == 200
+    assert reads.count(("reports",)) == 1 and reads.count(("glance",)) == 1
+    put(api.PUBLISHED, "reports", {"surveys": [416]})   # rewritten in place: same path, same SERVING
+    put(api.PUBLISHED, "glance", {"surveys": [{"name": "US rewritten", "survey_id": 415, "cards": []}]})
+    assert b"416" in client.get("/api/v1/reports").body and b"US rewritten" in client.get("/api/v1/glance").body
+
+
+def test_askers_of_the_same_key_wait_for_one_build(tmp_path, monkeypatch):
+    """Ten people opening the same uncached view at once: one build, not ten each holding a build slot."""
+    monkeypatch.setattr(api, "PUBLISHED", tmp_path)
+    monkeypatch.setattr(api, "PUBLISHED_VERSION", "")
+    monkeypatch.setattr(api, "RESULTS", type(api.RESULTS)())
+    monkeypatch.setattr(api, "CACHED_BYTES", 0)
+    monkeypatch.setattr(api, "BUILD_SLOTS", asyncio.Semaphore(8))
+    builds = []
+
+    def build():
+        builds.append(1)
+        time.sleep(0.05)
+        return api.to_payload("same")
+
+    async def ask_together():
+        return await asyncio.gather(*(api.cached_payload(("together",), build) for _ in range(10)))
+    answers = asyncio.run(ask_together())
+    assert len(builds) == 1 and len({id(a) for a in answers}) == 1 and not api.BUILDING
+
+
+def test_a_new_ask_index_empties_the_caches_that_hold_the_old_one(tmp_path, monkeypatch):
+    """Caches keyed by an Index kept the old one (and its files) in memory after a publish."""
+    import functools
+    from api import ask_v2_run, assistant
+
+    class Index:
+        docs = {"q": {}}
+    monkeypatch.setattr(assistant, "INDEX", {"version": None, "index": None})
+    monkeypatch.setattr(assistant, "Index", lambda root, waves: Index())
+    monkeypatch.setattr(assistant, "settle", lambda index: None)
+    held = functools.lru_cache(maxsize=2)(lambda index: index)
+    monkeypatch.setattr(ask_v2_run, "codes_of", held)
+    held(assistant.index_for(tmp_path, "first", []))
+    assistant.index_for(tmp_path, "first", [])
+    assert held.cache_info().currsize == 1          # the same version: kept
+    assistant.index_for(tmp_path, "second", [])
+    assert held.cache_info().currsize == 0
+
+
+def test_unchanged_logs_are_not_read_again(tmp_path, monkeypatch):
+    """The minute loop re-read ~28 MB of log tails even when no log had changed."""
+    from api import logs, metrics
+    monkeypatch.setattr(logs, "LOGS", tmp_path)
+    monkeypatch.setattr(metrics, "LOG_STAMPS", {})
+    monkeypatch.setattr(metrics, "LOG_LISTS", dict(metrics.LOG_LISTS))
+    real, reads = metrics.tail, []
+    monkeypatch.setattr(metrics, "tail", lambda path, *rest: reads.append(path.name) or real(path, *rest))
+    line = "2026-12-01 10:00:00,1 INFO    cip.signin | sign-in: {} role=analyst via demo from 10.1.2.3\n"
+    (tmp_path / "api.log").write_text(line.format("ana@coresight.com"))
+    metrics.read_log_lists()
+    first, reads[:] = dict(metrics.LOG_LISTS), []
+    metrics.read_log_lists()
+    assert reads == [] and metrics.LOG_LISTS == first
+    with (tmp_path / "api.log").open("a") as f:
+        f.write(line.format("pat@acme.com"))
+    metrics.read_log_lists()
+    assert reads == ["api.log", "api.log"] and len(metrics.LOG_LISTS["sign_ins"]) == 2   # problems and sign-ins read it
+
+
+def test_ask_history_reads_the_details_off_the_event_loop(monkeypatch):
+    """Up to 300 JSON details were parsed on the event loop: now in the same thread as the database read."""
+    from datetime import datetime
+    from types import SimpleNamespace
+    rows = [(datetime(2026, 12, 1), "typed", '{"asked_as": "Who shops on Amazon?"}'), (datetime(2026, 11, 30), "cut short", '{"asked_as": "x')]
+
+    class Connection:
+        def __enter__(self): return self
+        def __exit__(self, *exc): return False
+        def execute(self, *args): return SimpleNamespace(all=lambda: rows)
+
+    async def publishing(who):
+        raise api.HTTPException(503)
+    threads = []
+    monkeypatch.setattr(api, "get_engine", lambda name: SimpleNamespace(connect=Connection))
+    monkeypatch.setattr(api, "ask_index", publishing)
+    monkeypatch.setattr(api, "json", SimpleNamespace(loads=lambda text: threads.append(threading.get_ident()) or json.loads(text)))
+    found = asyncio.run(api.ask_history({"email": "ana@coresight.com", "features": ["ask"]}))
+    assert found == {"questions": [{"question": "Who shops on Amazon?", "asked_at": "2026-12-01T00:00:00"},
+                                   {"question": "cut short", "asked_at": "2026-11-30T00:00:00"}], "suggestions": []}
+    assert len(threads) == 2 and threading.get_ident() not in threads

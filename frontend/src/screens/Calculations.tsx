@@ -52,7 +52,7 @@ export default function Calculations() {
   const listed = waves.filter(w => w.listed !== false && w.rows_built !== 0);
   const latest = listed.find(w => w.survey_family === "CSI-US" && w.study_type === "tracker");
   // the unweighted book whatever the Weighted switch says: the worked sums count people
-  const book = useQuery({ queryKey: ["book", latest?.survey_id ?? 0, false], queryFn: () => bookOf(latest!.survey_id, false), enabled: !!latest, staleTime: 5 * 60_000 }).data;
+  const book = useQuery({ queryKey: ["book", latest?.survey_id ?? 0, false], queryFn: () => bookOf(latest!.survey_id), enabled: !!latest, staleTime: 5 * 60_000 }).data;
   const isAdmin = !!me?.permissions?.includes("admin_pages");
   return <div className="stack calc-page">
     <div className="page-head"><div>

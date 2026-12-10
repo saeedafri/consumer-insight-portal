@@ -117,12 +117,14 @@ def _multi_sql(cohort_id: Optional[int]) -> str:
 
 def _fill_rows(conn, survey_id: int) -> None:
     """The wave's answers with every cut, twice — MySQL cannot open one
-    temporary table twice in a statement, and the multi base self-joins."""
+    temporary table twice in a statement, and the multi base self-joins.
+    The answer join runs once; the second copy is taken from the first."""
     rows = ANSWER_ROWS.format(cuts=ANSWER_CUTS)
     for table in ("cip_tmp_cube", "cip_tmp_cube2"):
         conn.execute(text(f"CREATE TEMPORARY TABLE IF NOT EXISTS {table} AS {rows} AND 1 = 0"), {"sid": 0})
         conn.execute(text(f"DELETE FROM {table}"))
-        conn.execute(text(f"INSERT INTO {table} {rows}"), {"sid": survey_id})
+    conn.execute(text(f"INSERT INTO cip_tmp_cube {rows}"), {"sid": survey_id})
+    conn.execute(text("INSERT INTO cip_tmp_cube2 SELECT * FROM cip_tmp_cube"))
 
 
 def build_cube(survey_id: int, cohort_ids: Optional[Sequence[Optional[int]]] = None, conn=None) -> int:

@@ -157,10 +157,11 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .signin-box .btn.primary { font-size: 15px; min-height: 0; }
 .small { font-size: 14px; }
 
-@media (max-width: 900px) {
-  .site-brand span { display: none; }
-  .site-links { display: none; }
-}
+/* the whole header needs 1057 px (it ran 5 px past the edge at 1024, 11 Dec 2026): below 1100 px its parts sit closer
+   (1009 px), below 1020 px the name beside the logo goes, below 900 px the links */
+@media (max-width: 1100px) { .site-head { gap: 12px; } .site-links a { padding: 8px 6px; } }
+@media (max-width: 1020px) { .site-brand span { display: none; } }
+@media (max-width: 900px) { .site-links { display: none; } }
 @media (max-width: 860px) {
   .front, .api, .inside { grid-template-columns: 1fr; gap: 36px; }
   .inside-head { position: static; }

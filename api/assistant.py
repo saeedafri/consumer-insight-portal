@@ -34,7 +34,7 @@ from datetime import date, timedelta
 import numpy as np
 import yaml
 
-from api import ask_figures, ask_model, ask_plan, ask_reader, ask_rescue
+from api import ask_engine, ask_figures, ask_model, ask_plan, ask_reader, ask_rescue, ask_v2_plan, ask_v2_run
 from api.ask_engine import bit_mask, question_in
 from api import ask_layout
 from api.ask_index import FRAME_WORDS, LEARNED, STOP, Index, in_period, name_key, read_json, stems
@@ -124,6 +124,10 @@ def index_for(root: Path, version: str, waves: list[dict]) -> Index:
             threading.Thread(target=settle, args=(INDEX["index"],), daemon=True, name="ask-vectors").start()
             with ANSWERS_LOCK:
                 clear_answers()
+            # these keep their answers by Index or by a versioned file: emptied, the old Index and its files can be freed
+            for cached in (ask_v2_run.concept, ask_v2_run.codes_of, ask_v2_run.key_of_code, ask_v2_plan.rare_words,
+                           ask_engine.people_of, weights_of):
+                cached.cache_clear()
         return INDEX["index"]
 
 

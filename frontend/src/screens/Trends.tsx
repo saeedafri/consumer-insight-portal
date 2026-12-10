@@ -53,8 +53,10 @@ export default function Trends() {
   const column = (COLUMNS.includes(params.get("col") as Column) ? params.get("col") : "Total") as Column;
   const [dim, value] = CUT_OF[column];
   const waves = useWaves().data ?? [];
-  const familySize = waves.filter(w => w.survey_family === book?.wave.survey_family && w.study_type === book?.wave.study_type && w.rows_built !== 0).length;
-  const file = useQuestion(familySize > 1 ? book?.wave : undefined, question?.id ?? "");   // one wave: nothing to trend
+  // the wave from the list and the code from the address: the question file downloads beside the book, not after it
+  const wave = waves.find(w => w.survey_id === id) ?? book?.wave;
+  const familySize = waves.filter(w => w.survey_family === wave?.survey_family && w.study_type === wave?.study_type && w.rows_built !== 0).length;
+  const file = useQuestion(familySize > 1 ? wave : undefined, question?.id ?? code ?? "");   // one wave: nothing to trend
   const joined = useMemo(() => file.data && withJoined(file.data), [file.data]);   // the wording's weeks under other codes too
   const cells = useMemo(() => joined && cellsOf(joined), [joined]);
   const trend = { error: file.error, data: useMemo(() => joined && cells && toTrend(joined, cells, dim, value), [joined, cells, dim, value]) };

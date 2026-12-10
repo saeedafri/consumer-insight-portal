@@ -88,7 +88,7 @@ const router = createBrowserRouter([{
 }], { basename: "/app" });
 
 // the first screen's chunk starts downloading now, in parallel with React's first render, not after the router matches it
-if (location.pathname === "/app/") void import("./screens/Library");
+if (/^\/app\/?$/.test(location.pathname)) void import("./screens/Home");
 else if (/^\/app\/w\/\d+\/?$/.test(location.pathname)) void import("./screens/Overview");
 
 export default function Portal() {

@@ -480,13 +480,18 @@ function ProblemLine({ source, line, headers }: { source: string; line: string; 
 // ---- The raw logs, one page at a time -------------------------------------------------------------------------------
 function RawLogs({ headers, token }: { headers: Record<string, string>; token: string }) {
   const [source, setSource] = useState("api");
+  const [typed, setTyped] = useState("");   // the Contains box; q, what is searched, follows it once typing pauses
   const [q, setQ] = useState("");
   const [page, setPage] = useState(1);
   const [answer, setAnswer] = useState<LogPage | null>(null);
   const [problem, setProblem] = useState("");
   const [tick, setTick] = useState(0);
 
-  useEffect(() => { setPage(1); }, [source, q]);   // a new log or filter starts at its newest page
+  // a new filter starts at its newest page, set together so one request goes, not one per key and another for page 1
+  useEffect(() => {
+    const wait = setTimeout(() => { setQ(typed); setPage(1); }, 250);
+    return () => clearTimeout(wait);
+  }, [typed]);
   useEffect(() => {
     const ask = new AbortController();
     const query = new URLSearchParams({ source, q, lines: String(PER_PAGE), page: String(page) });
@@ -519,11 +524,11 @@ function RawLogs({ headers, token }: { headers: Record<string, string>; token: s
   return <Card fold title="Raw logs" sub={`Newest first, ${PER_PAGE} lines a page, the whole current file page by page, times in India time (the files themselves keep the servers' UTC); the newest page refreshes every minute while this tab is in view. Older files: Older logs, below.`}>
     <div style={{ display: "flex", flexWrap: "wrap", gap: 10, alignItems: "end" }}>
       <label>Log<br />
-        <select value={source} onChange={e => setSource(e.target.value)}>
+        <select value={source} onChange={e => { setSource(e.target.value); setPage(1); }}>
           {(answer?.sources ?? [{ id: source, label: source, bytes: null }]).map(s => <option key={s.id} value={s.id}>{s.label}{s.id === "security" ? "" : ` (${fileSize(s.bytes)})`}</option>)}
         </select>
       </label>
-      <label>Contains<br /><input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="error, 503, an email…" /></label>
+      <label>Contains<br /><input type="search" value={typed} onChange={e => setTyped(e.target.value)} placeholder="error, 503, an email…" /></label>
       <button className="btn" onClick={() => setTick(t => t + 1)}>Refresh</button>
       {source !== "security" && <button className="btn" onClick={download}>Download</button>}
     </div>

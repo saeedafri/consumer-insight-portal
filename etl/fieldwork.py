@@ -23,7 +23,8 @@ Who calls it:
              a failure is logged and never stops the load.
   python -m etl.fieldwork   at each server start (deploy/etl-loop.sh, in the background): every survey still missing
              a record, then the published files refreshed, so a deploy never shows an empty Fieldwork screen.
-  publish()  etl/publish.py write_views, from the table (no Forsta call):
+  publish()  etl/publish.py write_views, from the table (no Forsta call); scripts/weekly_forsta.py's 30-minute check
+             rebuilds only the surveys it just kept (only=…):
              api/v1/admin/fieldwork.json.gz  the admins' Fieldwork screens (frontend/src/screens/Fieldwork.tsx and
                                              FieldworkSurvey.tsx): everything
              api/v1/fieldwork.json.gz        the same surveys for the roles the super admin lets see Fieldwork (the
@@ -226,9 +227,10 @@ def company_part(company: dict, kind: str):
     return next(iter(found.values()), None) if isinstance(found, dict) else found
 
 
-def publish_forsta(out: Path, write, kept: dict, company: dict, waves: dict, not_loaded: list) -> int:
+def publish_forsta(out: Path, write, kept: dict, company: dict, waves: dict, not_loaded: list, only: list | None = None) -> int:
     """The Forsta admin screens (frontend/src/screens/Forsta.tsx): api/v1/admin/forsta (the company's records and one
-    line per survey) and api/v1/admin/forsta/<key> per survey (survey_page). Everything Forsta gave, grouped."""
+    line per survey) and api/v1/admin/forsta/<key> per survey (survey_page). Everything Forsta gave, grouped. With
+    `only`, kept holds just those surveys: the other surveys' lines come from the published file (see publish)."""
     size, lines, files = 0, [], exported()
     for path, record in kept.items():
         page = survey_page(record, (waves.get(path) or {}).get("survey_id"), files.get(path))
@@ -240,6 +242,8 @@ def publish_forsta(out: Path, write, kept: dict, company: dict, waves: dict, not
                       "splits": list(page["splits"]), "launch_warnings": sum(len(v) for v in page["launch_warnings"].values()),
                       "warnings": page["warnings"]["counts"],
                       "check": page["check"] and {k: page["check"][k] for k in ("tables", "cells", "equal")} | {"differs": len(page["check"]["differs"])}})
+    if only is not None:
+        lines = with_published(out / "api/v1/admin/forsta", lines)
     lines.sort(key=lambda line: line["launched"] or "", reverse=True)
     return size + write(out / "api/v1/admin/forsta", {
         "surveys": lines, "warnings_summary": company.get("warnings_summary") or [],
@@ -251,14 +255,19 @@ def publish_forsta(out: Path, write, kept: dict, company: dict, waves: dict, not
         "not_loaded": not_loaded, "collected": company.get("fetched_at")})
 
 
-def records() -> dict[str, dict]:
-    """Every kept answer, as {forsta path ('' for the company): {kind: data, 'fetched_at': when}}, without the saved
-    reports' tables and files (megabytes: survey_part() reads them one survey at a time)."""
+def records(only: list[str] | None = None) -> dict[str, dict]:
+    """Every kept answer (or, with `only`, those surveys' and the company's), as {forsta path ('' for the company):
+    {kind: data, 'fetched_at': when}}, without the saved reports' tables and files (megabytes: survey_part() reads
+    them one survey at a time)."""
     found: dict[str, dict] = {}
+    sql = ("SELECT forsta_path, kind, fetched_at, payload FROM cip_forsta_record"
+           " WHERE kind NOT IN ('saved_runs', 'crosstab_check') AND kind NOT LIKE 'saved_%:%'")   # only the files have a colon
+    query, params = text(sql), {}
+    if only is not None:
+        query = text(sql + " AND forsta_path IN :paths").bindparams(bindparam("paths", expanding=True))
+        params = {"paths": ["", *only]}
     with get_engine("app").connect() as conn:
-        for path, kind, fetched, payload in conn.execute(text(
-                "SELECT forsta_path, kind, fetched_at, payload FROM cip_forsta_record"
-                " WHERE kind NOT IN ('saved_runs', 'crosstab_check') AND kind NOT LIKE 'saved_%:%'")):   # only the files have a colon
+        for path, kind, fetched, payload in conn.execute(query, params):
             body = gzip.decompress(payload)
             found.setdefault(path, {"path": path})[kind] = body.decode("utf-8", "replace") if kind == "survey_xml" else json.loads(body)
             found[path]["fetched_at"] = max(str(fetched), found[path].get("fetched_at", ""))
@@ -453,9 +462,9 @@ def explain(why: dict | None, record: dict) -> tuple[list, list]:
     return causes, hours
 
 
-def summary(record: dict, wave: dict | None, why: dict | None = None) -> dict:
+def summary(record: dict, wave: dict | None, why: dict | None = None, rules: dict | None = None) -> dict:
     """One survey's line on the Fieldwork screen, and its own page: drop-out pages, why people left, quota cells,
-    timelines and Forsta details."""
+    timelines and Forsta details. rules: its logic(), parsed once by publish."""
     info, completions = record.get("survey") or {}, record.get("completions") or {}
     opened, qualified = number(completions, "clickthrough"), number(completions, "qualified")
     median = number(completions, "completionTimeMedian")
@@ -489,31 +498,45 @@ def summary(record: dict, wave: dict | None, why: dict | None = None) -> dict:
             "timeline": sorted(timeline), "terms": terms, "saved_reports": saved, "category": info.get("category"),
             "can_archive": (record.get("can_archive") or {}).get("message"), "tasks": len(record.get("tasks") or []),
             "layouts": len(record.get("layouts") or []), "datasources": len(record.get("datasources") or []),
-            "conditions": len(logic(record["survey_xml"])["questions"]) if record.get("survey_xml") else None,
+            "conditions": len(rules["questions"]) if rules else None,
             "causes": causes, "hours": hours, "quota_cells": cells}
 
 
-def publish(out: Path, write) -> int:
-    """Called by etl/publish.py write_views: the admins' Fieldwork file and each wave's logic file, from the kept
-    records and the published waves (to name each survey's wave). Returns the bytes written; nothing before the
-    first collection (no table yet)."""
+def with_published(file: Path, fresh: list[dict]) -> list[dict]:
+    """The survey lines already in a published file, each one rebuilt this run put in its place (publish(only=…))."""
+    published = json.loads(gzip.decompress(file.with_name(file.name + ".json.gz").read_bytes()))["surveys"]
+    return list(({line["path"]: line for line in published} | {line["path"]: line for line in fresh}).values())
+
+
+def publish(out: Path, write, only: list[str] | None = None) -> int:
+    """Called by etl/publish.py write_views (only=None: every survey) and by scripts/weekly_forsta.py's 30-minute
+    check (only: the surveys whose record it just kept; every survey took ~146 s a run while one was in field). With `only`,
+    just those surveys' files are rebuilt; the other surveys' records, waves and respondents have not changed since
+    the last publish, so their files and lines stay as published. Writes the admins' Fieldwork file and each wave's
+    logic file, from the kept records and the published waves (to name each survey's wave). Returns the bytes
+    written; nothing before the first collection (no table yet)."""
     engine = get_engine("app")
     if "cip_forsta_record" not in inspect(engine).get_table_names():
         return 0
-    kept = records()
+    if only is not None and not all((out / f"api/v1/admin/{name}.json.gz").exists() for name in ("fieldwork", "forsta")):
+        only = None   # nothing published yet to keep: build every survey
+    kept = records(only)
     company = kept.pop("", {})
     waves = {w.get("source_ref"): w for w in json.loads(gzip.decompress((out / "api/v1/waves.json.gz").read_bytes()))}
-    size = 0
+    size, rules = 0, {}
     for path, record in kept.items():   # each wave's question conditions (the /logic API), for every wave whose survey.xml is kept
-        wave = waves.get(path)
-        if wave and record.get("survey_xml"):
+        if record.get("survey_xml"):
             try:
-                size += write(out / "api/v1/waves" / str(wave["survey_id"]) / "logic", logic(record["survey_xml"]))
+                rules[path] = logic(record["survey_xml"])
             except ET.ParseError as exc:
                 log.warning("survey.xml of %s does not parse: %s", path, exc)
+        if path in waves and path in rules:
+            size += write(out / "api/v1/waves" / str(waves[path]["survey_id"]) / "logic", rules[path])
     why = reasons([waves[p]["survey_id"] for p in kept if p in waves])
-    surveys = sorted((summary(r, waves.get(p), why.get((waves.get(p) or {}).get("survey_id"))) for p, r in kept.items()),
-                     key=lambda s: s.get("launched") or "", reverse=True)
+    surveys = [summary(r, waves.get(p), why.get((waves.get(p) or {}).get("survey_id")), rules.get(p)) for p, r in kept.items()]
+    if only is not None:
+        surveys = with_published(out / "api/v1/admin/fieldwork", surveys)
+    surveys.sort(key=lambda s: s.get("launched") or "", reverse=True)
     latest = {}   # Forsta lists a survey once per archiving: its latest one decides when it goes
     for a in sorted(company.get("archived") or [], key=lambda a: a.get("archived_at") or ""):
         latest[a.get("survey_path")] = a
@@ -530,7 +553,7 @@ def publish(out: Path, write) -> int:
     size += write(out / "api/v1/admin/fieldwork", {
         "surveys": surveys, "archive": archive, "retention": list((company.get("retention") or {}).values()),
         "not_loaded": not_loaded, "planned": planned, "collected": company.get("fetched_at")})
-    size += publish_forsta(out, write, kept, company, waves, not_loaded)
+    size += publish_forsta(out, write, kept, company, waves, not_loaded, only)
     shared = [{**s, "timeline": [[when, None, what] for when, _, what in s["timeline"]]} for s in surveys]   # no Forsta user emails
     return size + write(out / "api/v1/fieldwork", {"surveys": shared, "archive": [], "not_loaded": [], "planned": [],
                                                     "collected": company.get("fetched_at")})

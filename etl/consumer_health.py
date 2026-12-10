@@ -285,10 +285,10 @@ def check_wave(wave: dict, people: list[dict], asked: set[str]) -> list[str]:
                if all(p.get(column) is None for p in people)])
 
 
-def cip_weeks(out: Path, history: dict) -> tuple[list[dict], list[dict], list[str]]:
-    """Rows and Source QA lines, oldest first, of every published US weekly wave outside the history's weeks: each new
-    week after it, and CIP's older weeks before it (SurveyMonkey, Qualtrics: 28 Dec 2020 to Aug 2023), and what the
-    rules do not cover in a new week (check_wave). A week that did not ask the activities question has no rows (five
+def cip_weeks(out: Path, history: dict) -> tuple[list[list], list[dict], list[str]]:
+    """Rows (lists in the history's column order) and Source QA lines, oldest first, of every published US weekly wave
+    outside the history's weeks: each new week after it, and CIP's older weeks before it (SurveyMonkey, Qualtrics: 28 Dec
+    2020 to Aug 2023), and what the rules do not cover in a new week (check_wave). A week that did not ask the activities question has no rows (five
     of autumn 2022); a new one like it is named in the problems."""
     # ponytail: the 119 older weeks never change but are read again each publish (6 min from India, 27 Nov 2026; staging
     # sits next to the database); keep them beside the history in cip_dataset_history if publishes slow down
@@ -305,25 +305,27 @@ def cip_weeks(out: Path, history: dict) -> tuple[list[dict], list[dict], list[st
                 problems += check_wave(wave, people, asked)
             if people and asked:
                 built = wave_rows(wave, people, asked)
-                rows += built
                 qa.append(qa_line(wave, built))
+                # kept as lists, not 73-key dicts (1.6 KB a row, its list 0.7 KB): tens of thousands of rows a publish
+                rows += [[row.get(c) for c in history["header"]] for row in built]
     return rows, qa, problems
 
 
-def save(folder: Path, history: dict, rows: list[dict], qa: list[dict]) -> Path:
+def save(folder: Path, history: dict, rows: list[list], qa: list[dict]) -> Path:
     """The whole workbook in the team's format, named for its years: Read Me (its figures recounted), one sheet per
-    year, Source QA, Data Dictionary; CIP's weeks before theirs first, then theirs as they are, then the newer ones.
-    openpyxl's write-only mode streams the cells to the file; the rows themselves are held once. Returns the file."""
+    year, Source QA, Data Dictionary; CIP's weeks (rows as cip_weeks gives them) before theirs first, then theirs as
+    they are, then the newer ones. openpyxl's write-only mode streams the cells to the file; the rows themselves are
+    held once. Returns the file."""
     header = history["header"]
-    first = min(r[header.index("Survey_Wave_Date")] for r in history["rows"])   # their first week
-    cells = lambda row: [row.get(c) for c in header]   # noqa: E731
-    older = [cells(r) for r in rows if r["Survey_Wave_Date"] < first]
-    all_rows = older + history["rows"] + [cells(r) for r in rows if r["Survey_Wave_Date"] >= first]
+    day = header.index("Survey_Wave_Date")
+    first = min(r[day] for r in history["rows"])   # their first week
+    older = [r for r in rows if r[day] < first]
+    all_rows = older + history["rows"] + [r for r in rows if r[day] >= first]
     lines = ([list(line.values()) for line in qa if line["Survey_Wave_Date"] < first] + history["source_qa"][1:]
              + [list(line.values()) for line in qa if line["Survey_Wave_Date"] >= first])
     figures = read_me_figures(header, all_rows, lines)
     if older:   # their note said no files before theirs: CIP's own records now fill those years
-        figures["Historical gap"] = settings()["history_note"].format(start=older[0][header.index("Survey_Wave_Date")], first=first)
+        figures["Historical gap"] = settings()["history_note"].format(start=older[0][day], first=first)
     book = Workbook(write_only=True)
     write_read_me(book.create_sheet("Read Me"), history["read_me"], figures)
     years = defaultdict(list)

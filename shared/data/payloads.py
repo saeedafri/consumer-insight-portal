@@ -99,11 +99,12 @@ def waves(dashboards: dict) -> list[dict]:
                       "dashboards": sorted(dashboards.get(r["survey_id"], []))}) for r in rows]
 
 
-def book(survey_id: int) -> dict:
+def book(survey_id: int, memo: dict | None = None) -> dict:
     """Every reportable question of one wave with Total, gender and generation columns, in the shape the
     dashboard was designed on: {n: {column: base}, questions: [{id, text, groups: [{label, base, rows:
     [{label, column: pct}]}]}]}. A grid row is a group; a multi-select item or a single-choice answer is
-    a row. Extra fields (type, section, per-column bases, prior week, flags) ride along."""
+    a row. Extra fields (type, section, per-column bases, prior week, flags) ride along. memo: etl/publish.py's, for
+    one publish run (remembered)."""
     columns = {(dim, value): name for name, dim, value in BANNER}
     with get_engine("app").connect() as conn:
         wave = conn.execute(text(
@@ -125,8 +126,9 @@ def book(survey_id: int) -> dict:
         people = conn.execute(text(   # qualified respondents per banner column
             "SELECT p.gender, p.generation, p.respondent_id FROM cip_profile p JOIN cip_respondent r ON r.respondent_id = p.respondent_id"
             " AND r.is_qualified = 1 WHERE p.survey_id = :s"), {"s": survey_id}).all()
-        mine = weighted(conn, survey_id, columns)
-        then = {key: weighted(conn, wave[key], {("total", "Total"): "Total"}, by_label=True)
+        mine = weighted(conn, survey_id, columns, memo=memo)
+        # the next week's and next year's books compare with these too: worked out once per publish (remembered)
+        then = {key: remembered(memo, ("labelled", wave[key]), lambda sid=wave[key]: labelled(conn, sid, memo))
                 for key in ("prior_survey_id", "ly_survey_id") if mine and wave.get(key)}
     n = {"Total": wave["qualified_n"]} | {name: 0 for name, _, _ in BANNER[1:]}
     for gender, generation, _ in people:
@@ -215,11 +217,27 @@ def open_group(coded: dict, groups_of: dict) -> dict:
     return {"label": "", "base": bases["Total"], "bases": dict(bases), "rows": rows}
 
 
-def weighted(conn, survey_id: int, columns: dict, by_label: bool = False) -> dict:
+MEMO_SIZE = 64   # entries one publish run keeps (remembered): ~20 waves, as a full rebuild must not hold every wave's
+
+
+def remembered(memo: dict | None, key, build):
+    """build(), kept in memo (one publish run's dict, etl/publish.py; None: not kept) so a wave's Census weights and
+    labelled figures are worked out once, not by its people file, its book and the books comparing with it. Past
+    MEMO_SIZE the oldest entries go: the next week's book asks soon after; next year's misses and works them out."""
+    if memo is None:
+        return build()
+    found = memo.get(key)
+    if found is None:
+        found = memo[key] = build()
+        for old in list(memo)[:-MEMO_SIZE]:
+            memo.pop(old, None)
+    return found
+
+
+def weighted(conn, survey_id: int, columns: dict, memo: dict | None = None) -> dict:
     """The wave's Census-weighted percentages from its respondent answers (srv_answer): {(qcode, item_id, option_id):
-    {column: pct}}, or keyed (qcode, item label, option code) to match another wave's rows. Empty when the wave has
-    no profile to weight on (every weight 1)."""
-    weights = weighting.wave_weights(conn, survey_id)
+    {column: pct}}. Empty when the wave has no profile to weight on (every weight 1)."""
+    weights = remembered(memo, ("weights", survey_id), lambda: weighting.wave_weights(conn, survey_id))
     if all(abs(w - 1) < 1e-9 for w in weights.values()):
         return {}
     dims = sorted({dim for dim, _ in columns if dim != "total"})
@@ -242,8 +260,14 @@ def weighted(conn, survey_id: int, columns: dict, by_label: bool = False) -> dic
         b = base.get((qcode, None if option == 0 else item, name))
         if b:
             out[(qcode, item, option)][name] = round(100 * count / b, 1)
-    if not by_label:
-        return dict(out)
+    return dict(out)
+
+
+def labelled(conn, survey_id: int, memo: dict | None) -> dict:
+    """The wave's weighted Total keyed (qcode, item label, option code), to match another wave's rows (book)."""
+    out = weighted(conn, survey_id, {("total", "Total"): "Total"}, memo=memo)
+    if not out:
+        return {}
     labels = conn.execute(text("SELECT qcode, item_id, option_id, item_label, option_code FROM srv_result"
                                " WHERE survey_id = :s AND dim = 'total'"), {"s": survey_id}).all()
     return {(q, normalise_text(label), code): out[(q, i, o)] for q, i, o, label, code in labels if (q, i, o) in out}
@@ -300,9 +324,10 @@ def _trend(qcode: str, dim: str, value: str, waves: list[dict], rows: list, vers
             "series": sorted(series.values(), key=lambda s: s["sort"])}
 
 
-def _family(conn, family: str, study_type: str) -> list[dict]:
+def family_waves(conn, family: str, study_type: str) -> list[dict]:
     """A family's built waves, oldest first, for its trends and question files: a parallel panel fielded the same week
-    as the main survey is left out (etl/serving.without_parallel_panels), or the week showed twice."""
+    as the main survey is left out (etl/serving.without_parallel_panels), or the week showed twice. etl/publish.py
+    reads it once per family and hands it to question() for each of the family's files."""
     panels, words = without_parallel_panels("s.title")
     return [dict(w) for w in conn.execute(text(
         "SELECT w.survey_id, w.wave_date FROM srv_wave w JOIN cip_survey s ON s.survey_id = w.survey_id"
@@ -327,7 +352,7 @@ def family_trend(family: str, study_type: str, qcode: str, dim: str, value: str)
     """The question's answers (Total, or one cut value) in every built wave of one family and study type, oldest
     first. Empty when nobody in that group answered."""
     with get_engine("app").connect() as conn:
-        waves = _family(conn, family, study_type)
+        waves = family_waves(conn, family, study_type)
         rows = conn.execute(text(_TREND_ROWS + " AND dim_value = :v").bindparams(bindparam("ids", expanding=True), bindparam("d", expanding=True)),
                             {"ids": [w["survey_id"] for w in waves] or [-1], "q": qcode, "d": [dim], "v": value}).mappings().all()
         rows = worded(conn, rows, qcode)
@@ -378,13 +403,14 @@ def pool(conn, survey_id: int, weeks: int) -> list[dict]:
     return chain(family, survey_id, weeks)
 
 
-def people(conn, survey_id: int) -> dict:
+def people(conn, survey_id: int, memo: dict | None = None) -> dict:
     """Who gave which answer in one wave, for Audiences (api/team.py): each respondent is one bit, so every cut value
     and every answer row is a bitset (hex) and an audience is ANDs plus bit counts, no database. A 2,300-person wave
     is ~250 KB raw. Respondent-level: published next to the book but never served (nginx and the API expose no route).
     {"cuts": {dim: {value: hex}}, "questions": {qcode: {"text": normalised wording, "rows": [[item_id, option_id,
     item_label, option_code, option_label], ...] in sort order, "bits": {"item_id,option_id": hex}}},
-    "weights": [each respondent's Census weight, bit order]}: Ask CIP's weighted figures for any group (21 Nov 2026)."""
+    "weights": [each respondent's Census weight, bit order]}: Ask CIP's weighted figures for any group (21 Nov 2026).
+    memo: etl/publish.py's, for one publish run (remembered)."""
     rows = conn.execute(text(
         f"SELECT respondent_id, qcode, item_id, option_id, {', '.join(CUTS)} FROM srv_answer"
         " WHERE survey_id = :s").execution_options(stream_results=True, max_row_buffer=1000), {"s": survey_id})
@@ -423,7 +449,7 @@ def people(conn, survey_id: int) -> dict:
     for (qcode, item, option), b in bits.items():
         if qcode in questions:
             questions[qcode]["bits"][f"{item},{option}"] = format(b, "x")
-    weights = weighting.wave_weights(conn, survey_id)
+    weights = remembered(memo, ("weights", survey_id), lambda: weighting.wave_weights(conn, survey_id))
     return {"cuts": {dim: {v: format(b, "x") for v, b in values.items()} for dim, values in cuts.items()}, "questions": questions,
             "weights": [round(weights.get(rid, 0.0), 4) for rid in sorted(respondents)]}
 
@@ -525,7 +551,7 @@ def family_wordings(family: str, study_type: str) -> dict[str, list[tuple[int, s
     """Every question wording in a family's waves: normalised wording -> [(survey_id, qcode, wording)], sorted. etl/publish.py
     reads it once per family and hands it to question() for each of the family's hundreds of question files."""
     with get_engine("app").connect() as conn:
-        ids = [w["survey_id"] for w in _family(conn, family, study_type)]
+        ids = [w["survey_id"] for w in family_waves(conn, family, study_type)]
         found = conn.execute(text("SELECT survey_id, qcode, qtext FROM cip_question WHERE survey_id IN :ids")
                              .bindparams(bindparam("ids", expanding=True)), {"ids": ids or [-1]}).all()
     index: dict = defaultdict(list)
@@ -582,23 +608,26 @@ def same_wording_rows(conn, wordings: dict, qcode: str, rows: list[dict]) -> tup
     return kept, sorted(codes)
 
 
-def question(family: str, study_type: str, qcode: str, wordings: dict | None = None) -> dict:
+def question(family: str, study_type: str, qcode: str, wordings: dict | None = None, waves: list[dict] | None = None) -> dict:
     """One question across every wave of its family, for every cut at once: what Compare and Trends draw from, so
     picking waves or a cut on screen needs no further request. The ETL publishes one per question (etl/publish.py),
-    passing the family's wordings; it holds the waves that asked the same question under another code too, and names
-    those codes in "codes" for the screens' source line. On the US weekly tracker an answer renamed over the years is
+    passing the family's wordings and waves; it holds the waves that asked the same question under another code too,
+    and names those codes in "codes" for the screens' source line. On the US weekly tracker an answer renamed over the years is
     one answer under today's name (config/weekly_topics.yml renamed_answers: Kroger gained "/Dillons/Fry's")."""
     wordings = family_wordings(family, study_type) if wordings is None else wordings
     with get_engine("app").connect() as conn:
-        waves = _family(conn, family, study_type)
+        waves = family_waves(conn, family, study_type) if waves is None else waves
         rows = conn.execute(text(_QUESTION_ROWS).bindparams(bindparam("ids", expanding=True)),
                             {"ids": [w["survey_id"] for w in waves] or [-1], "q": qcode}).mappings().all()
         rows = worded(conn, rows, qcode)
         borrowed, codes = same_wording_rows(conn, wordings, qcode, rows)
     topics = weekly_topics.settings()
     names = (topics.get("renamed_answers") or {}) if (family, study_type) == (topics["family"], topics["study_type"]) else {}
-    rows = [{**r, "item_label": names.get(r["item_label"], r["item_label"]),
-             "option_label": names.get(r["option_label"], r["option_label"])} for r in [*rows, *borrowed]]
+    rows = [*rows, *borrowed]
+    if names:   # renamed in place: worded() and same_wording_rows() made each row its own dict
+        for r in rows:
+            r["item_label"] = names.get(r["item_label"], r["item_label"])
+            r["option_label"] = names.get(r["option_label"], r["option_label"])
     country = next((code for code, c in countries().items() if c.get("family") == family), "US")
     data = question_from(qcode, waves, rows, countries().get(country, {}).get("cuts", {}))
     # the waves taken from other codes, by survey: Ask CIP joins a wording across codes itself and reads only a file's own

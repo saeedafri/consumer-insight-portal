@@ -4,6 +4,12 @@ Every feature, enhancement and update, newest first: the same entries as the por
 (`frontend/src/screens/WhatsNew.tsx`). Add each change to both; `tests/test_docs.py` fails if they differ.
 The API and the MCP connector are documented in [API.md](API.md).
 
+## 11 December 2026
+
+### Faster screens and a lighter server, checked against the best advice on web speed
+
+We read 30 of the most-watched talks and tutorials on web speed, caching, memory and search, plus Reddit threads and short explainers, checked the portal against them and fixed what applied. Activities & retailers, Spending pressure and Consumer sentiment now download only the tab on screen (Activities & retailers opens on 112 KB instead of 307 KB). Home asks for its figures together with the page, and Trends, Compare and Audiences ask for a question's figures without waiting for the wave's book. Turning weighting on no longer reloads the wave or shows a loading screen, and Trackers reuses a week it already has. Typing in Ask CIP no longer redraws the charts of earlier answers, hovering in Cross-tabs no longer redraws the tables, and the Survey Library filter and the Logs search stay smooth while you type. Asking or saving after a pause no longer fails as busy, board decks and the Logs workbook wait their turn like every other download, many people opening the same new figures after a publish start one build instead of up to eight, and old data versions are let go from memory. The weekly publish and the 30-minute fieldwork check repeat less work: only the surveys just collected are rebuilt, the Consumer Health workbook only when a US week changed, and each wave's answers are read from the database once. The public pages no longer scroll sideways at 1024 pixels wide. Every figure is the same as before.
+
 ## 10 December 2026
 
 ### Faster first visits: In store vs online, the databanks and Trackers

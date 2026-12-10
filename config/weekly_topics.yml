@@ -4,6 +4,8 @@
 # etl/weekly_topics.py reads this at every publish and writes api/v1/weekly/<topic>.json.gz from the US weekly tracker's
 # published question files (a topic's `family` names another tracker: China's); the screen only draws what it is given.
 # A topic's key is its address and its menu (config/access.yml features), unless it names its menu in `feature`.
+# A screen shows one tab at a time, so each tab also gets its own file (api/v1/weekly/<topic>/<tab>), unless the topic
+# says `together: true`: its screen draws every tab at once and reads the one file.
 #
 # Each tab is one question:
 #   codes     the question files holding it (newest code first): the tracker renumbered its questions, and an older
@@ -119,6 +121,7 @@ topics:
   channels:
     title: In store vs online
     lede: Percentage of respondents who bought each category in a store or online.
+    together: true
     tabs:
       - name: In a store
         codes: [q2, Q4]
@@ -139,6 +142,7 @@ topics:
     lede: Percentage of respondents who bought each category in a store or online.
     family: CSI-CN
     feature: channels   # the same menu as the US file
+    together: true
     tabs:
       - name: In a store
         codes: [Q5]

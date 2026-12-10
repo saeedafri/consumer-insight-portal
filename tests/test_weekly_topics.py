@@ -1,6 +1,7 @@
 """etl/weekly_topics.py: the weekly topic screens' figures (Activities & retailers, Spending pressure, Consumer
 sentiment & outlook), from small question files built here in the published layout (shared/data/payloads.question_from:
-waves [survey_id, date, version], answers [item, code, label], cuts [dim, value], cells w/c/a/n/b)."""
+waves [survey_id, date, version], answers [item, code, label], cuts [dim, value], cells w/c/a/n/b), and the API route
+that sends one tab's file (api/main.py weekly_tab)."""
 import gzip
 import json
 import re
@@ -9,6 +10,8 @@ import yaml
 
 from etl import weekly_topics
 from etl.weekly_topics import build, build_tab
+from shared.core import access
+from tests.test_access import RULES, call, portal, put, signed  # noqa: F401 — portal is a fixture
 
 TOTAL, MALE, NOT_SAY = ["total", "Total"], ["gender", "Male"], ["income_band", "Prefer not to answer"]
 
@@ -108,14 +111,41 @@ def test_every_topic_is_a_menu_and_every_tab_is_complete():
     assert all(tab["weeks"] == [] and tab["groups"] == [] for topic in built.values() for tab in topic["tabs"])
 
 
-def test_publish_reads_a_code_in_any_spelling_and_writes_one_file_per_topic(tmp_path):
-    """The server's disk tells q1 from Q1 (the Mac's does not): config's Q1 is read from a file spelled q1."""
+def test_publish_reads_a_code_in_any_spelling_and_writes_one_file_per_topic_and_tab(tmp_path):
+    """The server's disk tells q1 from Q1 (the Mac's does not): config's Q1 is read from a file spelled q1. A screen that
+    shows one tab at a time opens on that tab's file (Activities alone: 112 of its topic's 307 KB gzipped), the
+    whole topic's words and tab names with the tab exactly as in the topic's file; In store vs online draws both tabs at
+    once and keeps one file."""
     folder = tmp_path / "api/v1/questions/CSI-US/tracker"
     folder.mkdir(parents=True)
     met = [["Met up with friends", None, "Met up with friends"]]
     file = question(["Which, if any, of these have you done in the past two weeks?"], [[725, "2026-11-23", 1]], met, [TOTAL], [(0, 0, 0, 242, 404)])
     (folder / "q1.json.gz").write_bytes(gzip.compress(json.dumps(file).encode()))
     written = {}
-    assert weekly_topics.publish(tmp_path, lambda path, data: written.setdefault(path.name, data) and 1) == 5
-    activities = written["activities"]["tabs"][0]
-    assert set(written) == set(weekly_topics.settings()["topics"]) and figure(activities, 725, TOTAL, "Met up with friends") == 59.9
+    count = weekly_topics.publish(tmp_path, lambda path, data: written.setdefault(str(path.relative_to(tmp_path / "api/v1/weekly")), data) and 1)
+    topics = weekly_topics.settings()["topics"]
+    assert set(topics) <= set(written) and figure(written["activities"]["tabs"][0], 725, TOTAL, "Met up with friends") == 59.9
+    whole = written["activities"]
+    names = ["Activities", "Food retailers", "Nonfood retailers"]
+    assert [t["name"] for t in whole["tabs"]] == names
+    for key, at in (("first", 0), ("activities", 0), ("food_retailers", 1), ("nonfood_retailers", 2)):
+        assert written[f"activities/{key}"] == {"title": whole["title"], "lede": whole["lede"], "tabs": names, "tab": whole["tabs"][at]}
+    assert not [name for name in written if name.startswith(("channels/", "channels_cn/"))]
+    assert count == len(written) == 5 + sum(len(weekly_topics.tab_keys(t)) for t in topics.values()) == 5 + 4 + 5 + 3
+
+
+def test_a_tab_answers_only_with_its_topics_menu_and_an_unknown_tab_is_404(portal, monkeypatch):
+    """GET /api/v1/weekly/{topic}/{tab} (api/main.py weekly_tab): the tab's file under the topic's menu, as the whole
+    topic; 404 for a tab the topic has not, for a topic whose tabs are drawn together, and for an unknown topic."""
+    monkeypatch.setattr(access, "MANAGED", {"at": -1e9, "roles": {}})
+    monkeypatch.setitem(RULES, "features", [*RULES["features"], "activities", "channels"])
+    put(portal, "weekly/activities/food_retailers", {"title": "Activities & retailers", "lede": "", "tabs": [], "tab": {"name": "Food retailers"}})
+    put(portal, "weekly/channels/first", {"title": "In store vs online"})
+    boss, ana = signed("boss@coresight.com"), signed("ana@coresight.com")
+    status, _, body = call("/api/v1/weekly/activities/food_retailers", ana)
+    assert status == 200 and json.loads(body)["tab"]["name"] == "Food retailers"
+    for path in ("/api/v1/weekly/activities/nope", "/api/v1/weekly/channels/first", "/api/v1/weekly/nope/first"):
+        assert call(path, ana)[0] == 404, path
+    keep = [f for f in access.profile("ana@coresight.com")["features"] if f != "activities"]
+    assert call("/api/v1/admin/roles/person:ana@coresight.com", boss, "PUT", json.dumps({"features": keep}).encode())[0] == 200
+    assert call("/api/v1/weekly/activities/food_retailers", ana)[0] == 403

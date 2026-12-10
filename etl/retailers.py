@@ -20,6 +20,7 @@ from __future__ import annotations
 import gzip
 import json
 import re
+from collections.abc import Iterable
 from functools import lru_cache
 from pathlib import Path
 
@@ -126,10 +127,11 @@ def sentiment(wave: dict, people: dict) -> dict:
     return found
 
 
-def build(people_by_week: list[tuple[dict, dict]]) -> dict:
-    """The databank from (wave, people) pairs, oldest first. Weeks oldest first; each market lists the weeks it ran
-    (indexes into weeks) and, per retailer, {week index: counts}: weekly [shoppers, food, nonfood, *profile], a sector
-    [shoppers, *profile]. Retailers biggest first by their newest week."""
+def build(people_by_week: Iterable[tuple[dict, dict]]) -> dict:
+    """The databank from (wave, people) pairs, oldest first, read once in order (publish() hands them over one week at a
+    time). Weeks oldest first; each market lists the weeks it ran (indexes into weeks) and, per retailer, {week index:
+    counts}: weekly [shoppers, food, nonfood, *profile], a sector [shoppers, *profile]. Retailers biggest first by their
+    newest week."""
     rules = settings()
     weeks, markets, liked = [], {}, {}
     for wave, people in people_by_week:
@@ -178,9 +180,6 @@ def publish(out: Path, write) -> int:
     """Called by etl/publish.py write_views() once every wave's people file is written: api/v1/retailers.json.gz.
     Reads every weekly tracker week that has a people file (since Jul 2025, ~25 KB each). Returns the bytes written."""
     family, study = weekly_report.settings()["family"], weekly_report.settings()["study_type"]
-    people_by_week = []
-    for wave in read_waves(out, family, study):
-        path = out / "api/v1/waves" / str(wave["survey_id"]) / "people.json.gz"
-        if path.exists():
-            people_by_week.append((wave, read_people(path)))
-    return write(out / "api/v1/retailers", build(people_by_week))
+    paths = ((wave, out / "api/v1/waves" / str(wave["survey_id"]) / "people.json.gz") for wave in read_waves(out, family, study))
+    # one week's bitsets held at a time, not every week's at once
+    return write(out / "api/v1/retailers", build((wave, read_people(path)) for wave, path in paths if path.exists()))

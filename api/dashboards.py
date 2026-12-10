@@ -364,11 +364,14 @@ def write_histories(out: Path, write) -> int:
     """Every week of each dashboard in one file, api/v1/dashboards/<code>/history.json.gz keyed by survey id: the Trackers
     screen's chart and Excel read it in one request, not one per week (19 for the default tracker, 42 for GenAI on
     staging, 10 Dec 2026). Called by etl/publish.py write_views after name_lists, so the weeks carry their headings.
-    Returns the bytes written."""
-    boards: dict = {}
-    for path in (out / "api/v1/dashboards").glob("*/[0-9]*.json.gz"):
-        boards.setdefault(path.parent, {})[int(path.name.removesuffix(".json.gz"))] = json.loads(gzip.decompress(path.read_bytes()))
-    return sum(write(folder / "history", weeks) for folder, weeks in boards.items())
+    Returns the bytes written. One dashboard's weeks are held at a time."""
+    size = 0
+    for folder in (out / "api/v1/dashboards").glob("*/"):
+        weeks = {int(path.name.removesuffix(".json.gz")): json.loads(gzip.decompress(path.read_bytes()))
+                 for path in folder.glob("[0-9]*.json.gz")}
+        if weeks:
+            size += write(folder / "history", weeks)
+    return size
 
 
 def build(code: str, survey_id: int) -> Optional[int]:

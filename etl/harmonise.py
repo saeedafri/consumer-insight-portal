@@ -20,6 +20,7 @@ import hashlib
 import re
 from collections import defaultdict
 from dataclasses import dataclass, field
+from functools import lru_cache
 from typing import Optional
 
 from sqlalchemy import bindparam, text
@@ -38,6 +39,8 @@ _INSTRUCTIONS = re.compile(
 _QUOTES = str.maketrans({"’": "'", "‘": "'", "“": '"', "”": '"'})
 
 
+# pure, and asked ~400k times per wave build for far fewer distinct wordings; typed: 1 and True are other answers
+@lru_cache(maxsize=65536, typed=True)
 def normalise_text(value) -> str:
     """The wording two waves must share to be the same question or answer."""
     s = str(value or "").replace("\xa0", " ").replace("Â", "").translate(_QUOTES)

@@ -8,5 +8,6 @@ CREATE TABLE IF NOT EXISTS cip_forsta_record (
   kind         VARCHAR(40)  NOT NULL              COMMENT 'which answer: completions, dropouts, audit_log, survey_xml, archived, ...',
   fetched_at   DATETIME     NOT NULL              COMMENT 'when Forsta was read (UTC)',
   payload      MEDIUMBLOB   NOT NULL              COMMENT 'Forsta''s answer as it came, gzip-compressed (JSON, or the file for survey_xml)',
-  PRIMARY KEY (forsta_path, kind)
+  PRIMARY KEY (forsta_path, kind),
+  KEY ix_record_kind (kind)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='Read-only Forsta answers, kept verbatim';

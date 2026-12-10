@@ -102,6 +102,7 @@ RESULTS_LOCK = threading.Lock()                     # the refresh thread and asy
 CACHE_BYTES = int(os.environ.get("CIP_CACHE_MB", "256")) * 2**20   # per worker: the cache never grows past this
 CACHED_BYTES = 0
 CACHE_COUNTS = {"hits": 0, "misses": 0}   # RESULTS answered from memory vs built, since this process started (Logs page)
+BUILDING: dict[tuple, asyncio.Future] = {}   # (version, key) → the build in progress: cached_payload's other askers wait for it
 BUILD_SLOTS = asyncio.Semaphore(int(os.environ.get("CIP_BUILD_SLOTS", "8")))   # concurrent database builds per worker
 BUILD_WAIT = float(os.environ.get("CIP_BUILD_WAIT", "3"))
 # Ask questions computed at once per worker. 20 Nov 2026, 100 simultaneous users: 6 at once held 819 MB and page reads
@@ -176,14 +177,22 @@ def read_generation(root: Path | None = None):
         READ_ROOT.reset(token)
 
 
-def published_file(*parts: str) -> Payload | None:
-    """The prebuilt response for api/v1/<parts>, or None when it was not published (a new wave before the next
-    publish, a single-wave family's trend): the caller then builds it from the database."""
+def published_path(*parts: str) -> Path | None:
+    """Where the prebuilt api/v1/<parts>.json.gz lives, or None for a name that could leave the folder."""
     if any(not p or p.startswith(".") or ".." in p or "/" in p or "\\" in p for p in parts):
         return None
     path = (READ_ROOT.get() or PUBLISHED).joinpath("api", "v1", *parts)
+    return path.with_name(path.name + ".json.gz")
+
+
+def published_file(*parts: str) -> Payload | None:
+    """The prebuilt response for api/v1/<parts>, or None when it was not published (a new wave before the next
+    publish, a single-wave family's trend): the caller then builds it from the database."""
+    path = published_path(*parts)
+    if path is None:
+        return None
     try:
-        gz = path.with_name(path.name + ".json.gz").read_bytes()
+        gz = path.read_bytes()
     except OSError:
         return None
     body = gzip.decompress(gz)
@@ -437,7 +446,8 @@ async def wave(code: str, survey_id: int, request: Request, who: dict = Depends(
 
 async def cached_payload(key: tuple, build, *args) -> Payload:
     """A finished response from this worker's cache, or built in a thread and kept until the serving data
-    changes. Least recently used responses leave first once the cache reaches CACHE_BYTES."""
+    changes. Least recently used responses leave first once the cache reaches CACHE_BYTES. Askers of the same key
+    while it is being built wait for that one build (BUILDING) instead of each building it."""
     global CACHED_BYTES, RESULTS, PUBLISHED_VERSION
     version = os.path.realpath(PUBLISHED)
     with RESULTS_LOCK:
@@ -450,6 +460,17 @@ async def cached_payload(key: tuple, build, *args) -> Payload:
             CACHE_COUNTS["hits"] += 1
             return item
         CACHE_COUNTS["misses"] += 1
+    flight = (version, key)
+    if flight not in BUILDING:
+        BUILDING[flight] = asyncio.ensure_future(build_and_keep(key, cache, version, build, args))
+        BUILDING[flight].add_done_callback(lambda done: BUILDING.pop(flight, None))
+    # shielded: an asker who leaves (a closed tab) does not cancel the build the others wait for
+    return await asyncio.shield(BUILDING[flight])
+
+
+async def build_and_keep(key: tuple, cache: OrderedDict, version: str, build, args: tuple) -> Payload:
+    """cached_payload's miss: build in a thread under BUILD_SLOTS, then keep it, unless a publish came meanwhile."""
+    global CACHED_BYTES
     try:
         await asyncio.wait_for(BUILD_SLOTS.acquire(), BUILD_WAIT)
     except asyncio.TimeoutError:
@@ -563,10 +584,38 @@ async def tracker_view(request: Request, who: dict, name: str, trim=None) -> Res
     # the databank's own menu decides, not the weekly trackers' (tracker_menus=False): its file mixes their waves (15 Nov 2026)
     if not all(access.sees(who, w, tracker_menus=False) for w in tracker):
         raise HTTPException(403, "Not included in your subscription: this view covers every weekly tracker survey")
-    found = published_file(*name.split("/"))
-    if found is None:   # a new container restores the published files in the background (~75 s, deploy/start.sh, 12 Nov
-        raise HTTPException(503, "Being published: retry in a few seconds", headers={"Retry-After": "5"})   # 2026): the screens retry
-    return send_payload(request, to_payload(trim(json.loads(found.body))) if trim else found)
+    # a new container restores the published files in the background (~75 s, deploy/start.sh, 12 Nov 2026): the screens retry
+    missing = HTTPException(503, "Being published: retry in a few seconds", headers={"Retry-After": "5"})
+    if not trim:
+        return await send_published(request, missing, *name.split("/"))
+    build = lambda: to_payload(trim(json.loads(read_published(missing, *name.split("/")).body)))   # noqa: E731
+    key = (SERVING, "trimmed", name, access.scope(who), published_stamp(missing, *name.split("/")))
+    return send_payload(request, await cached_payload(key, build))
+
+
+def read_published(missing: HTTPException, *parts: str) -> Payload:
+    """published_file, or raise `missing` when it is not there: a missing file is never cached (send_published)."""
+    found = published_file(*parts)
+    if found is None:
+        raise missing
+    return found
+
+
+def published_stamp(missing: HTTPException, *parts: str) -> int:
+    """The published file's modification time, for the cache key: the Fieldwork check (every 30 min) and a deploy's
+    restore rewrite files inside the live version, which changes neither its path nor SERVING (review of 11 Dec 2026)."""
+    path = published_path(*parts)
+    try:
+        return path.stat().st_mtime_ns   # None (a name that could leave the folder) fails like a missing file
+    except (OSError, AttributeError):
+        raise missing
+
+
+async def send_published(request: Request, missing: HTTPException, *parts: str) -> Response:
+    """A published file as the response, unzipped and hashed once per version of the file in a thread (cached_payload),
+    not on every request: tracker_view and the Fieldwork and Forsta routes."""
+    key = ("file", *parts, published_stamp(missing, *parts))
+    return send_payload(request, await cached_payload(key, read_published, missing, *parts))
 
 
 @app.get("/api/v1/public/facts")
@@ -587,6 +636,17 @@ async def weekly_topic(topic: str, request: Request, who: dict = Depends(user)) 
         raise HTTPException(404, "No such topic")
     require_feature(who, weekly_topics.settings()["topics"][topic].get("feature", topic))   # channels_cn: channels' menu
     return await tracker_view(request, who, f"weekly/{topic}")
+
+
+@app.get("/api/v1/weekly/{topic}/{tab}")
+async def weekly_tab(topic: str, tab: str, request: Request, who: dict = Depends(user)) -> Response:
+    """One tab of a weekly topic screen that shows a tab at a time (frontend/src/screens/Weekly.tsx): the topic's words
+    and tab names with that tab's figures (`first`: the tab it opens on), under the topic's menu as weekly_topic."""
+    topics = weekly_topics.settings()["topics"]
+    if topic not in topics or tab not in weekly_topics.tab_keys(topics[topic]):
+        raise HTTPException(404, "No such tab")
+    require_feature(who, topics[topic].get("feature", topic))
+    return await tracker_view(request, who, f"weekly/{topic}/{tab}")
 
 
 @app.get("/api/v1/retailers")
@@ -750,7 +810,9 @@ def book_data(survey_id: int) -> Optional[dict]:
         return _parsed_book(survey_id, str(root))
 
 
-@lru_cache(maxsize=128)   # parsed once per published version: Ask CIP reads up to 12 books per question
+# parsed once per published version: Ask CIP reads up to 12 books per question. Keyed by version, so 128 kept old
+# publications' books in memory after each publish; 16 holds one question's books and lets the old ones go
+@lru_cache(maxsize=16)
 def _parsed_book(survey_id: int, version: str) -> Optional[dict]:
     found = published_file("waves", str(survey_id), "book")
     try:
@@ -985,21 +1047,23 @@ async def ask_history(who: dict = Depends(user)) -> dict:
     ask again; suggestions ("Suggested for you") are built from the newest 50 (api/ask_log.py suggest), no AI."""
     require_feature(who, "ask")
 
-    def read() -> list:
+    def read() -> tuple[list, list]:   # in a thread, the JSON too: up to 300 details parsed would hold the event loop
         with get_engine("app").connect() as conn:
-            return conn.execute(text("SELECT ts, target, detail FROM cip_access_log WHERE email = :e AND action = 'ask'"
+            rows = conn.execute(text("SELECT ts, target, detail FROM cip_access_log WHERE email = :e AND action = 'ask'"
                                      " ORDER BY ts DESC, log_id DESC LIMIT 300"), {"e": who["email"]}).all()
-    seen, questions, details = set(), [], []
-    for ts, target, detail in await run_in_threadpool(read):
-        try:   # a detail over audit's 20,000 characters is cut, so not JSON: that row keeps only its question
-            detail = json.loads(detail) if detail else {}
-        except ValueError:
-            detail = {}
-        details.append(detail)
-        question = detail.get("asked_as") or target or ""
-        if question and question.lower() not in seen and len(questions) < HISTORY_KEPT:
-            seen.add(question.lower())
-            questions.append({"question": question, "asked_at": ts.isoformat() if hasattr(ts, "isoformat") else str(ts)})
+        seen, questions, details = set(), [], []
+        for ts, target, detail in rows:
+            try:   # a detail over audit's 20,000 characters is cut, so not JSON: that row keeps only its question
+                detail = json.loads(detail) if detail else {}
+            except ValueError:
+                detail = {}
+            details.append(detail)
+            question = detail.get("asked_as") or target or ""
+            if question and question.lower() not in seen and len(questions) < HISTORY_KEPT:
+                seen.add(question.lower())
+                questions.append({"question": question, "asked_at": ts.isoformat() if hasattr(ts, "isoformat") else str(ts)})
+        return questions, details
+    questions, details = await run_in_threadpool(read)
     try:
         index, shown = await ask_index(who)
     except HTTPException:   # the data being published: the history still answers, with no suggestions this once
@@ -1059,8 +1123,6 @@ async def export(kind: str, request: Request, who: dict = Depends(user)) -> Resp
     if kind not in EXPORT_TYPES:
         raise HTTPException(404, "Exports are xlsx or pptx")
     require_feature(who, "export")
-    if not access.spend(who["email"], "export"):
-        raise HTTPException(429, "Too many exports: wait a minute", headers={"Retry-After": "60"})
     try:
         sent = await team.json_body(request)
         if "sheets" in sent and kind != "xlsx":
@@ -1068,16 +1130,24 @@ async def export(kind: str, request: Request, who: dict = Depends(user)) -> Resp
         spec = exports.check_book(sent) if "sheets" in sent else exports.check(sent)
     except (ValueError, TypeError, AttributeError) as exc:
         raise HTTPException(422, str(exc))
+    body = await build_export(who["email"], exports.build_xlsx if kind == "xlsx" else exports.build_pptx, spec)
+    audit.record(request, "export", target=spec["name"], detail={"kind": kind, "rows": sum(len(t["rows"]) for t in spec.get("sheets") or [spec])})
+    return Response(body, media_type=EXPORT_TYPES[kind], headers={"Content-Disposition": f'attachment; filename="{spec["name"]}.{kind}"'})
+
+
+async def build_export(email: str, build, *args):
+    """Count one export against the person's limit, then run `build` in a thread, one at a time per worker (EXPORT_SLOTS):
+    export() here, the board deck (api/team.py serve_deck) and the Logs workbook (api/metrics.py serve_download)."""
+    if not access.spend(email, "export"):
+        raise HTTPException(429, "Too many exports: wait a minute", headers={"Retry-After": "60"})
     try:
         await asyncio.wait_for(EXPORT_SLOTS.acquire(), EXPORT_WAIT)
     except asyncio.TimeoutError:
         raise HTTPException(503, "Another download is being built: try again in a few seconds", headers={"Retry-After": "5"})
     try:
-        body = await run_in_threadpool(exports.build_xlsx if kind == "xlsx" else exports.build_pptx, spec)
+        return await run_in_threadpool(build, *args)
     finally:
         EXPORT_SLOTS.release()
-    audit.record(request, "export", target=spec["name"], detail={"kind": kind, "rows": sum(len(t["rows"]) for t in spec.get("sheets") or [spec])})
-    return Response(body, media_type=EXPORT_TYPES[kind], headers={"Content-Disposition": f'attachment; filename="{spec["name"]}.{kind}"'})
 
 
 @app.get("/api/v1/datasets/consumer-health")
@@ -1119,10 +1189,7 @@ async def healthz() -> dict:
 async def fieldwork_record(request: Request, who: dict = Depends(admin)) -> Response:
     """Forsta's fieldwork record of every survey (etl/fieldwork.py): funnel, drop-outs by page, warnings and Forsta's
     archive and deletion schedule, as the ETL published it. Admins only; nothing is computed here."""
-    found = published_file("admin", "fieldwork")
-    if found is None:
-        raise HTTPException(404, "No fieldwork record yet: the next Forsta run collects it")
-    return send_payload(request, found)
+    return await send_published(request, HTTPException(404, "No fieldwork record yet: the next Forsta run collects it"), "admin", "fieldwork")
 
 
 # the Forsta pages read one record: anyone given one of them on the Access page reads it (15 Nov 2026)
@@ -1133,19 +1200,13 @@ LOGS_PAGE = signin.admin_page("logs")   # the Logs page also reads the health an
 @app.get("/api/v1/admin/forsta")
 async def forsta_overview(request: Request, who: dict = Depends(FORSTA_PAGES)) -> Response:
     """The Forsta admin screens' company records and one line per survey (etl/fieldwork.py publish_forsta)."""
-    found = published_file("admin", "forsta")
-    if found is None:
-        raise HTTPException(404, "No Forsta record yet: the next Forsta run collects it")
-    return send_payload(request, found)
+    return await send_published(request, HTTPException(404, "No Forsta record yet: the next Forsta run collects it"), "admin", "forsta")
 
 
 @app.get("/api/v1/admin/forsta/{key}")
 async def forsta_survey(key: str, request: Request, who: dict = Depends(FORSTA_PAGES)) -> Response:
     """One survey on the Forsta admin screens: banners, saved reports' tables, funnel by split, warnings, files."""
-    found = published_file("admin", "forsta", key)
-    if found is None:
-        raise HTTPException(404, "No Forsta record for this survey yet")
-    return send_payload(request, found)
+    return await send_published(request, HTTPException(404, "No Forsta record for this survey yet"), "admin", "forsta", key)
 
 
 FORSTA_FILES = {"excel": ("saved_export", "xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"),
@@ -1176,10 +1237,7 @@ async def fieldwork_shared(request: Request, who: dict = Depends(user)) -> Respo
     """The Fieldwork screens for a role the super admin turned the "fieldwork" feature on for (the Access page): the
     same surveys without the deletion schedule or Forsta user emails (etl/fieldwork.py publish). Nothing computed here."""
     require_feature(who, "fieldwork")
-    found = published_file("fieldwork")
-    if found is None:
-        raise HTTPException(404, "No fieldwork record yet: the next Forsta run collects it")
-    return send_payload(request, found)
+    return await send_published(request, HTTPException(404, "No fieldwork record yet: the next Forsta run collects it"), "fieldwork")
 
 
 ROLE_SAVE_FAILED = "The menus were not saved: the database did not accept it. Nothing changed; try again in a minute."

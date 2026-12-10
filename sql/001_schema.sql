@@ -583,7 +583,7 @@ CREATE TABLE IF NOT EXISTS cip_agg_cell (
   built_at          TIMESTAMP       NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (cell_id),
   UNIQUE KEY uq_agg_cell (survey_id, cell_key),
-  KEY ix_agg_concept (concept_option_id, cohort_id, dim, survey_id),
+  KEY ix_agg_cohort (cohort_id, survey_id),
   KEY ix_agg_question (survey_id, question_id, dim),
   KEY ix_agg_map (survey_id, map_key, cohort_id, dim),
   CONSTRAINT fk_agg_survey FOREIGN KEY (survey_id)

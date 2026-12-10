@@ -4,13 +4,13 @@
 // answer; a bar chart of every answer for the group, or, a kind of group chosen, the answer for each of its groups side
 // by side (the chosen one highlighted with Everyone's figure as a grey tick: the demographic breakdown); and the answer
 // for the group week by week over the year up to the chosen week, or From / To. Every figure is built by the ETL when
-// data is published (etl/weekly_topics.py → api/v1/weekly/<topic>.json.gz: per week and group, the people asked and
-// each answer's people); which questions and how their answers add up: config/weekly_topics.yml. This screen only
-// divides and draws. Opened from the left menu (Core research); the tab, week, group, answer and the trend's dates are
+// data is published (etl/weekly_topics.py → api/v1/weekly/<topic>/<tab>.json.gz, only the tab on screen: per week and
+// group, the people asked and each answer's people); which questions and how their answers add up:
+// config/weekly_topics.yml. This screen only divides and draws. Opened from the left menu (Core research); the tab, week, group, answer and the trend's dates are
 // kept in the address. US only: China's weekly survey asks none of these questions.
 import { useMemo, useRef } from "react";
 import { useLocation, useSearchParams } from "react-router";
-import { CUT_NAMES, useWeeklyTopic } from "../api";
+import { CUT_NAMES, useWeeklyTab } from "../api";
 import ChartTable from "../components/ChartTable";
 import EChart, { axisText, downloadPng, tooltip, valueText } from "../components/EChart";
 import type { Chart } from "../components/EChart";
@@ -27,10 +27,10 @@ const DAY = 86_400_000;
 const SURVEY = "Coresight Research US Consumer Survey, weekly tracker, about 400 US adults a week";
 
 export default function Weekly() {
-  const { data: topic, isLoading, error } = useWeeklyTopic(useLocation().pathname.split("/")[1]);
   const [params, setParams] = useSearchParams();
+  const { data: topic, isLoading, error } = useWeeklyTab(useLocation().pathname.split("/")[1], params.get("t"));
   const barChart = useRef<Chart | null>(null), lineChart = useRef<Chart | null>(null);
-  const tab = topic && (topic.tabs.find(t => t.name === params.get("t")) ?? topic.tabs[0]);
+  const tab = topic?.tab;
   useTheme();   // a theme switch re-renders, so the series take the new theme's colours (C)
   const data = useMemo(() => {
     if (!tab) return null;
@@ -39,12 +39,16 @@ export default function Weekly() {
   if (isLoading) return <SkeletonScreen kind="page" />;
   if (error || !topic || !tab || !data) return <Failure error={error} />;
   const pick = (k: string, v: string) => setParams(p => { p.set(k, v); return p; }, { replace: true });
-  // another tab is another question: its answer and trend dates start afresh, the week and group stay when it has them
-  const chooseTab = (t: string) => setParams(p => { p.set("t", t); ["c", "from", "to"].forEach(k => p.delete(k)); return p; }, { replace: true });
+  // another tab is another question: its answer and trend dates start afresh, the week and group stay when it has them;
+  // the first tab is the address without t, so it reuses the file the screen opened on
+  const chooseTab = (t: string) => setParams(p => {
+    if (t === topic.tabs[0]) p.delete("t"); else p.set("t", t);
+    ["c", "from", "to"].forEach(k => p.delete(k)); return p;
+  }, { replace: true });
   const head = <>
     <div className="page-head"><div><h1>{topic.title}</h1><p className="lede">{topic.lede}</p></div></div>
     {topic.tabs.length > 1 && <Tabs value={tab.name} onValueChange={chooseTab}><TabsList>
-      {topic.tabs.map(t => <TabsTrigger key={t.name} value={t.name}>{t.name}</TabsTrigger>)}</TabsList></Tabs>}
+      {topic.tabs.map(t => <TabsTrigger key={t} value={t}>{t}</TabsTrigger>)}</TabsList></Tabs>}
   </>;
   if (!data.weeks.length) return <div className="stack">{head}<Empty>This question has not been asked yet.</Empty></div>;
 

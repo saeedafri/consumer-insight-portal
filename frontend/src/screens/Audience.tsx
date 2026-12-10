@@ -2,7 +2,7 @@
 // against everyone else on any question with an index (120 = 20 % more likely), and what sets it apart across the wave.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router";
-import { CUT_NAMES, myName, queries, send, useAudiences, useBook, useQuestion } from "../api";
+import { CUT_NAMES, myName, queries, send, useAudiences, useBook, useQuestion, useWaves } from "../api";
 import type { AudienceDef, AudienceProfile, AudienceResult, Book, Question } from "../api";
 import { Card, Empty, Failure, Loading } from "../components/bits";
 import QuestionNav from "../components/QuestionNav";
@@ -34,7 +34,9 @@ export default function Audience() {
   const [params, setParams] = useSearchParams();
   const { data: book, isLoading, error } = useBook(id);
   const question = useMemo(() => book?.questions.find(x => x.id === code) ?? book?.questions[0], [book, code]);
-  const file = useQuestion(book?.wave, question?.id ?? "");
+  // the question file downloads beside the book, as in Trends
+  const waves = useWaves().data;
+  const file = useQuestion(waves?.find(w => w.survey_id === id) ?? book?.wave, question?.id ?? code ?? "");
   const saved = useAudiences();
   const def = useMemo(() => readAudience(params.get("aud"), book), [params, book]);
   // the audience as last set, not as last drawn: two ticks before a redraw kept only the second (E2E check, 29 Nov 2026)

@@ -76,7 +76,8 @@ export const queries = new QueryClient({ defaultOptions: { queries: {
   refetchOnWindowFocus: false,
   // busy: every 3 s for up to 90 s, longer than a new container takes to restore the published views (~75 s, 12 Nov 2026);
   // an empty Sectors or Retailer databank after a deploy came from giving up at once
-  retry: (count, error) => (error instanceof Busy ? count < 30 : count < 1),
+  // forbidden or not there: asking again gives the same answer, only later
+  retry: (count, error) => (error instanceof Busy ? count < 30 : ![403, 404].includes((error as { status?: number }).status ?? 0) && count < 1),
   retryDelay: (_, error) => (error instanceof Busy ? 3000 : 800),
 } } });
 
@@ -158,6 +159,16 @@ export interface WeeklyTab {
 }
 export const useWeeklyTopic = (topic: string) =>
   useQuery({ queryKey: ["weekly", topic], queryFn: () => get<{ title: string; lede: string; tabs: WeeklyTab[] }>(`/api/v1/weekly/${encodeURIComponent(topic)}`), ...forever });
+/** One tab of a topic shown a tab at a time (screens/Weekly.tsx), by its name, else `first`: the file named as
+ *  etl/weekly_topics.py tab_keys names it. An unknown name opens the first tab, as before; while another tab of the same
+ *  topic loads, the one on screen stays. */
+export const useWeeklyTab = (topic: string, name: string | null) => {
+  const ask = (key: string) => get<{ title: string; lede: string; tabs: string[]; tab: WeeklyTab }>(`/api/v1/weekly/${encodeURIComponent(topic)}/${key}`);
+  const key = name ? name.toLowerCase().replace(/\W+/g, "_") : "first";
+  return useQuery({ queryKey: ["weekly", topic, key], ...forever,
+    queryFn: () => ask(key).catch(e => e.status === 404 && key !== "first" ? ask("first") : Promise.reject(e)),
+    placeholderData: (previous, query) => query?.queryKey[1] === topic ? previous : undefined });
+};
 
 /** A figure's change against an earlier one, drawn as a Delta badge ("▲ 0.4 pts vs Aug 17"). */
 export type Change = { d: number | null; label: string; flags?: string[] };
@@ -206,19 +217,28 @@ export const useExpectations = () =>
 /** An outlook question asked survey after survey (holiday spending, finances): each survey's answers and net score. */
 export interface Outlook { title: string; question: string; dates: string[]; bases: number[]; net: (number | null)[]; rows: { label: string; values: (number | null)[] }[] }
 
-export const useBook = (id: number) => {
-  const weighted = useWeighted();
-  return useQuery({ queryKey: ["book", id, weighted], queryFn: () => bookOf(id, weighted), ...forever, enabled: id > 0 });
+export const useBook = (id: number) => useQuery(bookQuery(id, useWeighted()));
+/** A wave's book; the weighted one is made from the unweighted book already loaded (a copy, weighed and tested again),
+ *  so the Weighted switch neither downloads the book again nor shows a loading screen. */
+const bookQuery = (id: number, weighted: boolean) => {
+  const weighCopy = (book: Book) => { const copy = weigh(structuredClone(book)); moves(copy); return copy; };
+  const plain = { queryKey: ["book", id, false], queryFn: () => bookOf(id), ...forever };
+  return weighted
+    ? { ...forever, enabled: id > 0, queryKey: ["book", id, true], queryFn: () => queries.ensureQueryData(plain).then(weighCopy),
+        initialData: () => { const book = queries.getQueryData<Book>(["book", id, false]); return book && weighCopy(book); } }
+    : { ...plain, enabled: id > 0 };
 };
-/** A wave's book with every answer's significance verdict worked out once (moves.ts), as it loads; weighted on request. */
-export const bookOf = (id: number, weighted = false) =>
+/** A wave's book with every answer's significance verdict worked out once (moves.ts), as it loads. */
+export const bookOf = (id: number) =>
   get<Book>(`/api/v1/waves/${id}/book`).then(book => {
     book.questions.forEach((q, i) => { q.number = `Q${i + 1}`; });   // survey codes (BD1, LX5RA8OE) are hard to read
-    if (weighted) weigh(book); moves(book); return book;
+    moves(book); return book;
   });
 /** One "at a glance" block; Overview starts these with the book, not after it (the codes come from the cached /waves). */
 export const dashboardQuery = (code: string | undefined, id: number) =>
-  ({ queryKey: ["dashboard", code, id], enabled: !!code && id > 0, ...forever, queryFn: () => get<Dashboard>(`/api/v1/dashboards/${code}/${id}`) });
+  ({ queryKey: ["dashboard", code, id], enabled: !!code && id > 0, ...forever, queryFn: () => get<Dashboard>(`/api/v1/dashboards/${code}/${id}`),
+     // the same week as the tracker's history file holds it, when Trackers has loaded that: no second request
+     initialData: () => queries.getQueryData<Record<number, Dashboard>>(["dashboard-history", code])?.[id] });
 export const useDashboard = (code: string | undefined, id: number) => useQuery(dashboardQuery(code, id));
 /** Every week of one dashboard in one file, keyed by survey id (api/dashboards.py write_histories): the Trackers screen. */
 export const useDashboardHistory = (code: string, enabled: boolean) =>

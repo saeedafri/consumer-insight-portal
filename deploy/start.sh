@@ -24,15 +24,19 @@ cp -n data/coded/*.json /tmp/cip-keep/coded/ 2>/dev/null   # the coding done bef
 # rebuilds them and the API answers from the database meanwhile.
 if [ ! -e "$CIP_PUBLISH_DIR/current" ]; then
   backup="${CIP_PUBLISH_BACKUP_URL:-}"
-  { { [ -n "$backup" ] && { [ "${backup#/}" = "$backup" ] || [ -f "$backup/latest" ]; } && python -m etl.publish --restore --wait 21600; } || nice -n 10 python -m etl.publish; } >> logs/publish-start.log 2>&1 &
+  # both at nice 10: the restore also rebuilds the views (~3 min of the one core, 26 Nov 2026) while the new API is cold
+  { { [ -n "$backup" ] && { [ "${backup#/}" = "$backup" ] || [ -f "$backup/latest" ]; } && nice -n 10 python -m etl.publish --restore --wait 21600; } || nice -n 10 python -m etl.publish; } >> logs/publish-start.log 2>&1 &
 fi
 ulimit -n "$(ulimit -Hn)"   # the default 1,024 open files caps a worker near a thousand connections
 nginx -g 'daemon off;' &
 nginx_pid=$!
 # the API's output goes both to App Service's log stream and to logs/api.log (the admins' Logs page). One worker: on one
-# CPU a second adds no capacity (first-time cross-tabs 912/s with one, 990/s with two) and costs ~110 MB (6 Nov 2026)
+# CPU a second adds no capacity (first-time cross-tabs 912/s with one, 990/s with two) and costs ~110 MB (6 Nov 2026).
+# --keep-alive 75: longer than nginx's 60 s upstream reuse (deploy/nginx.conf upstream api), so nginx closes an idle
+# connection first; with gunicorn's 2 s default nginx sent requests down connections the API had just closed, and a POST
+# (Ask, exports, saves) then failed as a 502 "busy" (performance audit, 11 Dec 2026)
 gunicorn api.main:app -k uvicorn.workers.UvicornWorker -w "${WEB_CONCURRENCY:-1}" -b 127.0.0.1:8000 \
-  --timeout 30 --graceful-timeout 20 --forwarded-allow-ips 127.0.0.1 --no-control-socket 2>&1 | tee -a logs/api.log &
+  --keep-alive 75 --timeout 30 --graceful-timeout 20 --forwarded-allow-ips 127.0.0.1 --no-control-socket 2>&1 | tee -a logs/api.log &
 api_pid=$!
 watched="$nginx_pid $api_pid"
 if [ "${CIP_ETL:-on}" = on ]; then   # CIP_ETL=off: a second web app of the same image that only serves

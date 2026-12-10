@@ -294,3 +294,10 @@ def test_a_new_concept_costs_the_same_round_trips_whatever_its_answer_count(csi_
     few = statements_for("2026-09-21", "Where do you buy groceries?", 5)
     many = statements_for("2026-09-28", "Where do you buy furniture?", 40)
     assert few == many <= 20
+
+
+def test_normalise_text_is_remembered_with_the_same_results():
+    """Asked ~400k times per wave build (Dec 2026 audit): kept in a bounded cache, each answer as computed afresh."""
+    for value in ("Which brands? Select up to three", "Kohl’sÂ (excluding Sephora)", None, "", 1, True):
+        assert harmonise.normalise_text(value) == harmonise.normalise_text.__wrapped__(value)
+    assert harmonise.normalise_text(True) == "true" and harmonise.normalise_text(1) == "1"   # equal keys, own answers

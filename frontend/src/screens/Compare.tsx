@@ -30,10 +30,11 @@ export default function Compare() {
   const { data: book, isLoading, error } = useBook(id);
   const question = useMemo(() => book?.questions.find(x => x.id === code) ?? book?.questions[0], [book, code]);
   const dim = params.get("cut") && CUT_NAMES[params.get("cut")!] ? params.get("cut")! : "total";
-  const file = useQuestion(book?.wave, question?.id ?? "");   // every wave and cut: picking waves or a cut is local
+  const waves = useWaves().data;
+  // every wave and cut: picking waves or a cut is local; the file downloads beside the book, as in Trends
+  const file = useQuestion(waves?.find(w => w.survey_id === id) ?? book?.wave, question?.id ?? code ?? "");
   const joined = useMemo(() => file.data && withJoined(file.data), [file.data]);   // the wording's weeks under other codes too
   const cells = useMemo(() => joined && cellsOf(joined), [joined]);
-  const waves = useWaves().data;
   if (isLoading) return <SkeletonScreen kind="question" />;
   if (error || !book) return <Failure error={error} />;
   if (!question) return <Empty>This wave has no questions with percentages.</Empty>;

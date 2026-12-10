@@ -153,7 +153,7 @@ def test_a_failed_gate_keeps_the_live_version(csi_db, tmp_path, monkeypatch):
     serving.build_wave(412)
     good = publish.publish(tmp_path, jobs=1)
     (good / "manifest.json").unlink()                                               # forget what was built: every wave rebuilds
-    monkeypatch.setattr(payloads, "book", lambda sid: {"wave": {"survey_id": -1}, "questions": None})   # a bad build
+    monkeypatch.setattr(payloads, "book", lambda sid, memo=None: {"wave": {"survey_id": -1}, "questions": None})   # a bad build
     with pytest.raises(RuntimeError, match="gates failed"):
         publish.publish(tmp_path, jobs=1)
     assert (tmp_path / "current").resolve() == good.resolve()
@@ -364,3 +364,39 @@ def test_swap_to_an_older_version_never_deletes_it(tmp_path):
         (version / "api" / "v1").mkdir(parents=True)
     publish.swap(tmp_path, versions[0])
     assert versions[0].is_dir() and (tmp_path / "current").resolve() == versions[0].resolve()
+
+
+def test_the_warm_up_rests_three_times_as_long_as_each_request_took(monkeypatch):
+    """~6,000 warm-up requests after a publish, resting only as long as each took, held half the one core (Dec 2026 audit):
+    resting 3x leaves people's requests three quarters of it."""
+    import itertools
+
+    class Reply:
+        status = 200
+        def __enter__(self): return self
+        def __exit__(self, *a): pass
+        def read(self): return b""
+
+    clock, rests = itertools.count(0, 0.5), []
+    monkeypatch.setenv("CIP_NGINX_URL", "http://nginx")
+    monkeypatch.setattr(publish.time, "perf_counter", lambda: next(clock))   # each request takes 0.5 s
+    monkeypatch.setattr(publish.time, "sleep", rests.append)
+    monkeypatch.setattr("urllib.request.urlopen", lambda req, timeout: Reply())
+    assert publish.ask_nginx(["/api/v1/a", "/api/v1/b"], "test") == 2
+    assert rests == [1.5, 1.5]
+
+
+def test_the_gates_read_only_the_rebuilt_waves(csi_db, tmp_path, monkeypatch):
+    """A linked wave's files are the live version's, which passed the gates: every publish re-read every wave's book, live
+    book and respondent bitsets (Dec 2026 audit). The picker count still counts all."""
+    with csi_db.begin() as conn:
+        seed(conn, 266, date(2026, 10, 5), qualified=401, xm1_yes=92, xm1_base=149)
+        seed(conn, 412, date(2026, 10, 12), qualified=404, xm1_yes=125, xm1_base=404)
+    serving.build_wave(266), serving.build_wave(412)
+    publish.publish(tmp_path, jobs=1)
+    second = publish.build(tmp_path, jobs=1)
+    manifest = json.loads((second / "manifest.json").read_text())
+    read, real = [], Path.read_bytes
+    monkeypatch.setattr(Path, "read_bytes", lambda self: (read.append(self.parent.name), real(self))[1])
+    publish.check(second, manifest, [412])
+    assert read == ["v1", "412", "412", "412"]   # the picker, then 412's book, bitsets and live book

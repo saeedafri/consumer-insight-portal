@@ -88,6 +88,10 @@ INDEXES: list[tuple[str, str, str, str]] = [
     ("cip_survey", "ix_survey_pick", "INDEX", "load_status, study_type, wave_date"),
     # a reload's DELETE ... WHERE survey_id scanned all 233 MB of lines without it: 13 s, 115 s under load
     ("cip_tracker_line", "ix_line_survey", "INDEX", "survey_id"),
+    # a retired cohort's DELETE ... WHERE cohort_id (etl/cohorts.py) and refresh_cohorts' cell check (etl/cube.py)
+    ("cip_agg_cell", "ix_agg_cohort", "INDEX", "cohort_id, survey_id"),
+    # etl/fieldwork.py finds records by kind alone (saved_%:%, crosstab_check); the primary key leads with forsta_path
+    ("cip_forsta_record", "ix_record_kind", "INDEX", "kind"),
 ]
 
 # Indexes another one covers: each costs a write per answer row and serves nothing.
@@ -95,6 +99,8 @@ DROP_INDEXES: list[tuple[str, str]] = [
     ("cip_answer", "ix_answer_field"),          # ix_answer_cover leads the same way
     ("cip_answer", "ix_answer_respondent"),     # uq_answer leads with respondent_id (and serves its foreign key)
     ("cip_answer", "ft_answer_text"),           # never queried: search reads cip_search; rebuilt on every reload
+    ("cip_agg_cell", "ix_agg_concept"),         # concept_option_id is never written or filtered on cells (Dec 2026)
+    ("srv_result", "ix_srv_concept"),           # no query filters srv_result by concept_option_id (Dec 2026)
 ]
 
 

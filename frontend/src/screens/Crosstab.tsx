@@ -1,7 +1,7 @@
 // Cross-tab matrix: answers × banner columns with the base row first, a blue heat ombre, significance letters
 // (Qualtrics style) or arrows against a reference column, and a second mode that crosses two cuts.
-import { useMemo, useState } from "react";
-import type { MouseEvent, ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import type { Dispatch, MouseEvent, ReactNode, RefObject, SetStateAction } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router";
 import { CUT_NAMES, CUT_OF, present, useBook, useCrosstab } from "../api";
 import type { Column, Group, Question, Wave } from "../api";
@@ -31,16 +31,26 @@ function natural(values: string[]): string[] {
   });
 }
 
+type HoverAt = { x: number; y: number; body: () => ReactNode } | null;
+type SetHover = Dispatch<SetStateAction<HoverAt>>;
+
+/** A cell's hover card. Its position lives in HoverCard, not in the table's screen, so a mouse move redraws the card
+ *  only (every table redrew on each move); a cell's card is built only while it is hovered. */
 function useHover() {
-  const [card, setCard] = useState<{ x: number; y: number; body: ReactNode } | null>(null);
-  const place = (e: MouseEvent, body: ReactNode) => ({ x: Math.max(8, Math.min(e.clientX + 14, innerWidth - 340)), y: e.clientY + 14, body });
-  const on = (body: ReactNode) => ({
-    onMouseMove: (e: MouseEvent) => setCard(place(e, body)),
-    onMouseLeave: () => setCard(null),
-    onClick: (e: MouseEvent) => setCard(c => (c ? null : place(e, body))),   // a tap shows it on touch screens; a second tap hides it
+  const show = useRef<SetHover>(() => {});
+  const place = (e: MouseEvent, body: () => ReactNode) => ({ x: Math.max(8, Math.min(e.clientX + 14, innerWidth - 340)), y: e.clientY + 14, body });
+  const on = (body: () => ReactNode) => ({
+    onMouseMove: (e: MouseEvent) => show.current(place(e, body)),
+    onMouseLeave: () => show.current(null),
+    onClick: (e: MouseEvent) => show.current(c => (c ? null : place(e, body))),   // a tap shows it on touch screens; a second tap hides it
   });
-  const view = card && <div className="hovercard" style={{ left: card.x, top: card.y }} role="tooltip">{card.body}</div>;
-  return { on, view };
+  return { on, view: <HoverCard show={show} /> };
+}
+
+function HoverCard({ show }: { show: RefObject<SetHover> }) {
+  const [card, setCard] = useState<HoverAt>(null);
+  useEffect(() => { show.current = setCard; }, [show]);
+  return card && <div className="hovercard" style={{ left: card.x, top: card.y }} role="tooltip">{card.body()}</div>;
 }
 
 export default function Crosstab() {
@@ -128,7 +138,7 @@ function Banner({ question, wave, cols, from }: { question: Question; wave: stri
 }
 
 function Matrix({ g, q, cols, refCol, marks, hover, onRef }: { g: Group; q: Question; cols: Column[]; refCol: Column; marks: string;
-  hover: (body: ReactNode) => object; onRef: (c: Column) => void }) {
+  hover: (body: () => ReactNode) => object; onRef: (c: Column) => void }) {
   const max = Math.max(1, ...g.rows.flatMap(r => cols.map(c => r[c] ?? 0)));
   const base = (c: Column) => g.bases[c] ?? 0;
   // Only independent groups are tested, as standard banner testing does: columns of the same cut (Male vs Female,
@@ -160,7 +170,7 @@ function Matrix({ g, q, cols, refCol, marks, hover, onRef }: { g: Group; q: Ques
           const m = mark(v, c, r);
           return <td key={c} className={`cell ${base(c) < SMALL_BASE ? "small-col" : ""}`}
                      style={heatStep(v / max)}
-                     {...hover(<><b>{r.label}</b><b className="v">{pct(v)} <small style={{ fontSize: 12, color: "var(--ink-2)" }}>±{moe(v, base(c)).toFixed(1)}</small></b>
+                     {...hover(() => <><b>{r.label}</b><b className="v">{pct(v)} <small style={{ fontSize: 12, color: "var(--ink-2)" }}>±{moe(v, base(c)).toFixed(1)}</small></b>
                        {c} · ≈{count(v, base(c))} of {base(c)} respondents
                        {m && <div style={{ marginTop: 4 }}>{marks === "letters" ? `Significantly higher than ${m.split("").map(l => cols[LETTERS.indexOf(l)]).join(", ")}`
                          : `Significantly ${m === "▲" ? "higher" : "lower"} than ${refCol === "Total" ? "everyone else" : refCol}`} (95 %)</div>}
@@ -212,9 +222,9 @@ function TwoCuts({ id, question }: { id: number; question: Question }) {
           if (!r) return <td key={y} className="cell hidden">–</td>;
           const [, , , , , nn, base, , flags] = r as [string, string, string, number, string, number | null, number, number | null, string];
           const p = nn == null ? null : 100 * nn / base;   // from the count: the row's % is rounded to 3 dp, and rounded again 81 of 404 read 20.1
-          if (flags === "suppressed") return <td key={y} className="cell hidden" {...on(<>{x} × {y}<br />Only {base} respondents: hidden</>)}>{HIDDEN_NOTE}</td>;
+          if (flags === "suppressed") return <td key={y} className="cell hidden" {...on(() => <>{x} × {y}<br />Only {base} respondents: hidden</>)}>{HIDDEN_NOTE}</td>;
           return <td key={y} className={`cell ${flags === "small_base" ? "small-col" : ""}`} style={heatStep((p ?? 0) / 100)}
-                     {...on(<><b>{x} × {y}</b><b className="v">{pct(p)} <small style={{ fontSize: 12 }}>±{moe(p ?? 0, base).toFixed(1)}</small></b>{nn} of {base} respondents
+                     {...on(() => <><b>{x} × {y}</b><b className="v">{pct(p)} <small style={{ fontSize: 12 }}>±{moe(p ?? 0, base).toFixed(1)}</small></b>{nn} of {base} respondents
                        {flags === "small_base" && <div style={{ color: "var(--warn)" }}>Small base: read with caution</div>}</>)}>
             {(p ?? 0).toFixed(0)}<small style={{ display: "block", fontWeight: 500, fontSize: 12 }}>n={base}</small></td>;
         })}</tr>)}</tbody>

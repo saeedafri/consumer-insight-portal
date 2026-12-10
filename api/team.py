@@ -630,8 +630,14 @@ def summary(request: Request = None) -> dict:
 
 
 @router.get("/boards/{board_id}/deck")
+async def serve_deck(board_id: int, request: Request):
+    """The board's PowerPoint download: counted and built one at a time like every export (api/main.py build_export)."""
+    from api.main import build_export   # imported here: api/main.py imports this file
+    return await build_export(email_of(request), deck, board_id, request)
+
+
 def deck(board_id: int, request: Request = None):
-    """The whole board as one branded PowerPoint: a cover, then each pinned table as it was pinned."""
+    """The whole board as one branded PowerPoint: a cover, then each pinned table as it was pinned (serve_deck, in a thread)."""
     from fastapi import Response
     from api.exports import deck_pptx
     b = board(board_id, request)

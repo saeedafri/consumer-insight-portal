@@ -1,7 +1,8 @@
 """The site's files as the API serves them (api/main.py SinglePageApp), on servers without nginx in front (this Mac's
 live link): a file the build also gzipped goes out gzipped to a browser that accepts it, plain to one that does not,
 and a repeat visit with the same ETag gets a 304. Also the build step that announces the portal's code in its page,
-and nginx's own rule for the published payloads (deploy/nginx.conf $gz)."""
+nginx's own rule for the published payloads (deploy/nginx.conf $gz), its cache headers, and how deploy/start.sh runs the
+API and the start-up restore beside it."""
 import gzip
 import re
 import shutil
@@ -91,9 +92,38 @@ def test_nginx_sends_a_stored_gzip_payload_only_to_a_client_that_accepts_gzip():
     deploy = Path(__file__).resolve().parents[1] / "deploy"
     assert re.search(r"map \$http_accept_encoding \$gz \{ ~\*gzip \.gz; default \.plain; \}", (deploy / "nginx.conf").read_text())
     locations = (deploy / "cip_locations.conf").read_text()
-    # 7: the weekly topic screens' files (api/v1/weekly/<topic>, 27 Nov 2026) joined the six; 8: a tracker's history (10 Dec)
+    # 7: the weekly topic screens' files (api/v1/weekly/<topic>, 27 Nov 2026) joined the six; 8: a tracker's history (10 Dec);
+    # a topic's tab (api/v1/weekly/<topic>/<tab>, 11 Dec) shares the topic's location: an optional named capture, checked
+    # in a local nginx (whole topic and tab served, an unknown tab and a plain client sent to the API)
     assert ".json.gz @api" not in locations and locations.count(".json$gz @api") == locations.count("add_header Content-Encoding gzip") == 8
+    assert "try_files /published/current/api/v1/weekly/$cip_topic$cip_tab.json$gz @api;" in locations
 
+
+def test_the_api_keeps_idle_connections_longer_than_nginx_reuses_them():
+    """gunicorn's 2 s default keep-alive against nginx's 60 s upstream reuse: nginx sent requests down connections the
+    API had just closed, and a POST (Ask, an export, a save) failed as 502 "busy" (performance audit, 11 Dec 2026)."""
+    deploy = Path(__file__).resolve().parents[1] / "deploy"
+    api = int(re.search(r"--keep-alive (\d+)", (deploy / "start.sh").read_text()).group(1))
+    upstream = re.search(r"upstream api \{[^}]*\}", (deploy / "nginx.conf").read_text()).group(0)
+    reuse = re.search(r"keepalive_timeout (\d+)s", upstream)
+    assert api > (int(reuse.group(1)) if reuse else 60)   # nginx's default upstream keepalive_timeout is 60 s
+
+
+def test_proxied_answers_carry_one_cache_control_and_vary_on_encoding():
+    """The API's own "private, max-age=60" went out beside nginx's "private, no-cache" on every proxy-cached answer, and
+    gzip without Vary let a shared cache hand gzip to a client that cannot unzip it (performance audit, 11 Dec 2026)."""
+    deploy = Path(__file__).resolve().parents[1] / "deploy"
+    assert re.search(r"^\s*gzip_vary on;", (deploy / "nginx.conf").read_text(), re.M)
+    blocks = re.findall(r"location [^{]*\{.*?\n\}", (deploy / "cip_locations.conf").read_text(), re.S)
+    cached = [b for b in blocks if "proxy_cache data;" in b]
+    assert len(cached) == 2 and all("proxy_hide_header Cache-Control;" in b for b in cached)
+
+
+def test_the_start_up_restore_runs_below_the_api():
+    """The restore after a new image rebuilds the views for ~3 min of the one core while the new API is cold: it runs at
+    nice 10 like the full publish it falls back to (performance audit, 11 Dec 2026)."""
+    start = (Path(__file__).resolve().parents[1] / "deploy" / "start.sh").read_text()
+    assert "nice -n 10 python -m etl.publish --restore" in start and "|| nice -n 10 python -m etl.publish;" in start
 
 def test_calculations_guide_carries_text_only():
     """frontend/src/guide.json goes into the app's code, a static file nginx sends without sign-in: it may explain

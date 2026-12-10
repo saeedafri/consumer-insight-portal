@@ -4,7 +4,7 @@
 // Test and stub studies (fewer respondents than config/methodology.yml smallest_study: shared/data/payloads.describe
 // marks them listed: false) are neither listed nor counted.
 import CountUp from "../components/CountUp";
-import { Fragment, useEffect, useMemo, useState } from "react";
+import { Fragment, useDeferredValue, useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { allowed, bookOf, queries, send, useAlerts, useMe, useTeamViews, useWaves } from "../api";
 import type { Alert, TeamView } from "../api";
@@ -35,24 +35,52 @@ export default function Library() {
   const events = useMemo(() => [...new Set((waves ?? []).flatMap(w => w.events ?? []))].sort(), [waves]);
   const markets = useMemo(() => Object.keys(MARKETS).filter(m => (waves ?? []).some(w => (w.country ?? "US") === m)), [waves]);
   const inMarket = useMemo(() => (waves ?? []).filter(w => market === "all" || (w.country ?? "US") === market), [waves, market]);
+  const query = useDeferredValue(text);   // the box answers each key at once; the 553 rows follow when typing pauses
   const shown = useMemo(() => {
-    const words = text.toLowerCase().split(/\s+/).filter(Boolean);
+    const words = query.toLowerCase().split(/\s+/).filter(Boolean);
     return inMarket.filter(w => (kind === "all" || w.study_type === kind) && (year === "all" || w.wave_date.startsWith(year)) &&
       (event === "all" || (w.events ?? []).includes(event)) &&
       words.every(t => `${w.title} ${w.survey_family} ${(w.modules ?? []).join(" ")} ${(w.events ?? []).join(" ")} ${w.wave_date}`.toLowerCase().includes(t)));
-  }, [inMarket, kind, year, event, text]);
+  }, [inMarket, kind, year, event, query]);
   // the US weekly tracker leads (China's with China chosen); China's weekly waves (CSI-CN) are listed with the rest
   const leads = market === "CN" ? "CSI-CN" : "CSI-US";
   const latest = inMarket.find(w => w.survey_family === leads && w.study_type === "tracker" && w.rows_built !== 0) ?? inMarket[0] ?? waves?.[0];
   // the wave most people open next: its book is fetched while this screen is idle (≈ 20 KB, cached 5 min)
   useEffect(() => { if (latest) void queries.prefetchQuery({ queryKey: ["book", latest.survey_id, false], queryFn: () => bookOf(latest.survey_id), staleTime: 5 * 60_000 }); }, [latest]);
+  // the rows by year, drawn again only when the list, the open "How it's calculated" or this person's menus change
+  const rows = useMemo(() => {
+    const byYear = new Map<string, typeof shown>();
+    for (const w of shown) byYear.set(w.wave_date.slice(0, 4), [...(byYear.get(w.wave_date.slice(0, 4)) ?? []), w]);
+    return [...byYear].map(([y, ws]) => <div key={y}>
+      <h2 className="year-head">{y} · {ws.length} {ws.length === 1 ? "wave" : "waves"}</h2>
+      {ws.map(w => w.rows_built === 0 ? <div key={w.survey_id} className="wave-row empty" title="Registered, but no results are built for this wave yet">
+        <span className="date">{fmtDate(w.wave_date)}</span><span className="title"><span>{w.title}</span></span>
+        <span className="muted">No results loaded</span><span className="n">n={w.qualified_n.toLocaleString("en-US")}</span><span /></div>
+      : <Fragment key={w.survey_id}><div className="wave-row">
+        <span className="date">{fmtDate(w.wave_date)}</span>
+        <span className="title">
+          <Link to={`/w/${w.survey_id}`} className="wave-title-link">{w.title}</Link>
+          <small className="tags">{(w.events ?? []).map(e => <span key={e} className="tag event">{e}</span>)}{(w.modules ?? []).slice(0, 4).map(m => <span key={m} className="tag">{m}</span>)}</small>
+        </span>
+        <span className="muted">{KIND[w.study_type] ?? w.study_type}<br /><small>{MARKETS[w.country ?? "US"]}{w.platform ? <><br />{PLATFORM[w.platform]}</> : null}</small></span>
+        <span className="n">n={w.qualified_n.toLocaleString("en-US")}</span>
+        <span className="wave-actions">
+          <Link to={`/w/${w.survey_id}`} className="btn-chip" title="Summary of this survey">Summary</Link>
+          {allowed(me, "changes") && hasComparison(w) && <Link to={`/w/${w.survey_id}/changes`} className="btn-chip" title="What changed in this survey">What changed</Link>}
+          {allowed(me, "explorer") && <Link to={`/w/${w.survey_id}/questions`} className="btn-chip" title="Every question in this survey">All questions</Link>}
+          <button type="button" className="btn-chip" aria-expanded={facts === w.survey_id} aria-controls={facts === w.survey_id ? `facts-${w.survey_id}` : undefined}
+                  onClick={() => setFacts(facts === w.survey_id ? null : w.survey_id)}>How it's calculated</button>
+        </span>
+      </div>
+      {facts === w.survey_id && <div id={`facts-${w.survey_id}`} className="wave-facts"><SurveyFacts w={w} waves={waves!} /></div>}
+      </Fragment>)}
+    </div>);
+  }, [shown, facts, me, waves]);
   if (isLoading) return <SkeletonScreen kind="library" />;
   if (error) return <Failure error={error} />;
   const all = waves!;
   if (!latest) return <><div className="page-head"><div><h1>Survey Library</h1></div></div>
     <Empty>No surveys are available to you yet. When a survey is published for your account it appears here.</Empty></>;
-  const byYear = new Map<string, typeof shown>();
-  for (const w of shown) byYear.set(w.wave_date.slice(0, 4), [...(byYear.get(w.wave_date.slice(0, 4)) ?? []), w]);
   const trackers = inMarket.filter(w => w.study_type === "tracker");
   return <>
     <div className="page-head"><div>
@@ -147,30 +175,7 @@ export default function Library() {
         <span className="muted">{shown.length} shown</span>
       </div>
       <div className="wave-list">
-        {[...byYear].map(([y, ws]) => <div key={y}>
-          <h2 className="year-head">{y} · {ws.length} {ws.length === 1 ? "wave" : "waves"}</h2>
-          {ws.map(w => w.rows_built === 0 ? <div key={w.survey_id} className="wave-row empty" title="Registered, but no results are built for this wave yet">
-            <span className="date">{fmtDate(w.wave_date)}</span><span className="title"><span>{w.title}</span></span>
-            <span className="muted">No results loaded</span><span className="n">n={w.qualified_n.toLocaleString("en-US")}</span><span /></div>
-          : <Fragment key={w.survey_id}><div className="wave-row">
-            <span className="date">{fmtDate(w.wave_date)}</span>
-            <span className="title">
-              <Link to={`/w/${w.survey_id}`} className="wave-title-link">{w.title}</Link>
-              <small className="tags">{(w.events ?? []).map(e => <span key={e} className="tag event">{e}</span>)}{(w.modules ?? []).slice(0, 4).map(m => <span key={m} className="tag">{m}</span>)}</small>
-            </span>
-            <span className="muted">{KIND[w.study_type] ?? w.study_type}<br /><small>{MARKETS[w.country ?? "US"]}{w.platform ? <><br />{PLATFORM[w.platform]}</> : null}</small></span>
-            <span className="n">n={w.qualified_n.toLocaleString("en-US")}</span>
-            <span className="wave-actions">
-              <Link to={`/w/${w.survey_id}`} className="btn-chip" title="Summary of this survey">Summary</Link>
-              {allowed(me, "changes") && hasComparison(w) && <Link to={`/w/${w.survey_id}/changes`} className="btn-chip" title="What changed in this survey">What changed</Link>}
-              {allowed(me, "explorer") && <Link to={`/w/${w.survey_id}/questions`} className="btn-chip" title="Every question in this survey">All questions</Link>}
-              <button type="button" className="btn-chip" aria-expanded={facts === w.survey_id} aria-controls={facts === w.survey_id ? `facts-${w.survey_id}` : undefined}
-                      onClick={() => setFacts(facts === w.survey_id ? null : w.survey_id)}>How it's calculated</button>
-            </span>
-          </div>
-          {facts === w.survey_id && <div id={`facts-${w.survey_id}`} className="wave-facts"><SurveyFacts w={w} waves={all} /></div>}
-          </Fragment>)}
-        </div>)}
+        {rows}
         {!shown.length && (
           <div style={{ textAlign: "center", padding: "36px 16px" }}>
             <p className="muted" style={{ margin: "0 0 12px" }}>No survey matches these filters.</p>
