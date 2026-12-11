@@ -26,6 +26,15 @@ def test_every_whats_new_entry_is_in_the_changelog_word_for_word():
     assert marker == newest, f'Set LATEST_RELEASE = "{newest}" in frontend/src/news.ts'
 
 
+def test_every_whats_new_entry_has_a_screenshot_that_exists():
+    """The type in WhatsNew.tsx makes shot, alt and link required; this checks each shot is a real file (11 Dec 2026)."""
+    page = (ROOT / "frontend/src/screens/WhatsNew.tsx").read_text()
+    shots = re.findall(r'shot: "([^"]+)"', page)
+    assert len(shots) == len(re.findall(r"\{ title: \"", page))
+    missing = {s for s in shots if not (ROOT / "frontend/public/whats-new" / s).is_file()}
+    assert not missing, f"Add these screenshots to frontend/public/whats-new/: {missing}"
+
+
 def test_the_api_guide_page_and_docs_api_list_every_route_and_tool_alike():
     guide = (ROOT / "docs/API.md").read_text()
     page = (ROOT / "frontend/src/screens/ApiGuide.tsx").read_text()

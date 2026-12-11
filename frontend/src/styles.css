@@ -682,8 +682,11 @@ table.data tbody tr:nth-child(n+8), .xt tbody tr:nth-child(n+8), .wave-row:nth-c
 .new-entry { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 20px; padding: 20px; align-items: start; }
 .new-entry h3 { margin: 0 0 8px; font-size: 17px; }
 .new-entry p { margin: 0 0 12px; line-height: 1.6; color: var(--ink-2); max-width: 60ch; }
-.new-entry img { width: 100%; height: auto; border-radius: 8px; border: 1px solid var(--mist); }
-.new-entry:not(:has(img)) { grid-template-columns: 1fr; }
+.new-shot { display: block; border-radius: 8px; transition: box-shadow var(--dur-2) var(--ease), transform var(--dur-2) var(--ease); }
+.new-shot:hover { box-shadow: var(--shadow-pop); transform: translateY(-2px); }
+.new-shot img { display: block; width: 100%; height: auto; border-radius: 8px; outline: 1px solid oklch(0 0 0 / .1); outline-offset: -1px; }
+:root[data-theme="dark"] .new-shot img { outline-color: oklch(1 0 0 / .1); }
+@media (prefers-reduced-motion: reduce) { .new-shot:hover { transform: none; } }
 @media (max-width: 900px) { .new-entry { grid-template-columns: 1fr; } }
 
 /* ── accessible tooltips (components/ui/tooltip.tsx): hover, focus or tap shows; Escape hides ── */
