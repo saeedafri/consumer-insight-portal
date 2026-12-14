@@ -89,6 +89,7 @@ SETTINGS = {name: value for name, value in dict(globals()).items() if name.isupp
 import fcntl  # noqa: E402  (after the settings, so they are the first thing anyone opening this file sees)
 import hashlib  # noqa: E402
 import os  # noqa: E402
+import shutil  # noqa: E402
 import subprocess  # noqa: E402
 import sys  # noqa: E402
 import time  # noqa: E402
@@ -117,6 +118,18 @@ def unpack(root: Path) -> None:
         (root / name).write_text(content)
 
 
+def package_python() -> str:
+    """The Python the packages are installed for: the server's 3.13, or 3.12. Newer ones have no wheels yet for some
+    pinned packages (onnxruntime 1.31.1 has none for 3.15, 14 Dec 2026), so this file may itself run on any 3.12+."""
+    if sys.version_info[:2] in ((3, 13), (3, 12)):
+        return sys.executable
+    found = shutil.which("python3.13") or shutil.which("python3.12")
+    if not found:
+        sys.exit(f"Python 3.13 is needed for the packages (this is {sys.version.split()[0]}): "
+                 "install it (brew install python@3.13 or python.org), then start again.")
+    return found
+
+
 def install(root: Path) -> Path:
     """The carried files written and their packages installed, the first time and whenever this file is a new version."""
     python = root / ".venv/bin/python"
@@ -127,9 +140,13 @@ def install(root: Path) -> Path:
     print(f"Installing {BUILD} into {root} (first start or new version: about a minute)", flush=True)
     unpack(root)
     if not python.exists():
-        subprocess.run([sys.executable, "-m", "venv", str(root / ".venv")], check=True)
-    subprocess.run([str(python), "-m", "pip", "install", "--quiet", "--disable-pip-version-check", "-r",
-                    str(root / "requirements.txt")], check=True)
+        subprocess.run([package_python(), "-m", "venv", str(root / ".venv")], check=True)
+    try:
+        subprocess.run([str(python), "-m", "pip", "install", "--quiet", "--disable-pip-version-check", "-r",
+                        str(root / "requirements.txt")], check=True)
+    except subprocess.CalledProcessError:
+        shutil.rmtree(root / ".venv")   # the next start builds it again, with a Python that may have been installed since
+        raise
     stamp.write_text(version)
     return python
 
