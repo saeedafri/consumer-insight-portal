@@ -44,3 +44,57 @@ def test_the_image_build_stops_when_the_search_model_does_not_download(tmp_path)
                           env=refused, capture_output=True, text=True, timeout=60)
     assert done.returncode != 0 and "not downloaded" in done.stderr
     assert not (tmp_path / "model_optimized.onnx").exists()
+
+
+
+def built_single_file(tmp_path):
+    """deploy/build_mac_mini.py's weekly_forsta.py, built from this repo and imported (its main() is not run)."""
+    import importlib.util
+    sys.path.insert(0, str(ROOT / "deploy"))
+    import build_mac_mini
+    path = build_mac_mini.build(ROOT, tmp_path)
+    spec = importlib.util.spec_from_file_location("mac_mini_single", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_the_mac_mini_file_runs_the_servers_schedule_in_utc_and_catches_up(tmp_path):
+    """weekly_forsta.py for the Mac mini starts what deploy/etl-loop.sh starts each minute, minutes passed while busy too."""
+    from datetime import datetime, timedelta
+    single = built_single_file(tmp_path)
+    at = lambda day, hm: datetime.fromisoformat(f"2026-12-{day}T{hm}:00+00:00")   # 14 Dec 2026 is a Monday
+    runs = {"CIP_ETL_RUNS": single.CIP_ETL_RUNS}
+    jobs = lambda day, hm, extra={}: [job[1:-1] for job in single.due(at(day, hm), {**runs, **extra})]
+    assert jobs(14, "12:00") == [("scripts/weekly_forsta.py",)]               # the launch watch, no --once in its minute
+    assert jobs(14, "12:30") == [("scripts/weekly_forsta.py", "--once")]
+    assert jobs(15, "03:30") == [("scripts/weekly_forsta.py",)]               # Tue 09:00 IST
+    assert jobs(14, "03:30") == [("scripts/weekly_forsta.py", "--once")]      # no Mon@03:30 (15 Nov 2026)
+    assert jobs(14, "07:05") == [("scripts/weekly_forsta.py", "--watchdog")]
+    assert jobs(14, "02:40") == [("-m", "etl.fieldwork")]
+    assert jobs(14, "07:12") == [] and jobs(14, "07:12", {"CIP_SP_CLIENT_ID": "x"}) == [("-m", "etl.sharepoint_china")]
+    assert jobs(14, "07:00", {"CIP_ETL_RUNS": "Mon@07:00"}) == [("scripts/weekly_forsta.py",)]   # the setting moves slots
+    assert single.minutes_due(at(14, "11:57"), at(14, "12:02")) == [at(14, "11:58") + timedelta(minutes=i) for i in range(5)]
+    assert single.minutes_due(at(14, "12:02"), at(14, "12:02")) == []        # the same minute twice starts nothing
+    assert len(single.minutes_due(at(14, "08:00"), at(14, "12:00"))) == single.CATCH_UP_MINUTES   # back from sleep
+
+
+def test_the_mac_mini_file_carries_everything_the_loader_imports_and_reads_its_settings(tmp_path, monkeypatch):
+    """The one file writes a tree that loads with no repo beside it, each file the repo's exact text; its settings sit
+    at the top, the environment wins."""
+    single = built_single_file(tmp_path)
+    home = tmp_path / "home"
+    single.unpack(home)
+    assert "etl/forsta_etl.py" in single.FILES and not any(".DS_Store" in name for name in single.FILES)
+    assert all((home / name).read_bytes() == (ROOT / name).read_bytes() for name in single.FILES)
+    env = {**os.environ, "APP_ENV": "LOCAL", "LOCAL_SQLITE_PATH": str(tmp_path / "t.db"), "FORSTA_API_KEY": "", "EMAIL_PASSWORD": "",
+           "TEAMS_WEBHOOK_URL": ""}
+    run = subprocess.run([sys.executable, "scripts/weekly_forsta.py", "--once"], cwd=home, env=env, capture_output=True, text=True)
+    assert run.returncode == 2 and "Forsta is not configured" in run.stderr + run.stdout   # every import resolved
+    monkeypatch.delenv("STG_DB_HOST", raising=False)
+    monkeypatch.setenv("FORSTA_API_KEY", "")
+    monkeypatch.setattr(single, "SETTINGS", {**single.SETTINGS, "STG_DB_HOST": "db.example", "FORSTA_API_KEY": "in-file"})
+    found = single.settings()
+    assert found["STG_DB_HOST"] == "db.example" and found["FORSTA_API_KEY"] == ""   # set, even empty, wins as in dotenv
+    assert "NOTIFY_ON_EMPTY" not in found or os.environ.get("NOTIFY_ON_EMPTY") is not None   # empty settings stay unset
+    assert {"FORSTA_API_KEY", "STG_DB_HOST", "CIP_RESPONDENT_SALT", "CIP_ETL_RUNS"} <= set(single.SETTINGS)
