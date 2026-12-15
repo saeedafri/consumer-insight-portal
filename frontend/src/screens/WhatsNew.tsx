@@ -8,6 +8,13 @@ import { useWaves } from "../api";
 // shot, alt and link are required: an entry that only describes a change does not get people to try it (11 Dec 2026)
 type Entry = { title: string; body: string; shot: string; alt: string; link: [string, string] };
 const RELEASES: { date: string; entries: Entry[] }[] = [{
+  date: "15 December 2026",
+  entries: [
+    { title: "US week of 3 October 2022 filled",
+      body: "The US week of 3 October 2022 now has its 400 completed responses in the portal (replacing the empty warehouse shell), reconstructed from the analysts' 4Q22 Shopper Profile workbook joined to the 2023 sustainability workbook on SharePoint. Every core tracker question (avoidance, activities, in-store and online purchases, food and nonfood retailers), both sustainability-influence questions (everyday essentials and discretionary purchases) and all seven demographic fields match the published October 3 report on all 178 figures. Two sustainability questions from that week stay omitted until the original Qualtrics export is retrieved: the Covid-19 sustainability question is absent from both workbooks, and the sustainability priorities list has one option zeroed out by a source spelling mismatch (68 to 0).",
+      shot: "channels-1211.webp", alt: "In store vs online: categories bought in a store and online, week by week", link: ["/channels", "Open In store vs online"] },
+  ],
+}, {
   date: "11 December 2026",
   entries: [
     { title: "What's new shows every change on its screen, with a link to try it",

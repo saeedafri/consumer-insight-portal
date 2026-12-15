@@ -4,6 +4,12 @@ Every feature, enhancement and update, newest first: the same entries as the por
 (`frontend/src/screens/WhatsNew.tsx`). Add each change to both; `tests/test_docs.py` fails if they differ.
 The API and the MCP connector are documented in [API.md](API.md).
 
+## 15 December 2026
+
+### US week of 3 October 2022 filled
+
+The US week of 3 October 2022 now has its 400 completed responses in the portal (replacing the empty warehouse shell), reconstructed from the analysts' 4Q22 Shopper Profile workbook joined to the 2023 sustainability workbook on SharePoint. Every core tracker question (avoidance, activities, in-store and online purchases, food and nonfood retailers), both sustainability-influence questions (everyday essentials and discretionary purchases) and all seven demographic fields match the published October 3 report on all 178 figures. Two sustainability questions from that week stay omitted until the original Qualtrics export is retrieved: the Covid-19 sustainability question is absent from both workbooks, and the sustainability priorities list has one option zeroed out by a source spelling mismatch (68 to 0).
+
 ## 11 December 2026
 
 ### What's new shows every change on its screen, with a link to try it
